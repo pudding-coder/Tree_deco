@@ -10,6 +10,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Gacha = require(Shared:WaitForChild("Gacha"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local VotePrompts = require(script.Parent.VotePrompts)
 
 local player = Players.LocalPlayer
 
@@ -1844,8 +1845,10 @@ local function refreshTreeIncome()
 	end
 	local minutes = (workspace:GetServerTimeNow() - state.displayStartedAt) / 60
 	ui.treeInfo.Text = string.format(
-		"초당 %s코인 · 전시 보너스 ×%.2f (접속해 있는 동안 최대 ×%s까지 오릅니다)",
+		"초당 %s코인 · 인기 ×%.2f (투표 %s표) · 전시 보너스 ×%.2f (접속 중 최대 ×%s)",
 		formatIncome(currentIncome()),
+		Gacha.GetPopularityMultiplier(state.votes or 0),
+		Gacha.FormatNumber(state.votes or 0),
 		Gacha.GetDisplayBonus(minutes),
 		tostring(Config.DISPLAY_BONUS_MAX)
 	)
@@ -2046,6 +2049,7 @@ local function applyState(newState)
 	refreshUpgrades()
 	refreshTree()
 	refreshShop()
+	VotePrompts.Refresh(state)
 end
 
 local function refreshSpinButtons()
@@ -2939,6 +2943,59 @@ local function onAnnounce(data)
 	)
 end
 
+-- 내가 남의 트리에 투표한 결과 (VoteService)
+local function onVoteResult(result)
+	if type(result) ~= "table" then
+		return
+	end
+	if not result.ok then
+		showToast(tostring(result.reason or "지금은 투표할 수 없습니다"), COLORS.error)
+		return
+	end
+	if result.state and not spinning then
+		applyState(result.state)
+	elseif state and result.state then
+		-- 룰렛이 도는 중에는 코인 표시를 건드리지 않고 투표권만 고친다
+		state.voteDay = result.state.voteDay
+		state.votesUsed = result.state.votesUsed
+		state.votedFor = result.state.votedFor
+		VotePrompts.Refresh(state)
+	end
+	local left = Config.VOTES_PER_DAY - (if result.state then result.state.votesUsed else 0)
+	showToast(
+		string.format(
+			"%s님의 트리에 투표했습니다. 보상 %s코인 · 남은 투표권 %d",
+			tostring(result.ownerName),
+			Gacha.FormatNumber(result.reward or 0),
+			math.max(0, left)
+		),
+		COLORS.green
+	)
+end
+
+-- 누가 내 트리에 투표했을 때 (인기 배수가 올라 초당 수입이 바뀐다)
+local function onVoteReceived(data)
+	if type(data) ~= "table" then
+		return
+	end
+	if state and type(data.votes) == "number" then
+		state.votes = data.votes
+		refreshCoins()
+		if ui.treeWindow.Visible then
+			refreshTreeIncome()
+		end
+	end
+	showToast(
+		string.format(
+			"%s님이 내 트리에 투표했습니다. 받은 투표 %s표 · 인기 ×%.2f",
+			tostring(data.voterName),
+			Gacha.FormatNumber(data.votes or 0),
+			Gacha.GetPopularityMultiplier(data.votes or 0)
+		),
+		COLORS.gold
+	)
+end
+
 function GachaUI.Start()
 	buildUI()
 
@@ -3057,6 +3114,8 @@ function GachaUI.Start()
 		end
 	end
 	Remotes.Announce.OnClientEvent:Connect(onAnnounce)
+	Remotes.VoteResult.OnClientEvent:Connect(onVoteResult)
+	Remotes.VoteReceived.OnClientEvent:Connect(onVoteReceived)
 
 	-- 리더보드 코인이 바뀌면 화면에도 반영
 	task.spawn(function()

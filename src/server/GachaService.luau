@@ -113,6 +113,11 @@ function GachaService.BuildState(player: Player)
 		votes = profile.votes,
 		displayStartedAt = profile.displayStartedAt,
 
+		-- 투표 (오늘 쓴 투표권. 날짜가 지났으면 클라이언트가 다 남은 것으로 본다)
+		voteDay = profile.voteDay,
+		votesUsed = profile.votesUsed,
+		votedFor = table.clone(profile.votedFor),
+
 		-- 트리 효과 상점
 		ownedEffects = PlayerData.OwnedEffectList(profile.ownedEffects),
 		effect = profile.effect,
