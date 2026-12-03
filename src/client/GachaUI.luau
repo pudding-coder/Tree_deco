@@ -32,6 +32,7 @@ local ICONS = {
 	shop = "rbxassetid://132000942692847", -- 상점 버튼 (팩 Shop)
 	coins = "rbxassetid://132123388448433", -- 오른쪽 아래 코인 칸 (팩 Coins)
 	close = "rbxassetid://93352627659643", -- 창 닫기 X 버튼 (팩 Close)
+	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼 (팩 Leaderboard)
 }
 local MENU_ICON_SIZE = 40 -- 오른쪽 위 메뉴 버튼 아이콘 크기(픽셀)
 
@@ -76,6 +77,7 @@ local MENU_COLORS = {
 	roulette = Color3.fromRGB(236, 78, 140), -- 룰렛 (분홍)
 	menu = Color3.fromRGB(64, 84, 140), -- 메뉴 펼치기 버튼
 	shop = Color3.fromRGB(46, 140, 240), -- 상점 (파랑)
+	leaderboard = Color3.fromRGB(214, 160, 30), -- 순위 (금색)
 }
 
 -- 특성 글자색 (여기 없는 특성은 흰색)
@@ -1010,6 +1012,133 @@ local function buildShopWindow(gui)
 	end
 end
 
+local function buildLeaderboardButton(gui)
+	ui.leaderboardButton = button({
+		Name = "LeaderboardButton",
+		Text = "순위",
+		Color = MENU_COLORS.leaderboard,
+		TextSize = 22,
+		Size = UDim2.fromOffset(200, 56),
+		Radius = 14,
+		Parent = gui,
+	})
+end
+
+-- 순위 창 탭: 이 서버(leaderstats) · 전체 서버(LeaderboardService)
+local LEADERBOARD_TABS = {
+	{ id = "serverVotes", name = "서버 투표", stat = "Votes" },
+	{ id = "serverValue", name = "서버 트리 가치", stat = "TreeValue" },
+	{ id = "globalVotes", name = "전체 투표", board = "votes" },
+	{ id = "globalValue", name = "전체 트리 가치", board = "treeValue" },
+}
+local LEADERBOARD_ROWS = 50 -- 전체 순위 인원 (서버 LeaderboardService의 TOP_COUNT와 같게)
+local RANK_COLORS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(210, 220, 235), Color3.fromRGB(230, 150, 90) } -- 1·2·3위 글자색
+
+local function buildLeaderboardWindow(gui)
+	local window = panel({
+		Name = "Leaderboard",
+		Size = UDim2.fromOffset(520, 480),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Visible = false,
+		Parent = gui,
+	})
+	window.ZIndex = 5
+	ui.leaderboardWindow = window
+
+	label({
+		Text = "순위",
+		FontFace = THEME.font,
+		TextSize = 20,
+		Size = UDim2.new(1, -40, 0, 30),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = window,
+	})
+	ui.leaderboardClose = button({
+		Text = "X",
+		TextSize = 18,
+		Size = UDim2.fromOffset(32, 30),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Parent = window,
+	})
+
+	-- 탭 4개
+	ui.leaderboardTabs = {}
+	local tabWidth = 1 / #LEADERBOARD_TABS
+	for i, tab in LEADERBOARD_TABS do
+		ui.leaderboardTabs[tab.id] = button({
+			Text = tab.name,
+			TextSize = 14,
+			Size = UDim2.new(tabWidth, -6, 0, 36),
+			Position = UDim2.new(tabWidth * (i - 1), 3, 0, 38),
+			Parent = window,
+		})
+	end
+	ui.leaderboardInfo = scaledLabel({
+		Text = "",
+		Font = Enum.Font.Gotham,
+		TextColor3 = COLORS.subText,
+		Size = UDim2.new(1, 0, 0, 20),
+		Position = UDim2.fromOffset(0, 80),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = window,
+	}, 14, 9)
+
+	local list = create("ScrollingFrame", {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 106),
+		Size = UDim2.new(1, 0, 1, -106),
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 6,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		Parent = window,
+	})
+	create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	ui.leaderboardList = list
+
+	ui.leaderboardRows = {}
+	for i = 1, LEADERBOARD_ROWS do
+		local frame = create("Frame", {
+			BackgroundColor3 = COLORS.panelLight,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, -10, 0, 40),
+			LayoutOrder = i,
+			Visible = false,
+			Parent = list,
+		})
+		corner(frame, 8)
+		create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = frame })
+		local rank = label({
+			Text = i .. "위",
+			FontFace = THEME.font,
+			TextSize = 18,
+			Size = UDim2.new(0, 56, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = frame,
+		})
+		local name = scaledLabel({
+			Text = "",
+			Size = UDim2.new(1, -206, 1, -10),
+			Position = UDim2.new(0, 60, 0, 5),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = frame,
+		}, 17, 10)
+		local value = scaledLabel({
+			Text = "",
+			TextColor3 = COLORS.gold,
+			Size = UDim2.new(0, 140, 1, -10),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 5),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = frame,
+		}, 17, 10)
+		ui.leaderboardRows[i] = { frame = frame, rank = rank, name = name, value = value }
+	end
+end
+
 -- 트리 영역 (Config의 자리 수)
 local TREE_AREAS = {
 	{ id = "Topper", name = "토퍼", count = Config.MAX_TOPPER },
@@ -1302,7 +1431,7 @@ local function buildMenu(gui)
 		Parent = gui,
 	})
 	ui.menuToggle.ZIndex = 3 -- 접힌 버튼들이 이 뒤에 숨는다
-	ui.menuButtons = { ui.rouletteButton, ui.bagButton, ui.treeButton, ui.upgradeButton, ui.shopButton }
+	ui.menuButtons = { ui.rouletteButton, ui.bagButton, ui.treeButton, ui.upgradeButton, ui.shopButton, ui.leaderboardButton }
 	for _, btn in ui.menuButtons do
 		btn.Size = UDim2.fromOffset(MENU_WIDTH, MENU_BUTTON_HEIGHT)
 		btn.AnchorPoint = Vector2.new(1, 0)
@@ -1374,11 +1503,13 @@ local function buildUI()
 	buildTreeButton(gui)
 	buildRouletteButton(gui)
 	buildShopButton(gui)
+	buildLeaderboardButton(gui)
 	buildMenu(gui)
 	buildInventory(gui)
 	buildUpgradeWindow(gui)
 	buildTreeWindow(gui)
 	buildShopWindow(gui)
+	buildLeaderboardWindow(gui)
 	applySlotOrder()
 
 	-- 아이콘 (위 ICONS 표)
@@ -1387,13 +1518,14 @@ local function buildUI()
 	addIcon(ui.treeButton, ICONS.tree, MENU_ICON_SIZE)
 	addIcon(ui.rouletteButton, ICONS.roulette, MENU_ICON_SIZE)
 	addIcon(ui.shopButton, ICONS.shop, MENU_ICON_SIZE)
+	addIcon(ui.leaderboardButton, ICONS.leaderboard, MENU_ICON_SIZE)
 	if ICONS.coins ~= "" then
 		-- 코인 칸: 아이콘은 왼쪽 끝, 글자는 아이콘 오른쪽 칸 안에서 오른쪽 정렬 (겹치지 않게)
 		addIcon(ui.coins.Parent, ICONS.coins, 32, true)
 		ui.coins.Size = UDim2.new(1, -40, 1, 0)
 		ui.coins.Position = UDim2.fromOffset(40, 0)
 	end
-	for _, btn in { ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose } do
+	for _, btn in { ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose, ui.leaderboardClose } do
 		useCloseIcon(btn)
 	end
 	for _, area in TREE_AREAS do
@@ -2874,6 +3006,7 @@ local function setTreeOpen(open: boolean)
 		ui.inventory.Visible = false
 		ui.upgradeWindow.Visible = false
 		ui.shopWindow.Visible = false
+		ui.leaderboardWindow.Visible = false
 		selectedKey = nil
 	end
 	if state then
@@ -2887,6 +3020,7 @@ local function setUpgradeOpen(open: boolean)
 		ui.inventory.Visible = false
 		ui.treeWindow.Visible = false
 		ui.shopWindow.Visible = false
+		ui.leaderboardWindow.Visible = false
 		selectedKey = nil
 	end
 end
@@ -2897,10 +3031,139 @@ local function setShopOpen(open: boolean)
 		ui.inventory.Visible = false
 		ui.treeWindow.Visible = false
 		ui.upgradeWindow.Visible = false
+		ui.leaderboardWindow.Visible = false
 		selectedKey = nil
 		if state then
 			refreshShop()
 		end
+	end
+end
+
+-- 순위 창
+local leaderboardTab = "serverVotes"
+local globalBoards = {} -- [board] = { ok, entries, updatedAt, fetchedAt }
+
+local function leaderboardValueText(tab, value: number): string
+	if tab.stat == "Votes" or tab.board == "votes" then
+		return Gacha.FormatNumber(value) .. "표"
+	end
+	return Gacha.FormatNumber(value) .. "코인"
+end
+
+-- 이 서버 사람들: leaderstats 값으로 줄 세운다
+local function serverRanking(statName: string)
+	local entries = {}
+	for _, other in Players:GetPlayers() do
+		local stats = other:FindFirstChild("leaderstats")
+		local stat = stats and stats:FindFirstChild(statName)
+		if stat then
+			table.insert(entries, { userId = other.UserId, name = other.DisplayName, value = stat.Value })
+		end
+	end
+	table.sort(entries, function(a, b)
+		if a.value ~= b.value then
+			return a.value > b.value
+		end
+		return a.name < b.name
+	end)
+	return entries
+end
+
+local function refreshLeaderboard()
+	if not ui.leaderboardWindow.Visible then
+		return
+	end
+	local tab
+	for _, t in LEADERBOARD_TABS do
+		local selected = t.id == leaderboardTab
+		ui.leaderboardTabs[t.id].BackgroundColor3 = if selected then MENU_COLORS.leaderboard else COLORS.panelLight
+		if selected then
+			tab = t
+		end
+	end
+
+	local entries = {}
+	if tab.stat then
+		entries = serverRanking(tab.stat)
+		ui.leaderboardInfo.Text = if tab.stat == "Votes"
+			then "이 서버에서 투표를 많이 받은 순서입니다."
+			else "이 서버에서 지금 트리 가치가 높은 순서입니다."
+	else
+		local data = globalBoards[tab.board]
+		if not data then
+			ui.leaderboardInfo.Text = "전체 순위를 불러오는 중입니다."
+		elseif not data.ok then
+			ui.leaderboardInfo.Text = "전체 순위를 아직 불러오지 못했습니다. 잠시 후 다시 확인해 주세요."
+		else
+			entries = data.entries
+			local what = if tab.board == "votes" then "받은 투표" else "최고 트리 가치"
+			local minutes = math.floor((workspace:GetServerTimeNow() - data.updatedAt) / 60)
+			ui.leaderboardInfo.Text = string.format(
+				"모든 서버의 %s 상위 %d명입니다. %s",
+				what,
+				LEADERBOARD_ROWS,
+				if minutes < 1 then "방금 갱신했습니다." else string.format("%d분 전에 갱신했습니다.", minutes)
+			)
+		end
+	end
+
+	for i, row in ui.leaderboardRows do
+		local entry = entries[i]
+		row.frame.Visible = entry ~= nil
+		if entry then
+			local isMe = entry.userId == player.UserId
+			row.frame.BackgroundColor3 = if isMe then COLORS.panelHover else COLORS.panelLight
+			row.rank.TextColor3 = RANK_COLORS[i] or COLORS.text
+			row.name.Text = if isMe then entry.name .. " (나)" else entry.name
+			row.value.Text = leaderboardValueText(tab, entry.value)
+		end
+	end
+end
+
+-- 전체 순위를 서버에서 받는다 (30초 안에 받은 것이 있으면 그대로 쓴다)
+local function fetchGlobalBoard(board: string)
+	local cached = globalBoards[board]
+	if cached and os.clock() - cached.fetchedAt < 30 then
+		return
+	end
+	task.spawn(function()
+		local ok, result = pcall(function()
+			return Remotes.GetLeaderboard:InvokeServer(board)
+		end)
+		if ok and type(result) == "table" then
+			globalBoards[board] = {
+				ok = result.ok == true,
+				entries = result.entries or {},
+				updatedAt = result.updatedAt or 0,
+				fetchedAt = os.clock(),
+			}
+		else
+			globalBoards[board] = { ok = false, entries = {}, updatedAt = 0, fetchedAt = os.clock() }
+		end
+		refreshLeaderboard()
+	end)
+end
+
+local function selectLeaderboardTab(id: string)
+	leaderboardTab = id
+	for _, tab in LEADERBOARD_TABS do
+		if tab.id == id and tab.board then
+			fetchGlobalBoard(tab.board)
+		end
+	end
+	ui.leaderboardList.CanvasPosition = Vector2.zero
+	refreshLeaderboard()
+end
+
+local function setLeaderboardOpen(open: boolean)
+	ui.leaderboardWindow.Visible = open
+	if open then
+		ui.inventory.Visible = false
+		ui.treeWindow.Visible = false
+		ui.upgradeWindow.Visible = false
+		ui.shopWindow.Visible = false
+		selectedKey = nil
+		selectLeaderboardTab(leaderboardTab)
 	end
 end
 
@@ -2909,6 +3172,7 @@ local function setInventoryOpen(open: boolean)
 		ui.upgradeWindow.Visible = false
 		ui.treeWindow.Visible = false
 		ui.shopWindow.Visible = false
+		ui.leaderboardWindow.Visible = false
 	end
 	ui.inventory.Visible = open
 	if not open then
@@ -3071,6 +3335,24 @@ function GachaUI.Start()
 			shopPress(fx)
 		end)
 	end
+	ui.leaderboardButton.Activated:Connect(function()
+		setLeaderboardOpen(not ui.leaderboardWindow.Visible)
+	end)
+	ui.leaderboardClose.Activated:Connect(function()
+		setLeaderboardOpen(false)
+	end)
+	for id, tabButton in ui.leaderboardTabs do
+		tabButton.Activated:Connect(function()
+			selectLeaderboardTab(id)
+		end)
+	end
+	-- 순위 창이 열려 있으면 2초마다 다시 그린다 (이 서버 순위는 바로바로 바뀐다)
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			refreshLeaderboard()
+		end
+	end)
 	ui.sellAllButton.Activated:Connect(sellAll)
 	ui.detailLock.Activated:Connect(toggleSelectedLock)
 	ui.detailSell.Activated:Connect(sellSelected)

@@ -599,10 +599,16 @@ local function onPlayerAdded(player: Player)
 	createLeaderstats(player, profile)
 end
 
+-- 나가는 사람의 데이터를 지우기 직전에 부르는 함수 (LeaderboardService가 채운다: 마지막 순위 값 적기)
+PlayerData.BeforeRemove = nil :: ((player: Player, profile: any) -> ())?
+
 local function onPlayerRemoving(player: Player)
 	local profile = profiles[player]
 	if not profile then
 		return
+	end
+	if PlayerData.BeforeRemove then
+		task.spawn(PlayerData.BeforeRemove, player, profile)
 	end
 	profiles[player] = nil
 	saveTracked(player.UserId, profile)

@@ -21,7 +21,8 @@
         "SetTreeEffect": { "$className": "RemoteFunction" },
         "ReleaseHold": { "$className": "RemoteEvent" },
         "VoteResult": { "$className": "RemoteEvent" },
-        "VoteReceived": { "$className": "RemoteEvent" }
+        "VoteReceived": { "$className": "RemoteEvent" },
+        "GetLeaderboard": { "$className": "RemoteFunction" }
       }
     },
     "ServerScriptService": {
