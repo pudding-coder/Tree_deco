@@ -18,6 +18,7 @@ local ICONS = {
 	shop = "rbxassetid://132000942692847", -- 상점 버튼
 	coins = "rbxassetid://132123388448433", -- 코인 칸
 	close = "rbxassetid://93352627659643", -- 창 닫기 X
+	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼
 }
 ```
 
@@ -64,7 +65,7 @@ local ICONS = {
 | `shine` | 버튼 아래쪽 어둡기. 1이면 광택 없음, 작을수록 진함 | 0.78 |
 | `hoverScale` / `pressScale` | 마우스 올림 / 누름 때 크기 배율. 1이면 움직이지 않음 | 1.05 / 0.93 |
 
-`MENU_COLORS`는 오른쪽 위 메뉴 버튼(룰렛·가방·내 트리·업그레이드·상점, 메뉴 펼치기) 색이다.
+`MENU_COLORS`는 오른쪽 위 메뉴 버튼(룰렛·가방·내 트리·업그레이드·상점·순위, 메뉴 펼치기) 색이다.
 
 ### 오른쪽 위 메뉴
 
@@ -82,6 +83,12 @@ local ICONS = {
 
 `GachaUI.luau`에서 바꿀 글자(예: `"무료 돌리기"`)를 검색해 따옴표 안만 고친다.
 규칙(`CLAUDE.md`): 이모지 쓰지 않기, 문장은 `~습니다`/`~해 주세요`, 버튼은 명사형(`잠그기`).
+
+트리 위 이름표와 트리 앞 투표 버튼(`투표하기`)은 화면 UI가 아니라 서버가 만든다.
+- 이름표 글자, 투표 버튼 이름: `src/server/TreeService.luau`의 `buildPlot`, `updateSign`
+- 투표 버튼 아래 작은 글자(`남은 투표권 7`, `오늘 투표했습니다`): `src/client/VotePrompts.luau`
+- 투표 알림 글자: `GachaUI.luau`의 `onVoteResult`, `onVoteReceived`, 거절 이유는 `src/server/VoteService.luau`
+- 순위 창: 탭 이름은 `GachaUI.luau`의 `LEADERBOARD_TABS`, 1·2·3위 글자색은 `RANK_COLORS`, 안내 글은 `refreshLeaderboard`
 
 ---
 

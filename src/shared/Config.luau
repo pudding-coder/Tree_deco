@@ -132,15 +132,16 @@ Config.TREE_EFFECT_ROBUX_PRICE = { -- [미구현] 로벅스 가격 (화면에 '�
 ----------------------------------------------------------------
 Config.INCOME_RATE = 0.001 -- 트리 가치 대비 초당 수입 비율 (장식 1개가 약 17분에 본전)
 Config.POP_MULT_BASE = 1.0 -- 투표 0표일 때 인기 배수
-Config.POP_PER_VOTE = 0.01 -- [미구현] 1표당 인기 배수 증가량
-Config.POP_MULT_MAX = 3.0 -- [미구현] 인기 배수 상한 (0.01씩이면 200표에서 도달)
+Config.POP_PER_VOTE = 0.01 -- 1표당 인기 배수 증가량
+Config.POP_MULT_MAX = 3.0 -- 인기 배수 상한 (0.01씩이면 200표에서 도달)
 Config.DISPLAY_BONUS_PER_MIN = 0.01 -- 연속 전시 1분당 보너스 증가량
 Config.DISPLAY_BONUS_MAX = 1.3 -- 전시 시간 보너스 상한 (0.01씩이면 30분에서 도달)
-Config.VOTES_PER_DAY = 10 -- [미구현] 1인당 하루 투표권 수
-Config.VOTES_PER_TREE_PER_DAY = 1 -- [미구현] 같은 트리에 하루에 줄 수 있는 표 수
-Config.VOTE_RESET_HOUR_UTC = 0 -- [미구현] 투표권 초기화 시각 (UTC 시. 0이면 한국 09:00, 미국 서부 16:00)
-Config.VOTE_REWARD_MIN = 50 -- [미구현] 투표 1회당 최소 보상 코인 (미검증)
-Config.VOTE_REWARD_INCOME_SEC = 30 -- [미구현] 투표 보상 = 몇 초 치 수입인지 (미검증)
+Config.VOTES_PER_DAY = 10 -- 1인당 하루 투표권 수
+Config.VOTES_PER_TREE_PER_DAY = 1 -- 같은 트리에 하루에 줄 수 있는 표 수
+Config.VOTE_RESET_HOUR_UTC = 0 -- 투표권 초기화 시각 (UTC 시. 0이면 한국 09:00, 미국 서부 16:00)
+Config.VOTE_REWARD_MIN = 50 -- 투표 1회당 최소 보상 코인 (미검증)
+Config.VOTE_REWARD_INCOME_SEC = 30 -- 투표 보상 = 투표한 사람의 몇 초 치 수입인지 (미검증)
+Config.VOTE_PROMPT_DISTANCE = 20 -- 남의 트리에서 이 거리(스터드) 안에 들어가면 투표 버튼이 뜬다. 트리 밑동 기준
 
 ----------------------------------------------------------------
 -- 업그레이드

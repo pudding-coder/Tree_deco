@@ -18,6 +18,8 @@ local TraitEffects = require(script.Parent.TraitEffects)
 local TreeFx = require(script.Parent.TreeFx)
 
 local TreeService = {}
+-- 남의 트리에서 투표 버튼을 눌렀을 때 부르는 함수 (VoteService가 채운다)
+TreeService.OnVotePrompt = nil :: ((voter: Player, owner: Player) -> ())?
 
 local AREA_CAPACITY = PlayerData.AREA_CAPACITY
 
@@ -640,6 +642,35 @@ local function buildPlot(index: number)
 	signLabel.Text = "빈 자리"
 	signLabel.Parent = billboard
 
+	-- 투표 버튼: 트리 가운데에 두고 가까이 오면 뜬다. 주인이 없으면(자리 비움) 끈다.
+	-- 자기 트리에서는 클라이언트(VotePrompts.luau)가 숨긴다
+	local votePart = newPart({
+		Name = "VotePoint",
+		Size = Vector3.new(1, 1, 1),
+		CFrame = base * CFrame.new(0, 4, 0),
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Parent = model,
+	})
+	local votePrompt = Instance.new("ProximityPrompt")
+	votePrompt.Name = "VotePrompt"
+	votePrompt.ActionText = "투표하기"
+	votePrompt.ObjectText = "트리 투표"
+	votePrompt.HoldDuration = 0.3
+	votePrompt.MaxActivationDistance = Config.VOTE_PROMPT_DISTANCE
+	votePrompt.RequiresLineOfSight = false -- 트리 몸통에 가려도 뜨게
+	votePrompt.Enabled = false
+	votePrompt.Parent = votePart
+	votePrompt.Triggered:Connect(function(voter: Player)
+		local plot = plots[index]
+		local owner = plot and plot.model == model and plot.owner
+		if owner and TreeService.OnVotePrompt then
+			TreeService.OnVotePrompt(voter, owner)
+		end
+	end)
+
 	local decorations = Instance.new("Folder")
 	decorations.Name = "Decorations"
 	decorations.Parent = model
@@ -656,6 +687,7 @@ local function buildPlot(index: number)
 		decorations = decorations,
 		effects = effects,
 		signLabel = signLabel,
+		votePrompt = votePrompt,
 		owner = nil,
 	}
 end
@@ -1241,7 +1273,13 @@ local function updateSign(plotIndex: number)
 	if owner then
 		local profile = PlayerData.Get(owner)
 		local value = if profile then Income.GetTreeValue(profile) else 0
-		plot.signLabel.Text = string.format("%s님의 트리\n가치 %s코인", owner.DisplayName, Gacha.FormatNumber(value))
+		local votes = if profile then profile.votes else 0
+		plot.signLabel.Text = string.format(
+			"%s님의 트리\n가치 %s코인 · 투표 %s표",
+			owner.DisplayName,
+			Gacha.FormatNumber(value),
+			Gacha.FormatNumber(votes)
+		)
 	elseif plot.keptName then
 		plot.signLabel.Text = string.format("%s님의 트리\n(자리 비움)", plot.keptName)
 	else
@@ -1366,13 +1404,23 @@ local function teleportToPlot(player: Player)
 	end
 end
 
+-- 플롯 주인을 정한다. 주인이 있을 때만 투표 버튼을 켜고, 클라이언트가 자기 트리를 알아보도록 UserId를 적어 둔다
+local function setPlotOwner(plotIndex: number, player: Player?)
+	local plot = plots[plotIndex]
+	plot.owner = player
+	plot.model:SetAttribute("OwnerUserId", if player then player.UserId else nil)
+	plot.votePrompt.Enabled = player ~= nil
+	if player then
+		plotOf[player] = plotIndex
+	end
+end
+
 -- 자리 배정: 5분 안에 돌아온 사람은 원래 자리 → 비어 있는 가장 안쪽 자리 → 남겨 둔 트리 중 가장 오래된 것을 치우고 그 자리
 local function assignPlot(player: Player)
 	for index, plot in plots do
 		if plot.owner == nil and plot.keptFor == player.UserId then
-			plot.owner = player
 			plot.keptFor, plot.keptName, plot.keptUntil = nil, nil, nil
-			plotOf[player] = index
+			setPlotOwner(index, player)
 			return index
 		end
 	end
@@ -1380,8 +1428,7 @@ local function assignPlot(player: Player)
 	for index = 1, #plotPositions do
 		if not plots[index] then
 			buildPlot(index)
-			plots[index].owner = player
-			plotOf[player] = index
+			setPlotOwner(index, player)
 			return index
 		end
 	end
@@ -1395,8 +1442,7 @@ local function assignPlot(player: Player)
 	if oldestIndex then
 		destroyPlot(oldestIndex)
 		buildPlot(oldestIndex)
-		plots[oldestIndex].owner = player
-		plotOf[player] = oldestIndex
+		setPlotOwner(oldestIndex, player)
 		return oldestIndex
 	end
 	return nil
@@ -1441,7 +1487,7 @@ local function onPlayerRemoving(player: Player)
 	if not plot then
 		return
 	end
-	plot.owner = nil
+	setPlotOwner(plotIndex, nil)
 	plot.keptFor = player.UserId
 	plot.keptName = player.DisplayName
 	plot.keptUntil = workspace:GetServerTimeNow() + Config.PLOT_KEEP_SECONDS
@@ -1719,6 +1765,14 @@ local function publishSlotOrder()
 		end)
 		slotOrder[area] = indexes
 		ReplicatedStorage:SetAttribute("TreeSlotOrder_" .. area, table.concat(indexes, ","))
+	end
+end
+
+-- 투표를 받은 뒤 이름표의 투표 수를 고친다 (VoteService)
+function TreeService.RefreshSign(player: Player)
+	local plotIndex = plotOf[player]
+	if plotIndex then
+		updateSign(plotIndex)
 	end
 end
 

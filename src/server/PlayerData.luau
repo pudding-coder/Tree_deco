@@ -63,7 +63,11 @@ local function newProfile()
 		potionEndsAt = 0, -- 물약이 끝나는 서버 시각. 저장할 때는 남은 시간(초)으로 바꾼다 (접속 중에만 줄어듦)
 		-- 트리에 걸린 장식. { a = 영역(Topper/Ornament/Garland), i = 자리 번호, d = 장식 id, t = 특성 id, s = 크기 id 또는 nil }
 		tree = {},
-		votes = 0, -- 누적으로 받은 투표 수 (투표 기능 전까지 0)
+		votes = 0, -- 누적으로 받은 투표 수 (인기 배수)
+		-- 오늘 쓴 투표권 (GAME_RULES.md '투표'). 날짜(voteDay)가 바뀌면 VoteService가 비운다
+		voteDay = 0, -- Gacha.GetVoteDay 날짜 번호
+		votesUsed = 0, -- 오늘 쓴 표 수
+		votedFor = {}, -- 오늘 표를 준 트리 주인: [UserId 글자] = 표 수
 		-- 트리 효과 상점: 산 효과 id 모음과 켠 효과. 카탈로그에서 빠진 id도 지우지 않고 보관한다 (산 것이므로)
 		ownedEffects = {}, -- [id] = true
 		effect = nil, -- 켠 트리 효과 id (하나) 또는 nil
@@ -127,6 +131,9 @@ local function serialize(profile)
 		potionRemaining = math.max(0, math.floor(profile.potionEndsAt - workspace:GetServerTimeNow())),
 		tree = copyTree(profile.tree),
 		votes = profile.votes,
+		voteDay = profile.voteDay,
+		votesUsed = profile.votesUsed,
+		votedFor = table.clone(profile.votedFor),
 		ownedEffects = ownedList(profile.ownedEffects),
 		effect = profile.effect,
 		floor = table.clone(profile.floor),
@@ -170,6 +177,18 @@ local function reconcile(saved)
 		profile.autoSellMask = 2 ^ level - 1
 	end
 	profile.votes = readInt(saved.votes, 0, math.huge, 0)
+	profile.voteDay = readInt(saved.voteDay, 0, math.huge, 0)
+	profile.votesUsed = readInt(saved.votesUsed, 0, math.huge, 0)
+	if type(saved.votedFor) == "table" then
+		for userId, count in saved.votedFor do
+			if type(userId) == "string" and tonumber(userId) then
+				local n = readInt(count, 0, math.huge, 0)
+				if n > 0 then
+					profile.votedFor[userId] = n
+				end
+			end
+		end
+	end
 
 	-- 트리: 영역·자리 번호가 맞고 겹치지 않는 것만 (자리 수를 줄였으면 넘치는 장식은 가방으로)
 	local overflow = {}
@@ -409,6 +428,11 @@ local function createLeaderstats(player: Player, profile)
 	coinsValue.Value = profile.coins
 	coinsValue.Parent = leaderstats
 
+	local votesValue = Instance.new("IntValue")
+	votesValue.Name = "Votes" -- 받은 투표 수 (VoteService가 갱신)
+	votesValue.Value = profile.votes
+	votesValue.Parent = leaderstats
+
 	leaderstats.Parent = player
 end
 
@@ -575,10 +599,16 @@ local function onPlayerAdded(player: Player)
 	createLeaderstats(player, profile)
 end
 
+-- 나가는 사람의 데이터를 지우기 직전에 부르는 함수 (LeaderboardService가 채운다: 마지막 순위 값 적기)
+PlayerData.BeforeRemove = nil :: ((player: Player, profile: any) -> ())?
+
 local function onPlayerRemoving(player: Player)
 	local profile = profiles[player]
 	if not profile then
 		return
+	end
+	if PlayerData.BeforeRemove then
+		task.spawn(PlayerData.BeforeRemove, player, profile)
 	end
 	profiles[player] = nil
 	saveTracked(player.UserId, profile)

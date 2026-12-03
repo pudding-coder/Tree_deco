@@ -19,7 +19,10 @@
         "SetAutoFill": { "$className": "RemoteFunction" },
         "BuyTreeEffect": { "$className": "RemoteFunction" },
         "SetTreeEffect": { "$className": "RemoteFunction" },
-        "ReleaseHold": { "$className": "RemoteEvent" }
+        "ReleaseHold": { "$className": "RemoteEvent" },
+        "VoteResult": { "$className": "RemoteEvent" },
+        "VoteReceived": { "$className": "RemoteEvent" },
+        "GetLeaderboard": { "$className": "RemoteFunction" }
       }
     },
     "ServerScriptService": {

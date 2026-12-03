@@ -47,6 +47,16 @@ function Gacha.GetIncomePerSec(treeValue: number, votes: number, displayMinutes:
 		* Config.INCOME_RATE
 end
 
+-- 투표 보상 = max(VOTE_REWARD_MIN, 투표한 사람의 초당 수입 × VOTE_REWARD_INCOME_SEC) (소수점 버림)
+function Gacha.GetVoteReward(incomePerSec: number?): number
+	return math.floor(math.max(Config.VOTE_REWARD_MIN, (incomePerSec or 0) * Config.VOTE_REWARD_INCOME_SEC))
+end
+
+-- 투표권 날짜 번호: 매일 UTC VOTE_RESET_HOUR_UTC시에 1씩 오른다 (time은 유닉스 시각, workspace:GetServerTimeNow())
+function Gacha.GetVoteDay(time: number): number
+	return math.floor((time - Config.VOTE_RESET_HOUR_UTC * 3600) / 86400)
+end
+
 -- 코인 물약 가격 = max(POTION_MIN_COST, 초당 수입 × POTION_COST_INCOME_SEC)
 function Gacha.GetPotionCost(incomePerSec: number?): number
 	return math.ceil(math.max(Config.POTION_MIN_COST, (incomePerSec or 0) * Config.POTION_COST_INCOME_SEC))

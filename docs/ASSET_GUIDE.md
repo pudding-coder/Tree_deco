@@ -50,7 +50,7 @@
 
 1. **같은 플레이스를 공동 편집(Collaborate)으로** 연다. 각자 다른 플레이스에서 꾸미면 합칠 수 없다.
 2. **구역을 나눈다.** 예: A는 북쪽 반, B는 남쪽 반. 같은 모델을 동시에 만지지 않는다.
-3. **다시 만드는 스크립트는 한 사람만, 말하고 실행한다.** `make_pads`, `layout_plots_and_pads`, `walls_round`, `paths_*`는 폴더를 **지우고 새로 만든다**. 다른 사람이 그 안에 넣어 둔 걸 같이 지운다.
+3. **다시 만드는 스크립트는 한 사람만, 말하고 실행한다.** `make_pads`, `layout_plots_and_pads`, `walls_round`, `paths_*`, `lamps_ring`은 폴더를 **지우고 새로 만든다**. 다른 사람이 그 안에 넣어 둔 걸 같이 지운다.
 4. **큰 작업 전 백업**: 지형이 든 에셋, 맵 통째 에셋, 다시 만드는 스크립트를 쓰기 전에 **File → Save to File As**로 내 컴퓨터에 사본을 저장한다(예: `트리맵_1120.rbxl`).
 5. 망쳤으면: `Cmd + Z` → 안 되면 Creator Hub → 게임 → **Places → Version History**에서 예전 버전 복원 → Studio에서 플레이스를 **저장하지 말고 닫았다가 다시 연다**.
 6. Rojo(코드 연결)는 원래 게임 플레이스에 **한 명만** 연결한다(`docs/WORKFLOW.md`).
@@ -114,7 +114,8 @@
    - 판만 손으로 옮겼으면 `tools/studio/make_pads.lua`(매트만 다시 만들기).
 2. `tools/studio/walls_round.lua` — 원형 투명벽.
 3. 길: 바닥이 메시면 `tools/studio/paths_mesh_floor.lua`, 지형이면 `paths_terrain_floor.lua`.
-4. 저장.
+4. 가로등·전구 줄: 가로등 모델 하나를 고르고 `tools/studio/lamps_ring.lua` — 둘레길 안쪽을 따라 세우고 별 기둥까지 줄을 잇는다(`docs/MAP.md` 5장).
+5. 저장.
 
 - 자리 수를 바꾸면 `Config.luau`의 `SERVER_MAX_PLAYERS`와 **Roblox 게임 설정의 최대 인원**도 같게.
 - 판 하나만 손볼 때는 판(`PlotSpots`의 숫자)과 매트(`PlotSpotPads`의 `Spot숫자`)를 **같이 선택해서** 옮긴다. 트리는 판 바닥 높이에 선다.
