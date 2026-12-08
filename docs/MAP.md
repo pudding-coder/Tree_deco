@@ -1116,7 +1116,7 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 ### 우리가 만든 에셋 (먼저 쓰기)
 
-`assets/models/map/`의 FBX 14종은 이 초안에 맞춰 만든 것이다. **Home → Import 3D**로 하나씩 불러온다(1단위 = 1스터드).
+`assets/models/map/`의 FBX 15종은 이 초안에 맞춰 만든 것이다. **Home → Import 3D**로 하나씩 불러온다(1단위 = 1스터드).
 
 | 초안 | 파일 |
 | --- | --- |
@@ -1127,6 +1127,7 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 | 각자의 트리 자리 받침 | `PlotBase.fbx` |
 | 리더보드 판 | `Leaderboard.fbx` |
 | 숲 · 눈 언덕 | `PineTree.fbx` · `SnowHill.fbx` |
+| 크리스마스 슬롯머신(뽑기 자리) | `SlotMachine.fbx` (색 그림 포함: 불러오기만 하면 색이 보인다. 높이 약 11스터드. 릴 `SlotMachine_Reel1~3`은 각자 X축으로 돌리면 돌아가고, 레버 `SlotMachine_Lever`는 Pivot을 아래 축으로 옮겨서 돌린다. 전구 `SlotMachine_Lights`는 Material을 Neon으로. 간판 글자 `SlotMachine_Text`는 지우고 SurfaceGui로 바꿔도 된다. 미리보기 `SlotMachine_preview.png`, 만드는 스크립트 `tools/blender/make_slot_machine.py`) |
 
 ### 우리 FBX 색 입히기 (Command Bar)
 
