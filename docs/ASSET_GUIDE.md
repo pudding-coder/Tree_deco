@@ -41,6 +41,8 @@
 | `MapWalls` | 투명벽 | 게임 중엔 완전히 투명 |
 | `StarPole` | 가운데 별 기둥 | 길 스크립트가 광장 가운데로 씀 |
 | `MapDecor` | 그 밖의 꾸미기 소품 (가로등·오두막 등) | 없음 (보기만) |
+| `MapDecor.ChristmasMarketRenewal` | 크리스마스 마켓 리뉴얼(외곽 마을·새 부스·포토존) | 없음. `christmas_market_layout.lua`가 이 폴더만 지우고 다시 만든다 (`docs/CHRISTMAS_MARKET_RENEWAL.md`) |
+| `ServerStorage.ChristmasMarketKit` | 리뉴얼 모델 원본(Import 3D한 키트) | 없음. 배치 스크립트가 여기서 복제한다 |
 
 **새 소품은 `MapDecor`에, 새 바닥은 `MapFloor`에** 넣는다. 다른 폴더(특히 `MapWalls`) 안에 섞이지 않게 조심한다.
 
@@ -115,7 +117,8 @@
 2. `tools/studio/walls_round.lua` — 원형 투명벽.
 3. 길: 바닥이 메시면 `tools/studio/paths_mesh_floor.lua`, 지형이면 `paths_terrain_floor.lua`.
 4. 가로등·전구 줄: 가로등 모델 하나를 고르고 `tools/studio/lamps_ring.lua` — 둘레길 안쪽을 따라 세우고 별 기둥까지 줄을 잇는다(`docs/MAP.md` 5장).
-5. 저장.
+5. 크리스마스 마켓 리뉴얼을 쓰면 `tools/studio/christmas_market_layout.lua`를 다시 실행한다(벽·자리 기준으로 외곽 마을을 다시 놓는다. `docs/CHRISTMAS_MARKET_RENEWAL.md`). `lamps_ring.lua`를 다시 돌렸으면 전구 색도 이때 다시 맞춰진다.
+6. 저장.
 
 - 자리 수를 바꾸면 `Config.luau`의 `SERVER_MAX_PLAYERS`와 **Roblox 게임 설정의 최대 인원**도 같게.
 - 판 하나만 손볼 때는 판(`PlotSpots`의 숫자)과 매트(`PlotSpotPads`의 `Spot숫자`)를 **같이 선택해서** 옮긴다. 트리는 판 바닥 높이에 선다.

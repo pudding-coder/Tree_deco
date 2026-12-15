@@ -27,3 +27,4 @@
 | 에셋·맵 꾸미기 팀 매뉴얼(Studio) | `docs/ASSET_GUIDE.md` (Command Bar 스크립트는 `tools/studio/`) |
 | 장식 3D 모델 넣기·바꾸기·방향 맞추기(Studio) | `docs/DECORATION_MODELS.md` (모델은 플레이스 파일의 `ReplicatedStorage.DecorationModels`) |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
+| 크리스마스 마켓 리뉴얼(외곽 마을·부스·포토존·저녁 조명) | `docs/CHRISTMAS_MARKET_RENEWAL.md` (배치 `tools/studio/christmas_market_layout.lua`, 조명 `christmas_market_lighting.lua`, 모델 `tools/blender/make_christmas_market.py`) |
