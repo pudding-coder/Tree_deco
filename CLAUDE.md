@@ -26,4 +26,5 @@
 | 작업 시작·마무리 순서 | `docs/WORKFLOW.md` |
 | 에셋·맵 꾸미기 팀 매뉴얼(Studio) | `docs/ASSET_GUIDE.md` (Command Bar 스크립트는 `tools/studio/`) |
 | 장식 3D 모델 넣기·바꾸기·방향 맞추기(Studio) | `docs/DECORATION_MODELS.md` (모델은 플레이스 파일의 `ReplicatedStorage.DecorationModels`) |
+| 맵 구상·초안 그림·맵 에셋 목록 | `docs/MAP_CONCEPT.md` (`docs/map_concept.png`), `docs/MAP_ASSETS.md` |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
