@@ -1128,6 +1128,8 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 | 리더보드 판 | `Leaderboard.fbx` |
 | 숲 · 눈 언덕 | `PineTree.fbx` · `SnowHill.fbx` |
 
+**크리스마스 마켓 리뉴얼 키트**: 외곽 마을 건물·새 부스(룰렛·물약·업그레이드)·리스 아치는 `MarketBuildings.fbx` · `MarketStalls.fbx`. 손으로 놓지 않고 `tools/studio/christmas_market_layout.lua`로 한 번에 배치한다. 순서와 되돌리기는 `docs/CHRISTMAS_MARKET_RENEWAL.md`.
+
 ### 우리 FBX 색 입히기 (Command Bar)
 
 Import 3D로 불러오면 색이 빠져서 **회색**으로 나올 수 있다(텍스처 없이 재질 색만 쓴 모델이라). 파트 이름 끝(`StarPole_Stone`의 `Stone`)을 보고 Blender에서 정한 색을 다시 입힌다. `Glow…`는 빛나는 Neon, `GlowWarm`(가로등·가게 전구)에는 불빛도 단다. **선택한 모델에만** 입히고, 아무것도 선택하지 않으면 Workspace 전체에 입힌다.
