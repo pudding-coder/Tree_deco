@@ -19,6 +19,9 @@ Config.STUDIO_START_COINS = 1000 -- Studio 테스트용 시작 코인
 Config.STUDIO_GIVE_TRAIT_SAMPLES = false -- Studio 테스트: 접속하면 특성마다 견본 장식(공·꼬마전구 줄·별)을 가방에 넣는다. 실제 서버에서는 동작하지 않는다
 Config.STUDIO_GIVE_MODEL_SAMPLES = true -- Studio 테스트: 접속하면 DecorationModels에 모델이 있는 장식을 하나씩(기본 특성) 가방에 넣는다. 이미 가진 장식은 건너뛴다. 실제 서버에서는 동작하지 않는다
 Config.STUDIO_GIVE_ITEMS = { "ExamPaperGarland" } -- Studio 테스트: 접속하면 이 장식 id들을 하나씩(기본 특성) 가방에 넣는다. 이미 가진 장식은 건너뛴다. 실제 서버에서는 동작하지 않는다
+Config.DEMO_LUCK_NAMES = "" -- 시연용: 이 계정 이름 또는 UserId(여러 명이면 쉼표로 구분)는 Studio·실제 서버 모두에서 행운 배수에 DEMO_LUCK_MULT를 곱한다(상한 무시). 코인 룰렛 가격에는 넣지 않는다. 끄려면 ""
+Config.DEMO_LUCK_MULT = 10 -- 시연 계정 행운 배수에 곱하는 값
+Config.DEMO_GIVE_ALL_NAMES = "" -- 시연용: 이 계정 이름 또는 UserId(여러 명이면 쉼표로 구분)가 접속하면 Studio·실제 서버 모두에서 뽑을 수 있는 모든 장식을 하나씩(기본 특성) 가방에 넣고 가방 칸을 늘린다. 이미 가진 장식은 건너뛴다. 끄려면 ""
 Config.STUDIO_GIVE_ALL_TREE_EFFECTS = true -- Studio 테스트: 접속하면 상점의 트리 효과·바닥 아이템을 전부 산 상태로 만든다(켜기는 상점에서). 실제 서버에서는 동작하지 않는다
 
 ----------------------------------------------------------------
@@ -26,6 +29,14 @@ Config.STUDIO_GIVE_ALL_TREE_EFFECTS = true -- Studio 테스트: 접속하면 상
 ----------------------------------------------------------------
 Config.FREE_SPIN_COOLDOWN = 15 -- 무료 룰렛 쿨타임(초)
 Config.REEL_STOP_TIME = 5 -- 한 번 돌릴 때 슬롯 3칸(레어도·장식·특성)이 모두 멈추는 기본 시간(초)
+Config.REEL_SUSPENSE_MIN_RARITY = 3 -- 긴장 연출: 두 칸이 이 등급(급) 이상이고 남은 한 칸이 그보다 낮으면 마지막 칸을 따로 오래 돌린다 (레어)
+Config.REEL_SUSPENSE_TIME = 5 -- 긴장 연출에서 앞 두 칸이 멈춘 뒤 마지막 칸이 더 도는 시간(초). REEL_STOP_TIME과 상관없다
+Config.REEL_HOPE_MIN_RARITY = 3 -- 기대 연출: 첫째로 멈춘 칸이 이 등급(급) 이상이면 둘째 칸을 더 오래 돌린다 (레어)
+Config.REEL_HOPE_EXTRA = 1.5 -- 기대 연출에서 둘째·마지막 칸이 더 도는 시간(초)
+Config.REEL_REVERSE_MIN_N = 5 -- 역류(미스틱이 나올 뻔하다 거꾸로 튕김) 후보: 나온 결과물 전체 확률(특성 확률 × 크기 확률 × 장식 등급 확률(행운 포함))이 1/이 값 이하이고
+Config.REEL_REVERSE_MAX_N = 20 -- 1/이 값 이상이면 후보 (약 1/10짜리 결과)
+Config.REEL_REVERSE_RATE = 0.1 -- 역류가 나오는 판의 비율 (0.1 = 10번에 1번). 후보 판 중 일부만 역류시켜 맞춘다(행운에 따라 자동 계산). 역류하면 회전 시간이 약 3초 길어진다
+Config.STUDIO_FORCE_REEL_ENDING = "" -- Studio 테스트: 룰렛 마지막 칸 연출 고정. "reverse"(역류) "fakeStop"(멈춘 척) "slow"(보통). 비우면 원래대로. 실제 서버에서는 동작하지 않는다
 Config.COIN_SPIN_MIN_COST = 60 -- 코인 룰렛 최소 비용 (행운 배수를 곱함)
 Config.COIN_SPIN_INCOME_SEC = 90 -- 코인 룰렛 비용 = 몇 초 치 수입인지
 
@@ -122,15 +133,16 @@ Config.TREE_EFFECT_ROBUX_PRICE = { -- [미구현] 로벅스 가격 (화면에 '�
 ----------------------------------------------------------------
 Config.INCOME_RATE = 0.001 -- 트리 가치 대비 초당 수입 비율 (장식 1개가 약 17분에 본전)
 Config.POP_MULT_BASE = 1.0 -- 투표 0표일 때 인기 배수
-Config.POP_PER_VOTE = 0.01 -- [미구현] 1표당 인기 배수 증가량
-Config.POP_MULT_MAX = 3.0 -- [미구현] 인기 배수 상한 (0.01씩이면 200표에서 도달)
+Config.POP_PER_VOTE = 0.01 -- 1표당 인기 배수 증가량
+Config.POP_MULT_MAX = 3.0 -- 인기 배수 상한 (0.01씩이면 200표에서 도달)
 Config.DISPLAY_BONUS_PER_MIN = 0.01 -- 연속 전시 1분당 보너스 증가량
 Config.DISPLAY_BONUS_MAX = 1.3 -- 전시 시간 보너스 상한 (0.01씩이면 30분에서 도달)
-Config.VOTES_PER_DAY = 10 -- [미구현] 1인당 하루 투표권 수
-Config.VOTES_PER_TREE_PER_DAY = 1 -- [미구현] 같은 트리에 하루에 줄 수 있는 표 수
-Config.VOTE_RESET_HOUR_UTC = 0 -- [미구현] 투표권 초기화 시각 (UTC 시. 0이면 한국 09:00, 미국 서부 16:00)
-Config.VOTE_REWARD_MIN = 50 -- [미구현] 투표 1회당 최소 보상 코인 (미검증)
-Config.VOTE_REWARD_INCOME_SEC = 30 -- [미구현] 투표 보상 = 몇 초 치 수입인지 (미검증)
+Config.VOTES_PER_DAY = 10 -- 1인당 하루 투표권 수
+Config.VOTES_PER_TREE_PER_DAY = 1 -- 같은 트리에 하루에 줄 수 있는 표 수
+Config.VOTE_RESET_HOUR_UTC = 0 -- 투표권 초기화 시각 (UTC 시. 0이면 한국 09:00, 미국 서부 16:00)
+Config.VOTE_REWARD_MIN = 50 -- 투표 1회당 최소 보상 코인 (미검증)
+Config.VOTE_REWARD_INCOME_SEC = 30 -- 투표 보상 = 투표한 사람의 몇 초 치 수입인지 (미검증)
+Config.VOTE_PROMPT_DISTANCE = 20 -- 남의 트리에서 이 거리(스터드) 안에 들어가면 투표 버튼이 뜬다. 트리 밑동 기준
 
 ----------------------------------------------------------------
 -- 업그레이드

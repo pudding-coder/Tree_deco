@@ -10,6 +10,7 @@ local Rarity = require(Shared:WaitForChild("Rarity"))
 local Gacha = require(Shared:WaitForChild("Gacha"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+local VotePrompts = require(script.Parent.VotePrompts)
 
 local player = Players.LocalPlayer
 
@@ -31,6 +32,7 @@ local ICONS = {
 	shop = "rbxassetid://132000942692847", -- 상점 버튼 (팩 Shop)
 	coins = "rbxassetid://132123388448433", -- 오른쪽 아래 코인 칸 (팩 Coins)
 	close = "rbxassetid://93352627659643", -- 창 닫기 X 버튼 (팩 Close)
+	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼 (팩 Leaderboard)
 }
 local MENU_ICON_SIZE = 40 -- 오른쪽 위 메뉴 버튼 아이콘 크기(픽셀)
 
@@ -75,6 +77,7 @@ local MENU_COLORS = {
 	roulette = Color3.fromRGB(236, 78, 140), -- 룰렛 (분홍)
 	menu = Color3.fromRGB(64, 84, 140), -- 메뉴 펼치기 버튼
 	shop = Color3.fromRGB(46, 140, 240), -- 상점 (파랑)
+	leaderboard = Color3.fromRGB(214, 160, 30), -- 순위 (금색)
 }
 
 -- 특성 글자색 (여기 없는 특성은 흰색)
@@ -318,7 +321,8 @@ end
 -- 화면 만들기
 ----------------------------------------------------------------
 
-local REEL_TITLES = { "특성", "크기", "장식" } -- 왼쪽부터 멈추고, 장식(아래 작게 등급)이 마지막에 멈춘다
+local REEL_TITLES = { "특성", "크기", "장식" } -- 장식 칸은 이름 아래 작게 등급. 멈추는 순서는 결과에 따라 (playReel)
+local REEL_ROW_H = 74 -- 슬롯 한 칸 높이(픽셀). 칸 안에서 위에서 아래로 굴러간다
 
 local function buildSlot(gui)
 	local slot = panel({
@@ -374,6 +378,7 @@ local function buildSlot(gui)
 		Parent = reels,
 	})
 	ui.reels = {}
+	ui.reelsFrame = reels
 	local widths = { 0.27, 0.27, 0.46 } -- 장식 이름이 길어서 오른쪽 칸을 넓게
 	for i, title in REEL_TITLES do
 		local cell = create("Frame", {
@@ -396,24 +401,60 @@ local function buildSlot(gui)
 			Position = UDim2.fromOffset(0, 4),
 			Parent = cell,
 		})
-		local text = scaledLabel({
-			Text = "?",
-			Font = Enum.Font.GothamBlack,
-			Size = UDim2.new(1, -12, 0, if i == 3 then 46 else 60),
-			Position = UDim2.fromOffset(6, 26),
+		-- 굴러가는 창: 제목 아래 영역만 보이고, 위·아래 끝은 흐리게 (슬롯머신 창처럼)
+		local window = create("CanvasGroup", {
+			Name = "Window",
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(0, 22),
+			Size = UDim2.new(1, 0, 0, REEL_ROW_H),
 			Parent = cell,
-		}, 30, 10)
-		-- 장식 칸만: 이름 아래 작게 등급 이름
-		local sub = if i == 3
-			then label({
-				Text = "",
-				TextSize = 13,
-				Size = UDim2.new(1, 0, 0, 16),
-				Position = UDim2.fromOffset(0, 74),
-				Parent = cell,
+		})
+		create("UIGradient", {
+			Rotation = 90,
+			Transparency = NumberSequence.new({
+				NumberSequenceKeypoint.new(0, 0.9),
+				NumberSequenceKeypoint.new(0.22, 0),
+				NumberSequenceKeypoint.new(0.78, 0),
+				NumberSequenceKeypoint.new(1, 0.9),
+			}),
+			Parent = window,
+		})
+		-- 줄 3개를 돌려 쓴다 (가운데 · 위에서 들어오는 것 · 아래로 나가는 것)
+		local rows = {}
+		for r = 1, 3 do
+			local row = create("Frame", {
+				Name = "Row" .. r,
+				BackgroundTransparency = 1,
+				Size = UDim2.new(1, 0, 0, REEL_ROW_H),
+				Visible = r == 1,
+				Parent = window,
 			})
-			else nil
-		ui.reels[i] = { stroke = stroke, text = text, sub = sub, scale = create("UIScale", { Parent = text }) }
+			local text = scaledLabel({
+				Text = "?",
+				Font = Enum.Font.GothamBlack,
+				Size = UDim2.new(1, -12, 0, if i == 3 then 46 else 60),
+				Position = UDim2.fromOffset(6, if i == 3 then 4 else 7),
+				Parent = row,
+			}, 30, 10)
+			-- 장식 칸만: 이름 아래 작게 등급 이름
+			local sub = if i == 3
+				then label({
+					Text = "",
+					TextSize = 13,
+					Size = UDim2.new(1, 0, 0, 16),
+					Position = UDim2.fromOffset(0, 52),
+					Parent = row,
+				})
+				else nil
+			rows[r] = { frame = row, text = text, sub = sub }
+		end
+		ui.reels[i] = {
+			stroke = stroke,
+			rows = rows,
+			center = rows[1], -- 지금 가운데에 보이는 줄
+			current = nil, -- 가운데에 보이는 결과 (다음에 돌릴 때 여기서부터 굴러간다)
+			scale = create("UIScale", { Parent = window }),
+		}
 	end
 
 	ui.reelSub = label({
@@ -971,6 +1012,133 @@ local function buildShopWindow(gui)
 	end
 end
 
+local function buildLeaderboardButton(gui)
+	ui.leaderboardButton = button({
+		Name = "LeaderboardButton",
+		Text = "순위",
+		Color = MENU_COLORS.leaderboard,
+		TextSize = 22,
+		Size = UDim2.fromOffset(200, 56),
+		Radius = 14,
+		Parent = gui,
+	})
+end
+
+-- 순위 창 탭: 이 서버(leaderstats) · 전체 서버(LeaderboardService)
+local LEADERBOARD_TABS = {
+	{ id = "serverVotes", name = "서버 투표", stat = "Votes" },
+	{ id = "serverValue", name = "서버 트리 가치", stat = "TreeValue" },
+	{ id = "globalVotes", name = "전체 투표", board = "votes" },
+	{ id = "globalValue", name = "전체 트리 가치", board = "treeValue" },
+}
+local LEADERBOARD_ROWS = 50 -- 전체 순위 인원 (서버 LeaderboardService의 TOP_COUNT와 같게)
+local RANK_COLORS = { Color3.fromRGB(255, 205, 60), Color3.fromRGB(210, 220, 235), Color3.fromRGB(230, 150, 90) } -- 1·2·3위 글자색
+
+local function buildLeaderboardWindow(gui)
+	local window = panel({
+		Name = "Leaderboard",
+		Size = UDim2.fromOffset(520, 480),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Visible = false,
+		Parent = gui,
+	})
+	window.ZIndex = 5
+	ui.leaderboardWindow = window
+
+	label({
+		Text = "순위",
+		FontFace = THEME.font,
+		TextSize = 20,
+		Size = UDim2.new(1, -40, 0, 30),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = window,
+	})
+	ui.leaderboardClose = button({
+		Text = "X",
+		TextSize = 18,
+		Size = UDim2.fromOffset(32, 30),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Parent = window,
+	})
+
+	-- 탭 4개
+	ui.leaderboardTabs = {}
+	local tabWidth = 1 / #LEADERBOARD_TABS
+	for i, tab in LEADERBOARD_TABS do
+		ui.leaderboardTabs[tab.id] = button({
+			Text = tab.name,
+			TextSize = 14,
+			Size = UDim2.new(tabWidth, -6, 0, 36),
+			Position = UDim2.new(tabWidth * (i - 1), 3, 0, 38),
+			Parent = window,
+		})
+	end
+	ui.leaderboardInfo = scaledLabel({
+		Text = "",
+		Font = Enum.Font.Gotham,
+		TextColor3 = COLORS.subText,
+		Size = UDim2.new(1, 0, 0, 20),
+		Position = UDim2.fromOffset(0, 80),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = window,
+	}, 14, 9)
+
+	local list = create("ScrollingFrame", {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromOffset(0, 106),
+		Size = UDim2.new(1, 0, 1, -106),
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 6,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		Parent = window,
+	})
+	create("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder, Parent = list })
+	ui.leaderboardList = list
+
+	ui.leaderboardRows = {}
+	for i = 1, LEADERBOARD_ROWS do
+		local frame = create("Frame", {
+			BackgroundColor3 = COLORS.panelLight,
+			BorderSizePixel = 0,
+			Size = UDim2.new(1, -10, 0, 40),
+			LayoutOrder = i,
+			Visible = false,
+			Parent = list,
+		})
+		corner(frame, 8)
+		create("UIPadding", { PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12), Parent = frame })
+		local rank = label({
+			Text = i .. "위",
+			FontFace = THEME.font,
+			TextSize = 18,
+			Size = UDim2.new(0, 56, 1, 0),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = frame,
+		})
+		local name = scaledLabel({
+			Text = "",
+			Size = UDim2.new(1, -206, 1, -10),
+			Position = UDim2.new(0, 60, 0, 5),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Parent = frame,
+		}, 17, 10)
+		local value = scaledLabel({
+			Text = "",
+			TextColor3 = COLORS.gold,
+			Size = UDim2.new(0, 140, 1, -10),
+			AnchorPoint = Vector2.new(1, 0),
+			Position = UDim2.new(1, 0, 0, 5),
+			TextXAlignment = Enum.TextXAlignment.Right,
+			Parent = frame,
+		}, 17, 10)
+		ui.leaderboardRows[i] = { frame = frame, rank = rank, name = name, value = value }
+	end
+end
+
 -- 트리 영역 (Config의 자리 수)
 local TREE_AREAS = {
 	{ id = "Topper", name = "토퍼", count = Config.MAX_TOPPER },
@@ -1263,7 +1431,7 @@ local function buildMenu(gui)
 		Parent = gui,
 	})
 	ui.menuToggle.ZIndex = 3 -- 접힌 버튼들이 이 뒤에 숨는다
-	ui.menuButtons = { ui.rouletteButton, ui.bagButton, ui.treeButton, ui.upgradeButton, ui.shopButton }
+	ui.menuButtons = { ui.rouletteButton, ui.bagButton, ui.treeButton, ui.upgradeButton, ui.shopButton, ui.leaderboardButton }
 	for _, btn in ui.menuButtons do
 		btn.Size = UDim2.fromOffset(MENU_WIDTH, MENU_BUTTON_HEIGHT)
 		btn.AnchorPoint = Vector2.new(1, 0)
@@ -1335,11 +1503,13 @@ local function buildUI()
 	buildTreeButton(gui)
 	buildRouletteButton(gui)
 	buildShopButton(gui)
+	buildLeaderboardButton(gui)
 	buildMenu(gui)
 	buildInventory(gui)
 	buildUpgradeWindow(gui)
 	buildTreeWindow(gui)
 	buildShopWindow(gui)
+	buildLeaderboardWindow(gui)
 	applySlotOrder()
 
 	-- 아이콘 (위 ICONS 표)
@@ -1348,13 +1518,14 @@ local function buildUI()
 	addIcon(ui.treeButton, ICONS.tree, MENU_ICON_SIZE)
 	addIcon(ui.rouletteButton, ICONS.roulette, MENU_ICON_SIZE)
 	addIcon(ui.shopButton, ICONS.shop, MENU_ICON_SIZE)
+	addIcon(ui.leaderboardButton, ICONS.leaderboard, MENU_ICON_SIZE)
 	if ICONS.coins ~= "" then
 		-- 코인 칸: 아이콘은 왼쪽 끝, 글자는 아이콘 오른쪽 칸 안에서 오른쪽 정렬 (겹치지 않게)
 		addIcon(ui.coins.Parent, ICONS.coins, 32, true)
 		ui.coins.Size = UDim2.new(1, -40, 1, 0)
 		ui.coins.Position = UDim2.fromOffset(40, 0)
 	end
-	for _, btn in { ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose } do
+	for _, btn in { ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose, ui.leaderboardClose } do
 		useCloseIcon(btn)
 	end
 	for _, area in TREE_AREAS do
@@ -1409,7 +1580,7 @@ local function currentIncome(): number
 end
 
 local function currentCoinSpinCost(): number
-	return Gacha.GetCoinSpinCost(state.luck, currentIncome())
+	return Gacha.GetCoinSpinCost(state.costLuck or state.luck, currentIncome())
 end
 
 local function currentPotionCost(): number
@@ -1806,8 +1977,10 @@ local function refreshTreeIncome()
 	end
 	local minutes = (workspace:GetServerTimeNow() - state.displayStartedAt) / 60
 	ui.treeInfo.Text = string.format(
-		"초당 %s코인 · 전시 보너스 ×%.2f (접속해 있는 동안 최대 ×%s까지 오릅니다)",
+		"초당 %s코인 · 인기 ×%.2f (투표 %s표) · 전시 보너스 ×%.2f (접속 중 최대 ×%s)",
 		formatIncome(currentIncome()),
+		Gacha.GetPopularityMultiplier(state.votes or 0),
+		Gacha.FormatNumber(state.votes or 0),
 		Gacha.GetDisplayBonus(minutes),
 		tostring(Config.DISPLAY_BONUS_MAX)
 	)
@@ -2008,6 +2181,7 @@ local function applyState(newState)
 	refreshUpgrades()
 	refreshTree()
 	refreshShop()
+	VotePrompts.Refresh(state)
 end
 
 local function refreshSpinButtons()
@@ -2056,27 +2230,69 @@ end
 -- 연출
 ----------------------------------------------------------------
 
-local function setReel(i: number, text: string, color: Color3)
+-- 칸 종류마다 결과 하나를 줄에 그린다: 글자 · 색 (장식 칸은 아래 작게 등급)
+local function reelLook(i: number, item): (string, Color3, string?)
+	if item == nil then
+		return "?", COLORS.text, nil
+	elseif i == 1 then
+		return item.name, traitColor(item), nil
+	elseif i == 2 then
+		return item.name, sizeColor(item), nil
+	end
+	local r = Rarity.List[item.rarity]
+	return item.name, r.color, r.name
+end
+
+local function drawRow(i: number, row, item)
+	local text, color, subText = reelLook(i, item)
+	row.text.Text = text
+	row.text.TextColor3 = color
+	if row.sub then
+		row.sub.Text = subText or ""
+		row.sub.TextColor3 = color
+	end
+end
+
+-- 칸을 굴린 위치에 맞춰 그린다. f는 sequence에서 몇 번째 결과가 가운데에 있는지 (소수면 사이를 지나는 중)
+-- 결과 k는 가운데에서 (f - k)칸 아래에 있다: f가 커지면 위에서 새 결과가 내려오고 지난 결과는 아래로 나간다
+local function layoutReel(i: number, sequence, f: number)
 	local reel = ui.reels[i]
-	reel.text.Text = text
-	reel.text.TextColor3 = color
+	local base = math.floor(f)
+	local nearest = math.clamp(math.floor(f + 0.5), 0, #sequence)
+	for r, row in reel.rows do
+		local k = base - 1 + r -- base-1(아래로 나가는 중, 되튈 때) · base · base+1(위에서 들어오는 중)
+		local offset = f - k
+		if k < 0 or k > #sequence or math.abs(offset) >= 1 then
+			row.frame.Visible = false
+		else
+			row.frame.Visible = true
+			row.frame.Position = UDim2.fromOffset(0, offset * REEL_ROW_H)
+			drawRow(i, row, sequence[k])
+			if k == nearest then
+				reel.center = row
+			end
+		end
+	end
+	local _, color = reelLook(i, sequence[nearest])
 	reel.stroke.Color = color
 end
 
+-- 한 칸에 결과 하나만 가운데에 보여 준다 (굴러가지 않을 때)
+local function showReel(i: number, item)
+	ui.reels[i].current = item
+	layoutReel(i, { [0] = item }, 0)
+end
+
 local function showTraitReel(trait)
-	setReel(1, trait.name, traitColor(trait))
+	showReel(1, trait)
 end
 
 local function showSizeReel(size)
-	setReel(2, size.name, sizeColor(size))
+	showReel(2, size)
 end
 
--- 장식 칸: 이름과 그 아래 작게 등급 (둘 다 등급색)
 local function showDecoReel(deco)
-	local r = Rarity.List[deco.rarity]
-	setReel(3, deco.name, r.color)
-	ui.reels[3].sub.Text = r.name
-	ui.reels[3].sub.TextColor3 = r.color
+	showReel(3, deco)
 end
 
 local function popReel(i: number, size: number, duration: number, style: Enum.EasingStyle?)
@@ -2100,28 +2316,95 @@ for _, trait in Catalog.Traits do
 		table.insert(activeTraits, trait)
 	end
 end
+-- 마지막 칸이 혼자 천천히 돌 때 지나가며 기대하게 만드는 희귀한 것들 (결과는 서버가 이미 정했다. 보여 주기만 한다)
+local tempting = { {}, {}, {} }
+for _, trait in activeTraits do
+	if trait.n then
+		table.insert(tempting[1], trait)
+	end
+end
+for _, size in Catalog.Sizes do
+	if size.n then
+		table.insert(tempting[2], size)
+	end
+end
+for _, deco in activeDecos do
+	if deco.rarity >= Config.EFFECT_MIN_RARITY then
+		table.insert(tempting[3], deco)
+	end
+end
 
 local function randomFrom(list)
 	return list[math.random(1, #list)]
 end
 
--- 슬롯 3칸이 같이 돌다가 왼쪽부터 특성 → 크기 → 장식 순서로 멈춘다 (전체 시간의 40% · 60% · 100% 지점)
--- 장식 칸(이름 아래 작게 등급)이 혼자 남는 시간(5초면 2초)에 한 칸씩 뜸을 들여 긴장감을 준다
--- 세 칸은 서로 따로 굴러간다(특성·크기는 장식과 따로 뽑으므로 거짓 결과를 보여 주지 않는다)
--- 전체 시간은 서버가 정한다(REEL_STOP_TIME). 여기서는 칸이 넘어가는 간격만 정한다
-local REEL_STOP_FRACTIONS = { 0.4, 0.6, 1.0 }
+-- 결과가 나올 확률 (칸마다). 낮을수록 먼저 멈춘다
+local function traitChance(trait): number
+	if trait.n then
+		return 1 / trait.n
+	end
+	local rest = 1
+	for _, t in activeTraits do
+		if t.n then
+			rest -= 1 / t.n
+		end
+	end
+	return rest
+end
+
+local function sizeChance(size, deco): number
+	if deco.area == "Garland" then
+		return 1 -- 띠는 크기를 뽑지 않고 항상 보통
+	end
+	if size.n then
+		return 1 / size.n
+	end
+	local rest = 1
+	for _, s in Catalog.Sizes do
+		if s.n then
+			rest -= 1 / s.n
+		end
+	end
+	return rest
+end
+
+-- 슬롯 3칸이 같이 위에서 아래로(일직선) 굴러가다가, 높은 등급(급)이 나온 칸부터 멈춘다
+-- 장식 칸은 장식 등급, 특성·크기 칸은 그 결과가 나올 확률을 등급 확률표(행운 1배)에 대어 정한 등급급
+-- 예) 특성 커먼급 · 크기 커먼급 · 장식 에픽이면 장식 → 특성 → 크기. 같은 등급이면 왼쪽 칸부터(세 칸이 같으면 원래 순서)
+-- 긴박함은 내려오는 속도로만 준다: 마지막 칸은 점점 느려지다가 확정 직전 한 칸을 아주 천천히 기어 들어온다
+-- 마지막 칸이 끝나는 방식 (ending)
+--   slow     : 마지막 한 칸을 아주 천천히 기어 들어와 멈춘다 (기본)
+--   fakeStop : 희귀한 것에서 멈춘 척 서 있다가, 아주 천천히 한 칸 더 내려가 진짜 결과에 멈춘다
+--   reverse  : 진짜 결과가 가운데를 지나 아래로 내려가고 위에서 미스틱이 거의 가운데까지 내려오다가, 거꾸로 튕겨 올라가 진짜 결과로 돌아온다
+-- 긴장 연출: 두 칸이 REEL_SUSPENSE_MIN_RARITY급 이상이고 남은 칸이 그보다 낮으면, 두 칸이 멈춘 뒤 정해진 시간과 상관없이
+-- 마지막 칸을 REEL_SUSPENSE_TIME초 더 돌리고 fakeStop 또는 reverse로 끝낸다
+-- 세 칸은 서로 따로 굴러간다(특성·크기는 장식과 따로 뽑으므로 거짓 결과를 보여 주지 않는다). 결과는 서버가 이미 정했다
+local REEL_STOP_FRACTIONS = { 0.25, 0.55, 1.0 } -- 첫째 · 둘째 · 마지막으로 멈추는 칸이 멈추는 시점 (전체 시간 비율)
+-- 기대 연출: 첫째 칸이 REEL_HOPE_MIN_RARITY급 이상으로 멈추면 둘째·마지막 칸을 REEL_HOPE_EXTRA초씩 늦추고,
+-- 둘째 칸은 희귀한 것들을 지나가며 금색으로 깜빡이다 마지막 한 칸을 HOPE_CRAWL초 동안 기어 들어와 멈춘다
+local HOPE_CRAWL = 1.1
 local REEL_FAST_GAP = 1 / 14 -- 빠르게 돌 때 한 칸 넘어가는 간격(초)
--- 멈추기 직전 마지막 간격(그 칸이 멈추는 시간에 대한 비율)과, 한 칸 앞으로 갈수록 간격에 곱하는 값
--- 장식 칸(3번)은 마지막 간격이 길어서 끝에서 한 칸씩 뜸을 들이며 넘어간다 (5초면 0.5 → 0.64 → 0.8초)
--- 비율이라 속도 업그레이드로 전체 시간이 줄어도 느려지는 느낌은 같다
-local REEL_LAST_GAP = { 0.1, 0.08, 0.16 }
-local REEL_GAP_RATIO = { 0.75, 0.75, 0.8 }
+-- 앞 두 칸: 멈추기 직전 마지막 간격(멈추는 시간에 대한 비율)과, 한 칸 앞으로 갈수록 간격에 곱하는 값
+local REEL_LAST_GAP = { 0.1, 0.08 }
+local REEL_GAP_RATIO = { 0.75, 0.75 }
+local REEL_SLOW_RATIO = 0.82 -- 마지막 칸: 한 칸 앞으로 갈수록 간격에 곱하는 값 (작을수록 끝에서 확 느려진다)
+local REEL_SETTLE = 0.35 -- 멈춘 뒤 살짝 더 내려갔다가 제자리로 돌아오는 시간(초)
+-- 마지막 칸 끝내기 (초)
+local LAST_CRAWL = 1.4 -- slow: 마지막 한 칸을 기어 들어오는 시간 (보통 판)
+local SUSPENSE_CRAWL = 2.6 -- slow: 긴장 연출일 때
+local FAKE_HOLD = 0.9 -- fakeStop: 희귀한 것에서 멈춘 척 서 있는 시간
+local FAKE_CRAWL = 2.0 -- fakeStop: 그다음 한 칸 기어 내려가는 시간
+local REVERSE_CRAWL = 3.0 -- reverse: 진짜 결과를 지나 미스틱이 거의 가운데까지 기어 내려오는 시간
+local REVERSE_REACH = 0.85 -- reverse: 미스틱이 가운데에 얼마나 가까이 오는지 (1이면 딱 가운데)
+local REVERSE_HOLD = 0.5 -- reverse: 미스틱 직전에서 버티는 시간
+local REVERSE_BACK = 0.55 -- reverse: 거꾸로 튕겨 올라가 진짜 결과로 돌아오는 시간
+local SUSPENSE_GOLD = Color3.fromRGB(255, 214, 80)
 
 -- 칸이 바뀌는 시각들 (마지막이 stopTime). 끝에서부터 간격을 늘려 가며 거꾸로 만든다
-local function reelTimes(stopTime: number, lastGapFraction: number, ratio: number): { number }
+local function reelTimes(stopTime: number, lastGap: number, ratio: number): { number }
 	local backwards = { stopTime }
 	local t = stopTime
-	local gap = stopTime * lastGapFraction
+	local gap = lastGap
 	while true do
 		t -= gap
 		if t <= 0 then
@@ -2137,9 +2420,166 @@ local function reelTimes(stopTime: number, lastGapFraction: number, ratio: numbe
 	return times
 end
 
+-- 확률 → 등급급 (등급 확률표에서 그 확률 이하인 가장 높은 등급)
+local BASE_PROBS = Gacha.GetProbabilities(1)
+local function tierOf(chance: number): number
+	local tier = 1
+	for r = 2, Rarity.Count do
+		if chance <= BASE_PROBS[r] * 1.0001 then
+			tier = r
+		end
+	end
+	return tier
+end
+
+-- reverse에서 위에서 내려오는 미스틱(칸마다 미스틱급, 없으면 가장 드문 것)
+local MYSTIC = 6
+local mysticPool = { {}, {}, {} }
+do
+	local function collect(i, list, chanceOf)
+		local rarest, rarestChance = nil, math.huge
+		for _, item in list do
+			local c = chanceOf(item)
+			if tierOf(c) >= MYSTIC then
+				table.insert(mysticPool[i], item)
+			end
+			if item.n and c < rarestChance then
+				rarest, rarestChance = item, c
+			end
+		end
+		if #mysticPool[i] == 0 and rarest then
+			table.insert(mysticPool[i], rarest)
+		end
+	end
+	collect(1, activeTraits, traitChance)
+	collect(2, Catalog.Sizes, function(size)
+		return sizeChance(size, { area = "Ornament" })
+	end)
+	for _, deco in activeDecos do
+		if deco.rarity == MYSTIC then
+			table.insert(mysticPool[3], deco)
+		end
+	end
+end
+
+-- 역류 후보가 되는 판의 비율 (모든 등급·특성·크기 조합 중 결과물 확률이 1/MIN_N ~ 1/MAX_N인 것들의 확률 합)
+local candidateRateCache = {}
+local function reverseCandidateRate(luck: number, garland: boolean): number
+	local key = string.format("%.4f/%s", luck, tostring(garland))
+	if candidateRateCache[key] then
+		return candidateRateCache[key]
+	end
+	local lo, hi = 1 / Config.REEL_REVERSE_MAX_N, 1 / Config.REEL_REVERSE_MIN_N
+	local sizeProbs = {}
+	if garland then
+		sizeProbs = { 1 }
+	else
+		for _, size in Catalog.Sizes do
+			table.insert(sizeProbs, sizeChance(size, { area = "Ornament" }))
+		end
+	end
+	local total = 0
+	for _, pr in Gacha.GetProbabilities(luck) do
+		for _, trait in activeTraits do
+			local pt = traitChance(trait)
+			for _, ps in sizeProbs do
+				local p = pr * pt * ps
+				if p >= lo and p <= hi then
+					total += p
+				end
+			end
+		end
+	end
+	candidateRateCache[key] = total
+	return total
+end
+
+local function easeOut(u: number): number
+	return 1 - (1 - u) ^ 3
+end
+
+-- 거꾸로 튕길 때: 목표를 살짝 넘었다가 돌아온다
+local function easeOutBack(u: number): number
+	local k = 1.9
+	return 1 + (k + 1) * (u - 1) ^ 3 + k * (u - 1) ^ 2
+end
+
+-- 지난 시간 → 굴린 위치 f (0이면 처음 보이던 결과, steps면 최종 결과가 가운데). 위아래로만 움직인다
+local function reelPosition(reel, elapsed: number): number
+	local times = reel.times
+	if reel.ending == nil then
+		-- 앞 두 칸: 칸마다 일정한 속도로 내려오다 멈춘 뒤 살짝 되튄다
+		if elapsed >= reel.stopTime then
+			local u = math.clamp((elapsed - reel.stopTime) / REEL_SETTLE, 0, 1)
+			return reel.steps + 0.22 * math.sin(math.pi * u) * (1 - u)
+		end
+		if elapsed < times[1] then
+			return elapsed / times[1]
+		end
+		local s = 1
+		while s < reel.steps and times[s + 1] <= elapsed do
+			s += 1
+		end
+		return s + (elapsed - times[s]) / (times[s + 1] - times[s])
+	end
+
+	-- 마지막 칸: times는 steps-1번째 결과가 가운데에 오는 시각(t0)까지
+	local m = reel.steps - 1
+	local t0 = times[m]
+	if elapsed < t0 then
+		if elapsed < times[1] then
+			return elapsed / times[1]
+		end
+		local s = 1
+		while s < m and times[s + 1] <= elapsed do
+			s += 1
+		end
+		return s + (elapsed - times[s]) / (times[s + 1] - times[s])
+	end
+	local e = elapsed - t0
+	if reel.ending == "slow" then
+		local f = m + easeOut(math.clamp(e / reel.crawl, 0, 1))
+		if e >= reel.crawl then
+			local u = math.clamp((e - reel.crawl) / REEL_SETTLE, 0, 1)
+			f = reel.steps + 0.15 * math.sin(math.pi * u) * (1 - u)
+		end
+		return f
+	elseif reel.ending == "fakeStop" then
+		if e < FAKE_HOLD then
+			return m
+		end
+		local f = m + easeOut(math.clamp((e - FAKE_HOLD) / FAKE_CRAWL, 0, 1))
+		if e >= FAKE_HOLD + FAKE_CRAWL then
+			local u = math.clamp((e - FAKE_HOLD - FAKE_CRAWL) / REEL_SETTLE, 0, 1)
+			f = reel.steps + 0.15 * math.sin(math.pi * u) * (1 - u)
+		end
+		return f
+	end
+	-- reverse: m → (진짜 결과 지나) 미스틱 직전까지 기어 내려왔다가 → 거꾸로 튕겨 진짜 결과로
+	local far = reel.steps + REVERSE_REACH
+	if e < REVERSE_CRAWL then
+		return m + (far - m) * easeOut(e / REVERSE_CRAWL)
+	end
+	e -= REVERSE_CRAWL
+	if e < REVERSE_HOLD then
+		return far
+	end
+	e -= REVERSE_HOLD
+	return far + (reel.steps - far) * easeOutBack(math.clamp(e / REVERSE_BACK, 0, 1))
+end
+
+-- 마지막 칸이 끝나는 데 걸리는 시간 (t0부터)
+local function endingTime(ending: string, crawl: number): number
+	if ending == "fakeStop" then
+		return FAKE_HOLD + FAKE_CRAWL
+	elseif ending == "reverse" then
+		return REVERSE_CRAWL + REVERSE_HOLD + REVERSE_BACK
+	end
+	return crawl
+end
+
 local function playReel(deco, trait, size, duration: number)
 	local finals = { trait, size, deco }
-	local showers = { showTraitReel, showSizeReel, showDecoReel }
 	local pickers = {
 		function()
 			return randomFrom(activeTraits)
@@ -2152,29 +2592,113 @@ local function playReel(deco, trait, size, duration: number)
 		end,
 	}
 
+	-- 멈추는 순서: 높은 등급(급)이 나온 칸부터. 같으면 왼쪽 칸부터
+	local tiers = { tierOf(traitChance(trait)), tierOf(sizeChance(size, deco)), deco.rarity }
+	local order = { 1, 2, 3 }
+	table.sort(order, function(a, b)
+		if tiers[a] ~= tiers[b] then
+			return tiers[a] > tiers[b]
+		end
+		return a < b
+	end)
+	local lastReel = order[3]
+	local hope = tiers[order[1]] >= Config.REEL_HOPE_MIN_RARITY -- 첫째 칸이 좋은 것으로 멈춘다
+	local hopeExtra = if hope then Config.REEL_HOPE_EXTRA else 0
+	local firstStop = duration * REEL_STOP_FRACTIONS[1]
+	local slowStart = duration * REEL_STOP_FRACTIONS[2] + hopeExtra -- 앞 두 칸이 멈춘 뒤 마지막 칸만 남았을 때
+	local minTier = Config.REEL_SUSPENSE_MIN_RARITY
+	local suspense = tiers[order[2]] >= minTier and tiers[lastReel] < minTier
+
+	-- 마지막 칸이 끝나는 방식: 나온 결과물 전체 확률(특성 × 크기 × 장식 등급)이 약 1/10이면 역류 후보
+	-- 후보 판 중 일부만 역류시켜, 전체 판의 REEL_REVERSE_RATE(10번에 1번)만 역류하게 한다
+	local pTrait, pSize = traitChance(trait), sizeChance(size, deco)
+	local pDeco = Gacha.GetProbabilities(state.luck)[deco.rarity] or 1
+	local resultChance = pTrait * pSize * pDeco
+	local oneIn = if resultChance > 0 then 1 / resultChance else math.huge
+	local candidate = oneIn >= Config.REEL_REVERSE_MIN_N and oneIn <= Config.REEL_REVERSE_MAX_N and #mysticPool[lastReel] > 0
+	local reverseOdds = math.min(1, Config.REEL_REVERSE_RATE / math.max(reverseCandidateRate(state.luck, deco.area == "Garland"), 1e-6))
+	local canReverse = candidate and math.random() < reverseOdds
+	local ending = if canReverse then "reverse" elseif suspense then "fakeStop" else "slow"
+	local forced = Config.STUDIO_FORCE_REEL_ENDING
+	if RunService:IsStudio() and forced ~= "" then
+		suspense = forced ~= "slow"
+		ending = if forced == "reverse" and #mysticPool[lastReel] > 0 then "reverse" elseif forced == "slow" then "slow" else "fakeStop"
+	end
+	local crawl = if suspense then SUSPENSE_CRAWL else LAST_CRAWL
+	if RunService:IsStudio() then
+		local names = {}
+		for _, i in order do
+			table.insert(names, string.format("%s(%s급)", REEL_TITLES[i], Rarity.List[tiers[i]].name))
+		end
+		print(string.format(
+			"[룰렛] 멈추는 순서: %s · 결과 확률 특성 1/%.1f × 크기 1/%.1f × 장식(%s) 1/%.1f = 1/%.1f%s · 끝내기 %s%s",
+			table.concat(names, " → "),
+			1 / pTrait,
+			1 / pSize,
+			Rarity.List[deco.rarity].name,
+			1 / pDeco,
+			oneIn,
+			if candidate then string.format(" (역류 후보, %d%%)", math.floor(reverseOdds * 100 + 0.5)) else "",
+			ending,
+			(if suspense then " · 긴장 연출" else "") .. (if hope then " · 기대 연출" else "")
+		))
+	end
+
 	local reels = {}
-	for i = 1, 3 do
-		local stopTime = duration * REEL_STOP_FRACTIONS[i]
-		local times = reelTimes(stopTime, REEL_LAST_GAP[i], REEL_GAP_RATIO[i])
-		local steps = #times
-		local sequence = table.create(steps)
-		local prev = nil
+	for rank, i in order do
+		local isLast = rank == 3
+		local times, stopTime
+		local hopeReel = hope and rank == 2 -- 기대 연출로 늦게 멈추는 둘째 칸
+		if hopeReel then
+			stopTime = slowStart
+			local t0 = stopTime - HOPE_CRAWL
+			times = reelTimes(t0, HOPE_CRAWL / 3, REEL_SLOW_RATIO)
+		elseif isLast then
+			-- 끝내기 직전(t0)까지는 점점 느려지며 내려오고, 끝내기는 정해진 시간만큼 (긴장 연출이면 전체 시간보다 길어진다)
+			local finish = if suspense then slowStart + Config.REEL_SUSPENSE_TIME else duration + hopeExtra
+			local t0 = math.max(finish - endingTime(ending, crawl), slowStart * 0.6)
+			-- t0 직전 간격: 끝내기의 처음 속도와 이어지게
+			local firstSpeed = if ending == "reverse" then 3 * (1 + REVERSE_REACH) / REVERSE_CRAWL else 3 / crawl
+			times = reelTimes(t0, 1 / firstSpeed, REEL_SLOW_RATIO)
+			stopTime = t0 + endingTime(ending, crawl)
+		else
+			stopTime = duration * REEL_STOP_FRACTIONS[rank]
+			times = reelTimes(stopTime, stopTime * REEL_LAST_GAP[rank], REEL_GAP_RATIO[rank])
+		end
+		local steps = if isLast or hopeReel then #times + 1 else #times
+		local sequence = table.create(steps + 1)
+		sequence[0] = ui.reels[i].current -- 지금 보이는 결과에서부터 굴러간다
+		local prev = sequence[0]
 		for s = 1, steps - 1 do
+			-- 마지막 칸이 혼자 천천히 넘어갈 때는 희귀한 것들을 보여 준다. fakeStop이면 멈추기 바로 앞은 반드시 희귀한 것
+			local tempt = ((isLast and times[s] >= slowStart) or (hopeReel and times[s] >= firstStop)) and #tempting[i] > 0
+			local mustTempt = isLast and ending == "fakeStop" and s == steps - 1 and #tempting[i] > 0
 			local pick
 			local tries = 0
 			repeat
-				pick = pickers[i]()
+				pick = if mustTempt or (tempt and math.random() < 0.75) then randomFrom(tempting[i]) else pickers[i]()
 				tries += 1
 			until (pick ~= prev and (s < steps - 1 or pick ~= finals[i])) or tries > 10
 			sequence[s] = pick
 			prev = pick
 		end
 		sequence[steps] = finals[i]
-		reels[i] = { stopTime = stopTime, times = times, steps = steps, sequence = sequence, shown = 0, done = false }
+		if isLast and ending == "reverse" then
+			sequence[steps + 1] = randomFrom(mysticPool[i]) -- 진짜 결과 위에서 내려오는 미스틱
+		end
+		reels[i] = {
+			stopTime = stopTime,
+			times = times,
+			steps = steps,
+			sequence = sequence,
+			stopped = false,
+			done = false,
+			ending = if isLast then ending elseif hopeReel then "slow" else nil,
+			crawl = if hopeReel then HOPE_CRAWL else crawl,
+		}
 	end
 
 	ui.reelSub.Text = ""
-	local slowStart = duration * REEL_STOP_FRACTIONS[2] -- 앞 두 칸이 멈춘 뒤 장식 칸만 남았을 때
 	local start = os.clock()
 	while true do
 		local elapsed = os.clock() - start
@@ -2183,28 +2707,26 @@ local function playReel(deco, trait, size, duration: number)
 			if reel.done then
 				continue
 			end
-			-- 지금까지 지난 칸 수
-			local step = 1
-			while step < reel.steps and reel.times[step] <= elapsed do
-				step += 1
+			layoutReel(i, reel.sequence, reelPosition(reel, elapsed))
+			if not reel.stopped and elapsed >= reel.stopTime then
+				-- 멈춘 칸은 크게 튕긴다. 마지막 칸은 더 크게
+				reel.stopped = true
+				popReel(i, if i == lastReel then 1.35 else 1.2, if i == lastReel then 0.45 else 0.3, Enum.EasingStyle.Back)
 			end
-			if elapsed >= reel.stopTime then
-				step = reel.steps
+			if hope and i == order[2] and elapsed >= firstStop and not reel.stopped then
+				-- 첫째 칸이 좋은 것으로 멈추면 둘째 칸 테두리가 금색으로 깜빡인다
+				local pulse = (math.sin(elapsed * 10) + 1) / 2
+				ui.reels[i].stroke.Color = ui.reels[i].stroke.Color:Lerp(SUSPENSE_GOLD, pulse)
 			end
-			if step ~= reel.shown then
-				reel.shown = step
-				showers[i](reel.sequence[step])
-				if step == reel.steps then
-					-- 멈춘 칸은 크게 튕긴다. 장식 칸은 더 크게
-					popReel(i, if i == 3 then 1.45 else 1.3, if i == 3 then 0.45 else 0.3, Enum.EasingStyle.Back)
-				elseif i == 3 and elapsed >= slowStart then
-					popReel(i, 1.14, 0.15) -- 장식 칸만 남으면 넘어갈 때마다 쿵쿵 크게 뛴다
-				else
-					popReel(i, 1.08, 0.08)
-				end
+			if suspense and i == lastReel and elapsed >= slowStart and not reel.stopped then
+				-- 테두리가 금색으로 깜빡인다
+				local pulse = (math.sin(elapsed * 14) + 1) / 2
+				ui.reels[i].stroke.Color = ui.reels[i].stroke.Color:Lerp(SUSPENSE_GOLD, pulse)
+				ui.reelSub.Text = "레어 이상이 두 칸 나왔습니다!"
 			end
-			if elapsed >= reel.stopTime then
+			if elapsed >= reel.stopTime + REEL_SETTLE then
 				reel.done = true
+				showReel(i, finals[i])
 			else
 				allDone = false
 			end
@@ -2252,8 +2774,9 @@ local function playResultEffect(rarityIndex: number, deco, trait, sizeId: string
 				for i = 1, 3 do
 					ui.reels[i].stroke.Color = color
 				end
-				ui.reels[3].text.TextColor3 = color
-				ui.reels[3].sub.TextColor3 = color
+				local center = ui.reels[3].center
+				center.text.TextColor3 = color
+				center.sub.TextColor3 = color
 				RunService.RenderStepped:Wait()
 			end
 			showTraitReel(trait)
@@ -2483,6 +3006,7 @@ local function setTreeOpen(open: boolean)
 		ui.inventory.Visible = false
 		ui.upgradeWindow.Visible = false
 		ui.shopWindow.Visible = false
+		ui.leaderboardWindow.Visible = false
 		selectedKey = nil
 	end
 	if state then
@@ -2496,6 +3020,7 @@ local function setUpgradeOpen(open: boolean)
 		ui.inventory.Visible = false
 		ui.treeWindow.Visible = false
 		ui.shopWindow.Visible = false
+		ui.leaderboardWindow.Visible = false
 		selectedKey = nil
 	end
 end
@@ -2506,10 +3031,139 @@ local function setShopOpen(open: boolean)
 		ui.inventory.Visible = false
 		ui.treeWindow.Visible = false
 		ui.upgradeWindow.Visible = false
+		ui.leaderboardWindow.Visible = false
 		selectedKey = nil
 		if state then
 			refreshShop()
 		end
+	end
+end
+
+-- 순위 창
+local leaderboardTab = "serverVotes"
+local globalBoards = {} -- [board] = { ok, entries, updatedAt, fetchedAt }
+
+local function leaderboardValueText(tab, value: number): string
+	if tab.stat == "Votes" or tab.board == "votes" then
+		return Gacha.FormatNumber(value) .. "표"
+	end
+	return Gacha.FormatNumber(value) .. "코인"
+end
+
+-- 이 서버 사람들: leaderstats 값으로 줄 세운다
+local function serverRanking(statName: string)
+	local entries = {}
+	for _, other in Players:GetPlayers() do
+		local stats = other:FindFirstChild("leaderstats")
+		local stat = stats and stats:FindFirstChild(statName)
+		if stat then
+			table.insert(entries, { userId = other.UserId, name = other.DisplayName, value = stat.Value })
+		end
+	end
+	table.sort(entries, function(a, b)
+		if a.value ~= b.value then
+			return a.value > b.value
+		end
+		return a.name < b.name
+	end)
+	return entries
+end
+
+local function refreshLeaderboard()
+	if not ui.leaderboardWindow.Visible then
+		return
+	end
+	local tab
+	for _, t in LEADERBOARD_TABS do
+		local selected = t.id == leaderboardTab
+		ui.leaderboardTabs[t.id].BackgroundColor3 = if selected then MENU_COLORS.leaderboard else COLORS.panelLight
+		if selected then
+			tab = t
+		end
+	end
+
+	local entries = {}
+	if tab.stat then
+		entries = serverRanking(tab.stat)
+		ui.leaderboardInfo.Text = if tab.stat == "Votes"
+			then "이 서버에서 투표를 많이 받은 순서입니다."
+			else "이 서버에서 지금 트리 가치가 높은 순서입니다."
+	else
+		local data = globalBoards[tab.board]
+		if not data then
+			ui.leaderboardInfo.Text = "전체 순위를 불러오는 중입니다."
+		elseif not data.ok then
+			ui.leaderboardInfo.Text = "전체 순위를 아직 불러오지 못했습니다. 잠시 후 다시 확인해 주세요."
+		else
+			entries = data.entries
+			local what = if tab.board == "votes" then "받은 투표" else "최고 트리 가치"
+			local minutes = math.floor((workspace:GetServerTimeNow() - data.updatedAt) / 60)
+			ui.leaderboardInfo.Text = string.format(
+				"모든 서버의 %s 상위 %d명입니다. %s",
+				what,
+				LEADERBOARD_ROWS,
+				if minutes < 1 then "방금 갱신했습니다." else string.format("%d분 전에 갱신했습니다.", minutes)
+			)
+		end
+	end
+
+	for i, row in ui.leaderboardRows do
+		local entry = entries[i]
+		row.frame.Visible = entry ~= nil
+		if entry then
+			local isMe = entry.userId == player.UserId
+			row.frame.BackgroundColor3 = if isMe then COLORS.panelHover else COLORS.panelLight
+			row.rank.TextColor3 = RANK_COLORS[i] or COLORS.text
+			row.name.Text = if isMe then entry.name .. " (나)" else entry.name
+			row.value.Text = leaderboardValueText(tab, entry.value)
+		end
+	end
+end
+
+-- 전체 순위를 서버에서 받는다 (30초 안에 받은 것이 있으면 그대로 쓴다)
+local function fetchGlobalBoard(board: string)
+	local cached = globalBoards[board]
+	if cached and os.clock() - cached.fetchedAt < 30 then
+		return
+	end
+	task.spawn(function()
+		local ok, result = pcall(function()
+			return Remotes.GetLeaderboard:InvokeServer(board)
+		end)
+		if ok and type(result) == "table" then
+			globalBoards[board] = {
+				ok = result.ok == true,
+				entries = result.entries or {},
+				updatedAt = result.updatedAt or 0,
+				fetchedAt = os.clock(),
+			}
+		else
+			globalBoards[board] = { ok = false, entries = {}, updatedAt = 0, fetchedAt = os.clock() }
+		end
+		refreshLeaderboard()
+	end)
+end
+
+local function selectLeaderboardTab(id: string)
+	leaderboardTab = id
+	for _, tab in LEADERBOARD_TABS do
+		if tab.id == id and tab.board then
+			fetchGlobalBoard(tab.board)
+		end
+	end
+	ui.leaderboardList.CanvasPosition = Vector2.zero
+	refreshLeaderboard()
+end
+
+local function setLeaderboardOpen(open: boolean)
+	ui.leaderboardWindow.Visible = open
+	if open then
+		ui.inventory.Visible = false
+		ui.treeWindow.Visible = false
+		ui.upgradeWindow.Visible = false
+		ui.shopWindow.Visible = false
+		selectedKey = nil
+		selectLeaderboardTab(leaderboardTab)
 	end
 end
 
@@ -2518,6 +3172,7 @@ local function setInventoryOpen(open: boolean)
 		ui.upgradeWindow.Visible = false
 		ui.treeWindow.Visible = false
 		ui.shopWindow.Visible = false
+		ui.leaderboardWindow.Visible = false
 	end
 	ui.inventory.Visible = open
 	if not open then
@@ -2549,6 +3204,59 @@ local function onAnnounce(data)
 			Gacha.FormatOdds(1 / r.n)
 		),
 		r.color
+	)
+end
+
+-- 내가 남의 트리에 투표한 결과 (VoteService)
+local function onVoteResult(result)
+	if type(result) ~= "table" then
+		return
+	end
+	if not result.ok then
+		showToast(tostring(result.reason or "지금은 투표할 수 없습니다"), COLORS.error)
+		return
+	end
+	if result.state and not spinning then
+		applyState(result.state)
+	elseif state and result.state then
+		-- 룰렛이 도는 중에는 코인 표시를 건드리지 않고 투표권만 고친다
+		state.voteDay = result.state.voteDay
+		state.votesUsed = result.state.votesUsed
+		state.votedFor = result.state.votedFor
+		VotePrompts.Refresh(state)
+	end
+	local left = Config.VOTES_PER_DAY - (if result.state then result.state.votesUsed else 0)
+	showToast(
+		string.format(
+			"%s님의 트리에 투표했습니다. 보상 %s코인 · 남은 투표권 %d",
+			tostring(result.ownerName),
+			Gacha.FormatNumber(result.reward or 0),
+			math.max(0, left)
+		),
+		COLORS.green
+	)
+end
+
+-- 누가 내 트리에 투표했을 때 (인기 배수가 올라 초당 수입이 바뀐다)
+local function onVoteReceived(data)
+	if type(data) ~= "table" then
+		return
+	end
+	if state and type(data.votes) == "number" then
+		state.votes = data.votes
+		refreshCoins()
+		if ui.treeWindow.Visible then
+			refreshTreeIncome()
+		end
+	end
+	showToast(
+		string.format(
+			"%s님이 내 트리에 투표했습니다. 받은 투표 %s표 · 인기 ×%.2f",
+			tostring(data.voterName),
+			Gacha.FormatNumber(data.votes or 0),
+			Gacha.GetPopularityMultiplier(data.votes or 0)
+		),
+		COLORS.gold
 	)
 end
 
@@ -2627,6 +3335,24 @@ function GachaUI.Start()
 			shopPress(fx)
 		end)
 	end
+	ui.leaderboardButton.Activated:Connect(function()
+		setLeaderboardOpen(not ui.leaderboardWindow.Visible)
+	end)
+	ui.leaderboardClose.Activated:Connect(function()
+		setLeaderboardOpen(false)
+	end)
+	for id, tabButton in ui.leaderboardTabs do
+		tabButton.Activated:Connect(function()
+			selectLeaderboardTab(id)
+		end)
+	end
+	-- 순위 창이 열려 있으면 2초마다 다시 그린다 (이 서버 순위는 바로바로 바뀐다)
+	task.spawn(function()
+		while true do
+			task.wait(2)
+			refreshLeaderboard()
+		end
+	end)
 	ui.sellAllButton.Activated:Connect(sellAll)
 	ui.detailLock.Activated:Connect(toggleSelectedLock)
 	ui.detailSell.Activated:Connect(sellSelected)
@@ -2670,6 +3396,8 @@ function GachaUI.Start()
 		end
 	end
 	Remotes.Announce.OnClientEvent:Connect(onAnnounce)
+	Remotes.VoteResult.OnClientEvent:Connect(onVoteResult)
+	Remotes.VoteReceived.OnClientEvent:Connect(onVoteReceived)
 
 	-- 리더보드 코인이 바뀌면 화면에도 반영
 	task.spawn(function()
