@@ -1,4 +1,5 @@
--- 빙어 체험 존: 작은 원 안에 얼음 호수, 얼음 구멍, 낚시 의자·낚싯대·양동이, 울타리, 입구 간판, 오두막을 만든다.
+-- 빙어 체험 존: 작은 원 안에 얼음 호수, 얼음 구멍, 낚시 의자·낚싯대·양동이, 울타리, 입구 간판, 산장 쪽 울타리 입구·길을 만든다.
+-- 통나무 산장(LogCabin, Blender 메시)은 배포 때 tools/deploy/place_log_cabin.luau가 넣는다. 이 스크립트는 있던 LogCabin을 그대로 남긴다.
 -- docs/MAP.md "2-2. 빙어 체험 존" 참고. 먼저 tools/studio/walls_round.lua로 작은 원 벽을 세운 뒤 실행한다.
 -- Play를 멈춘 상태에서 View -> Command Bar에 붙여 넣고 Enter. 다시 실행하면 IceFishingZone을 지우고 새로 만든다.
 -- 파트로만 만든다(무료 모델 스크립트 걱정 없음). 결과는 Workspace.IceFishingZone 하나에 들어간다.
@@ -12,6 +13,11 @@ local SIGN_TEXT = "빙어 체험 존"
 local PATH_FROM = 148 -- 길 시작: 작은 원 가운데에서 큰 원 쪽으로 이만큼 (큰 원 둘레길에 닿게)
 local PATH_WIDTH = 8
 local DEFAULT_GROUND = 3.3 -- 바닥을 못 찾을 때 쓰는 높이
+-- 통나무 산장 자리 (tools/deploy/place_log_cabin.luau의 값과 같게)
+local CABIN_ANGLE = 130 -- 0도 = 큰 원 쪽
+local CABIN_DIST = 60
+local CABIN_GAP_HALF = 6 -- 이 각도 안의 울타리 기둥을 비워 산장 입구를 낸다
+local CABIN_PATH_WIDTH = 6
 
 -- 색
 local WOOD = Color3.fromRGB(128, 84, 52)
@@ -33,11 +39,18 @@ if not (zoneCenter and zoneRadius and mainCenter) then
 end
 
 local old = workspace:FindFirstChild("IceFishingZone")
+local keptCabin = old and old:FindFirstChild("LogCabin")
+if keptCabin then
+	keptCabin.Parent = nil -- 산장은 남겨 두었다가 새 존에 다시 넣는다
+end
 if old then
 	old:Destroy()
 end
 local zone = Instance.new("Model")
 zone.Name = "IceFishingZone"
+if keptCabin then
+	keptCabin.Parent = zone
+end
 
 -- 바닥 높이: Studio에서는 Baseplate·Terrain에 아래로 쏴서 찾는다
 local rayParams = nil
@@ -186,13 +199,24 @@ fence.Name = "Fence"
 fence.Parent = zone
 local posts = {}
 local STEP = 8
+local function angleDiff(a, b)
+	return math.abs((a - b + 180) % 360 - 180)
+end
+local cabinEdges = {}
 for deg = GATE_HALF_ANGLE, 360 - GATE_HALF_ANGLE, STEP do
 	local d = dirAt(deg)
+	if angleDiff(deg, CABIN_ANGLE) < CABIN_GAP_HALF then
+		table.insert(posts, false) -- 산장 쪽 입구: 기둥과 가로대를 비운다
+		continue
+	end
 	local x, z = cx + d.X * FENCE_RADIUS, cz + d.Z * FENCE_RADIUS
 	local g = groundAt(x, z)
 	part("Post", Vector3.new(0.9, 4.6, 0.9), CFrame.new(x, g + 2.1, z), WOOD, Enum.Material.Wood, fence)
 	part("PostSnow", Vector3.new(1.1, 0.35, 1.1), CFrame.new(x, g + 4.55, z), SNOW, Enum.Material.Snow, fence)
 	table.insert(posts, Vector3.new(x, g, z))
+	if angleDiff(deg, CABIN_ANGLE) < CABIN_GAP_HALF + STEP then
+		table.insert(cabinEdges, Vector3.new(x, g, z))
+	end
 	if #posts % 5 == 3 then
 		local lamp = part("Lantern", Vector3.new(0.7, 0.9, 0.7), CFrame.new(x, g + 5.3, z), WARM, Enum.Material.Neon, fence)
 		lamp.CanCollide = false
@@ -202,6 +226,9 @@ for deg = GATE_HALF_ANGLE, 360 - GATE_HALF_ANGLE, STEP do
 end
 for k = 1, #posts - 1 do
 	local a, b = posts[k], posts[k + 1]
+	if not (a and b) then
+		continue
+	end
 	for _, h in { 1.5, 3.1 } do
 		stick("Rail", a + Vector3.new(0, h, 0), b + Vector3.new(0, h, 0), 0.45, WOOD, Enum.Material.Wood, fence)
 	end
@@ -243,55 +270,30 @@ for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
 	label.Parent = gui
 end
 
--- 6. 오두막 (호수 건너편, 호수를 본다)
-local hut = Instance.new("Model")
-hut.Name = "Hut"
-hut.Parent = zone
-local hd = (-toMain * math.cos(math.rad(50)) + side * math.sin(math.rad(50))).Unit
-local hutDist = math.min(57, zoneRadius - 12)
-local hx, hz = cx + hd.X * hutDist, cz + hd.Z * hutDist
-local hg = groundAt(hx, hz)
-local W, D, H = 14, 11, 8
-local hutCf = CFrame.lookAt(Vector3.new(hx, hg, hz), Vector3.new(cx, hg, cz)) -- 앞(-Z)이 호수
-local function hp(name, size, offset, color, material, shape)
-	return part(name, size, hutCf * offset, color, material, hut, shape)
+-- 6. 산장 쪽 울타리 입구(기둥 두 개, 눈·등불)와 문 앞까지 길. 산장 자체는 place_log_cabin.luau가 넣는다
+local cabinDir = dirAt(CABIN_ANGLE)
+local cabinGate = Instance.new("Model")
+cabinGate.Name = "CabinGate"
+cabinGate.Parent = zone
+local GATE_POST_H = 7.5
+for _, p in cabinEdges do
+	part("GatePost", Vector3.new(1.2, GATE_POST_H + 1, 1.2), CFrame.new(p + Vector3.new(0, (GATE_POST_H + 1) / 2 - 0.5, 0)), WOOD_DARK, Enum.Material.Wood, cabinGate)
+	part("GatePostSnow", Vector3.new(1.5, 0.4, 1.5), CFrame.new(p + Vector3.new(0, GATE_POST_H + 0.7, 0)), SNOW, Enum.Material.Snow, cabinGate)
+	local lamp = part("Lantern", Vector3.new(0.7, 0.9, 0.7), CFrame.new(p - cabinDir * 0.95 + Vector3.new(0, GATE_POST_H - 3.2, 0)), WARM, Enum.Material.Neon, cabinGate)
+	lamp.CanCollide = false
+	light(lamp, 12, 1.1)
 end
-hp("Foundation", Vector3.new(W + 0.8, 1.2, D + 0.8), CFrame.new(0, 0.2, 0), Color3.fromRGB(120, 112, 118), Enum.Material.Slate)
-hp("Walls", Vector3.new(W, H, D), CFrame.new(0, 0.8 + H / 2, 0), Color3.fromRGB(150, 96, 60), Enum.Material.WoodPlanks)
-for _, sx in { -1, 1 } do
-	for _, sz in { -1, 1 } do
-		hp("Beam", Vector3.new(0.8, H, 0.8), CFrame.new(sx * (W / 2), 0.8 + H / 2, sz * (D / 2)), WOOD_DARK, Enum.Material.Wood)
-	end
+local cabinPath = Instance.new("Model")
+cabinPath.Name = "CabinPath"
+cabinPath.Parent = zone
+do
+	local from, to = FENCE_RADIUS - 4, CABIN_DIST - 9 - 1.2
+	local g = groundAt(cx + cabinDir.X * FENCE_RADIUS, cz + cabinDir.Z * FENCE_RADIUS)
+	local pm = Vector3.new(cx + cabinDir.X * (from + to) / 2, g - 0.45, cz + cabinDir.Z * (from + to) / 2)
+	part("PathTile", Vector3.new(CABIN_PATH_WIDTH, 1, to - from), CFrame.lookAt(pm, pm + cabinDir), PATH, Enum.Material.Cobblestone, cabinPath)
 end
-local wallTop = 0.8 + H
-local RH = 5 -- 지붕 높이
-local half = D / 2 + 1.2 -- 처마 포함 반쪽 깊이
-local function wedge(name, size, cf, color, material)
-	local w = Instance.new("WedgePart")
-	w.Name = name
-	w.Anchored = true
-	w.Size = size
-	w.CFrame = cf
-	w.Color = color
-	w.Material = material
-	w.Parent = hut
-	return w
-end
-for _, back in { false, true } do
-	local rot = back and CFrame.Angles(0, math.pi, 0) or CFrame.new()
-	-- WedgePart는 +Z 쪽이 높고 -Z 쪽으로 내려간다: 높은 쪽을 용마루(가운데)에 둔다
-	wedge("Roof", Vector3.new(W + 2, RH, half), hutCf * CFrame.new(0, wallTop + RH / 2, 0) * rot * CFrame.new(0, 0, -half / 2), RED, Enum.Material.SmoothPlastic)
-	local k = 0.55 -- 용마루 쪽 눈: 같은 경사의 작은 쐐기
-	wedge("RoofSnow", Vector3.new(W + 2.3, RH * k, half * k), hutCf * CFrame.new(0, wallTop + RH - RH * k / 2 + 0.35, 0) * rot * CFrame.new(0, 0, -half * k / 2), SNOW, Enum.Material.Snow)
-end
-hp("Chimney", Vector3.new(1.8, 5, 1.8), CFrame.new(W / 2 - 3, wallTop + RH - 0.5, 2.2), Color3.fromRGB(140, 70, 60), Enum.Material.Brick)
-hp("ChimneySnow", Vector3.new(2.1, 0.4, 2.1), CFrame.new(W / 2 - 3, wallTop + RH + 2.2, 2.2), SNOW, Enum.Material.Snow)
-hp("Door", Vector3.new(3.2, 5.6, 0.3), CFrame.new(0, 0.8 + 2.8, -D / 2 - 0.1), WOOD_DARK, Enum.Material.Wood)
-local doorLamp = hp("DoorLamp", Vector3.new(0.8, 0.9, 0.8), CFrame.new(0, 0.8 + 6.6, -D / 2 - 0.6), WARM, Enum.Material.Neon)
-light(doorLamp, 14, 1.5)
-for _, wx in { -4.3, 4.3 } do
-	hp("WindowFrame", Vector3.new(2.9, 2.7, 0.3), CFrame.new(wx, 0.8 + 4.6, -D / 2 - 0.1), WOOD_DARK, Enum.Material.Wood)
-	hp("Window", Vector3.new(2.3, 2.1, 0.3), CFrame.new(wx, 0.8 + 4.6, -D / 2 - 0.2), WARM, Enum.Material.Neon)
+if not keptCabin then
+	print("통나무 산장(LogCabin)이 없습니다. 배포할 때 LOG_CABIN 설정으로 넣습니다 (docs/MAP.md 2-2).")
 end
 
 -- 7. 큰 원 둘레길에서 입구까지 길 + 입구 양옆 가로등(MapLamps의 가로등을 복사)
