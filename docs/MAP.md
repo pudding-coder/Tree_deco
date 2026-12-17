@@ -1169,6 +1169,20 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 ---
 
+## 2-5. 투명벽 안쪽 가로등 · 꼬마전구 · 별 기둥 불빛 (Command Bar)
+
+맵이 어두울 때 쓴다. `tools/studio/wall_lamps.lua`를 Command Bar에 붙여 넣고 실행한다. 투명벽(`walls_round`)과 빙어 체험 존(`ice_fishing_zone`)을 만든 다음에 돌린다.
+
+- `Workspace.MapLamps.LampPost1`(맵에 있는 가로등)을 복사해 **투명벽 안쪽 둘레**에 40스터드 간격으로 세운다. 큰 원 28자리, 빙어 체험 존 원 11자리이고, 두 원이 만나는 목(입구 길)은 비운다(지금 맵에서 36개).
+- 길·트리 자리·빙어 체험 존 물건·가운데 꾸밈·기존 가로등과 겹치면 둘레를 따라 조금 비켜 세우고, 자리가 없으면 건너뛴다.
+- 이웃한 가로등끼리 **꼬마전구 줄**(전선 + 흰색 Neon 전구)로 잇는다. 목을 가로지르는 줄은 만들지 않는다.
+- 가운데 `StarPole`의 별(`_GlowGold`)과 금색 띠(`_Gold`)를 Neon으로 빛나게 하고 불빛(`StarGlow`, PointLight)을 단다. 나머지는 색 그림(텍스처)이 있으므로 건드리지 않는다.
+- 결과는 `Workspace.MapDecor.WallLamps`에 모인다. 다시 실행하면 이 폴더를 지우고 새로 만든다(별 기둥 불빛도 하나만 남는다). `MapDecor` 안이라 밤에는 `Weather`가 불빛을 더 밝게 한다.
+- 간격·벽에서 들어오는 거리·전구 색은 스크립트 위쪽 설정(`SPACING`, `INSET`, `BULB_COLORS`)에서, 별 밝기는 `STAR_LIGHT_RANGE`·`STAR_LIGHT_BRIGHTNESS`에서 고친다.
+- 파트 약 1,100개, 불빛 36개(가로등마다 원래 있던 SurfaceLight). 모두 고정이고 충돌이 꺼져 있다.
+
+---
+
 ## 3. 시작 위치
 
 - `SpawnLocation`은 **처음 들어와서 데이터를 불러오는 1~2초 동안** 서 있는 곳이다. 데이터가 오면 자기 트리 앞으로 순간이동한다.

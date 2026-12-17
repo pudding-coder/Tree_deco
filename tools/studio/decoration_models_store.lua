@@ -7,9 +7,9 @@
 -- id: 장식 id, asset: Creator Store 에셋 ID, rot: 앞이 -Z를 보게 돌리는 각도(도, X·Y·Z 순서)
 local MODELS = {
 	{ id = "Noob", asset = 80194092692694, rot = { 0, 0, 0 } }, -- happy noob / Weiser39 (비슷한 것: 뉴비 피규어(키링 고리 없음))
-	{ id = "DotPresentBox", asset = 107789329076180, rot = { 0, 0, 0 } }, -- Pink Gift / BoxxxyBoo
+	{ id = "DotPresentBox", asset = 11746359784, rot = { 0, 0, 0 } }, -- Gift of the Christmas Birthday / Tyler_inzk (흰 바탕 빨간 무늬)
 	{ id = "Snowflake", asset = 3251705941, rot = { 0, 90, 0 } }, -- Snowflake / H_uskys
-	{ id = "PresentBox", asset = 8210182590, rot = { 0, 0, 0 } }, -- present / kucsialen8
+	{ id = "PresentBox", asset = 15297567420, rot = { 0, 0, 0 } }, -- Gift Box / oqywiwhwg (빨간 바탕 눈꽃 무늬)
 	{ id = "IceBingsu", asset = 1007404712, rot = { 0, 0, 0 } }, -- Halo-Halo / ChillesAGame (비슷한 것: Halo-Halo(필리핀 빙수))
 	{ id = "Gingerbread", asset = 16323546147, rot = { 0, 0, 0 } }, -- CHARACTER_Gingerbread Man / TheMr_Eager
 	{ id = "Snowman", asset = 192140614, rot = { 0, 0, 0 } }, -- Snowman / Elliott_RBLX
@@ -107,6 +107,22 @@ for _, info in MODELS do
 	for _, d in kills do
 		d.Parent = nil
 	end
+	-- 완전히 투명한 손잡이 파츠(Handle 등)는 크기 계산을 틀어지게 하므로 뺀다. 안에 든 파츠는 위로 꺼내고,
+	-- 데칼·텍스처·SurfaceGui가 붙은 투명 파츠(글자판)는 보이는 것이라 남긴다
+	local hidden = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") and d.Transparency >= 0.99 and not d:FindFirstChildWhichIsA("Decal") and not d:FindFirstChildWhichIsA("SurfaceGui") then
+			table.insert(hidden, d)
+		end
+	end
+	for _, d in hidden do
+		for _, c in d:GetChildren() do
+			if c:IsA("BasePart") or c:IsA("Model") then
+				c.Parent = d.Parent
+			end
+		end
+		d.Parent = nil
+	end
 	-- 파츠: 고정, 닿음 없음, 앉기·스폰 끔
 	local parts = {}
 	for _, d in model:GetDescendants() do
@@ -141,7 +157,7 @@ for _, info in MODELS do
 	for _, p in parts do
 		p.CFrame = turn * p.CFrame
 	end
-	model:SetAttribute("StoreAsset", info.asset)
+	model:SetAttribute("StoreAsset", tostring(info.asset)) -- 큰 ID가 잘리지 않게 글자로
 	if existing then
 		existing:Destroy()
 	end

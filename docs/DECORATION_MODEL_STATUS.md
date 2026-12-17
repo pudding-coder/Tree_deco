@@ -46,9 +46,9 @@ Creator Store에 없던 8개는 시안 그림을 보고 `tools/blender/make_keyr
 
 | 종류 | 등급 | id | 이름 | 스토어 이름 / 만든 사람 | 에셋 ID |
 | --- | --- | --- | --- | --- | --- |
-| 오너먼트 | Common | `DotPresentBox` | 도트무늬 선물상자 | Pink Gift / BoxxxyBoo | 107789329076180 |
+| 오너먼트 | Common | `DotPresentBox` | 도트무늬 선물상자 | Gift of the Christmas Birthday / Tyler_inzk (흰 바탕 빨간 무늬) | 11746359784 |
 | 오너먼트 | Common | `Snowflake` | 눈꽃 | Snowflake / H_uskys | 3251705941 |
-| 오너먼트 | Common | `PresentBox` | 선물상자 | present / kucsialen8 | 8210182590 |
+| 오너먼트 | Common | `PresentBox` | 선물상자 | Gift Box / oqywiwhwg (빨간 바탕 눈꽃 무늬) | 15297567420 |
 | 오너먼트 | Uncommon | `Gingerbread` | 진저브레드맨 | CHARACTER_Gingerbread Man / TheMr_Eager | 16323546147 |
 | 오너먼트 | Uncommon | `Snowman` | 눈사람 | Snowman / Elliott_RBLX | 192140614 |
 | 오너먼트 | Uncommon | `Stocking` | 크리스마스 양말 | Christmas Stocking / Astrra | 12614627403 |
@@ -77,3 +77,4 @@ Creator Store에 없던 8개는 시안 그림을 보고 `tools/blender/make_keyr
 
 - 방향은 미리보기로 맞췄지만 몇몇 모델은 미리보기에서 메시가 안 보여 섬네일로만 판단했다(CrystalSnowflake, ChristmasRingDonut, Stocking, Snowman, PresentBox, DotPresentBox, HeartPresentBox, Tinsel, NeonLights). Studio에서 트리에 걸어 보고 옆이나 뒤를 보면 `Decorations.luau`의 `turn`으로 고친다.
 - `SantaWithSleigh`(썰매를 탄 산타)는 순록이 길게 늘어선 모델이라 가장 긴 변을 2.3스터드에 맞추면 아주 가늘게 보인다. 작으면 `size`를 키운다.
+- 선물상자 2종(`PresentBox`, `DotPresentBox`)은 처음 고른 단순한 모델이 크고 투박해서 무늬 있는 모델로 바꾸고 `size = 0.7`로 줄였다(하트무늬 선물상자는 0.8). Creator Store 후보 중 `78858973490229`(Valentines Day Gift)는 `Package/TextureConfiguration` 백도어가 들어 있어 쓰지 않았다.
