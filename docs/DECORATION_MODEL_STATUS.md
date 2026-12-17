@@ -1,24 +1,32 @@
-# 장식 모델 현황 (Creator Store에서 넣은 것 · 없는 것)
+# 장식 모델 현황 (Creator Store에서 넣은 것 · Blender로 만든 것)
 
 흰 공(임시 모양)으로 보이던 장식 37개를 Creator Store에서 찾았다(2026-12-17). 넣는 스크립트는 `tools/studio/decoration_models_store.lua`, 방법은 `docs/DECORATION_MODELS.md`의 "Creator Store 모델 한꺼번에 넣기".
 
 - 넣은 것 29개 (그중 비슷한 것으로 넣은 것 7개)
-- 없어서 넣지 않은 것 8개: 직접 만들거나 다른 모델을 골라야 한다
+- 없어서 넣지 않은 것 8개: Blender로 직접 만들었다(아래 "Blender로 만든 것")
 
 주소: `https://create.roblox.com/store/asset/<에셋 ID>`
 
-## 없어서 넣지 않은 것 (8개)
+## Blender로 만든 것 (8개)
 
-| 종류 | 등급 | id | 이름 | 이유 |
-| --- | --- | --- | --- | --- |
-| 오너먼트 | Uncommon | `LuckyFish` | 액막이 명태 | 실로 감은 마른 명태 모양이 없다. 물고기 모델은 있지만 액막이 명태로 보이지 않는다 |
-| 오너먼트 | Rare | `TakeLKeycap` | L을 가져가 키캡 | 키캡은 있지만 L 글자가 든 키캡이 없다 |
-| 오너먼트 | Rare | `BreadSeullangi` | 빵 슬랑이 | 같은 캐릭터가 없다(일반 식빵 캐릭터만 있음) |
-| 오너먼트 | Rare | `DubaiCookieKeyring` | 두바이 쫀득쿠키 키링 | 두바이 쫀득쿠키가 없다(두바이 초콜릿 바만 있음) |
-| 오너먼트 | Rare | `HanMochi` | 한정선 찹쌀떡 | 모찌 모델이 모양 없는 공이거나, 생성 스크립트가 든 ProceduralModel(백도어 위험)뿐이다 |
-| 오너먼트 | Epic | `BukangiKeyring` | 부캉이 키링 | 같은 캐릭터가 없다(일반 부엉이 모델만 있음) |
-| 오너먼트 | Epic | `EnterKey` | Enter키 | Enter 키 모양 모델이 없다 |
-| 띠 | Mystic | `GoldenKeyboard` | 황금 키보드 줄 | 금색 키캡·키보드 모델이 없다(열쇠 모양만 있음) |
+Creator Store에 없던 8개는 시안 그림을 보고 `tools/blender/make_keyring_set.py`로 만들었다. 파일은 `assets/models/decorations/<id>.fbx`·`.blend`, 미리보기는 `<id>_preview.png`, 8개 한꺼번에는 `keyring_set_preview.png`.
+
+| 종류 | 등급 | id | 이름 | 모양 | 올린 모델 에셋 ID |
+| --- | --- | --- | --- | --- | --- |
+| 오너먼트 | Uncommon | `LuckyFish` | 액막이 명태 | 흰 실로 X자로 감은 마른 명태, 배 아래 빨간 술 | 79105525571636 |
+| 오너먼트 | Rare | `TakeLKeycap` | L을 가져가 키캡 | 흰 키캡, 검은 L | 134029634853944 |
+| 오너먼트 | Rare | `BreadSeullangi` | 빵 슬랑이 | 윤기 나는 둥근 빵. 꼭대기 진한 갈색에서 아래 크림색으로 부드럽게 퍼지는 그라데이션(그림 `BreadGrad.png`) | 121663954674195 |
+| 오너먼트 | Rare | `DubaiCookieKeyring` | 두바이 쫀득쿠키 키링 | 초콜릿 겉면, 한 입 베어 문 자리에 피스타치오 속과 바삭한 면, 위에 피스타치오 조각 | 125399214254392 |
+| 오너먼트 | Rare | `HanMochi` | 한정선 찹쌀떡 | 보라 보자기 + 끈 + "한정선" 꼬리표와 블루베리 | 81706586968703 |
+| 오너먼트 | Epic | `BukangiKeyring` | 부캉이 키링 | 통통한 파란 상어, 크게 웃으며 벌린 입과 흰 이빨, 분홍 볼, 남색 아가미 선, 세일러 모자 | 100261834383257 |
+| 오너먼트 | Epic | `EnterKey` | Enter키 | 넓은 흰 키캡, "Enter ↵" | 76980565167685 |
+| 띠 | Mystic | `GoldenKeyboard` | 황금 키보드 줄 | 금색 키캡 Q W E R T Y와 금별을 차례대로 단다 | 95253311091789 |
+
+- 키링 고리(빨간 끈 + 금색 고리)는 뺐다. 다시 달려면 `make_keyring_set.py`의 `KEYRING_RING = True`로 다시 만든다.
+- 색은 색마다 MeshPart를 나눠 칠한다(빵 몸통만 그라데이션 그림을 FBX에 넣어 텍스처로 쓰고, 색은 흰색)(파트 이름 끝 = 색 이름, 색 값은 `keyring_set_colors.json`). 색을 바꾸려면 `make_keyring_set.py`의 `COLORS`를 고치고 다시 만들거나, Studio에서 그 MeshPart의 `Color`만 바꾼다.
+- 띠 `GoldenKeyboard`는 안에 Model 7개(`1Q` ~ `6Y`, `7Star`)가 있고 속성 `BeadCycle`이 켜져 있다. 띠는 이 7개를 이름 순서대로 번갈아 단다(`TreeService.luau`의 `renderGarland`).
+- 2026-12-17 올려서 게임에 넣었다(모델 에셋은 게임 주인 계정 것). 같은 날 빵 그라데이션·부캉이 모양을 고치고 고리를 빼서 다시 올렸다(위 표가 지금 쓰는 에셋 ID).
+- 올리고 넣는 순서: `tools/deploy/upload_models.py`로 FBX를 모델 에셋으로 올리고 `.rbxm`을 받는다 → 배포할 때 `INSERT_MODELS`로 `DecorationModels`에 넣는다(`docs/WORKFLOW.md`의 "배포" 절).
 
 ## 비슷한 것으로 넣은 것 (7개)
 
@@ -69,4 +77,4 @@
 
 - 방향은 미리보기로 맞췄지만 몇몇 모델은 미리보기에서 메시가 안 보여 섬네일로만 판단했다(CrystalSnowflake, ChristmasRingDonut, Stocking, Snowman, PresentBox, DotPresentBox, HeartPresentBox, Tinsel, NeonLights). Studio에서 트리에 걸어 보고 옆이나 뒤를 보면 `Decorations.luau`의 `turn`으로 고친다.
 - `SantaWithSleigh`(썰매를 탄 산타)는 순록이 길게 늘어선 모델이라 가장 긴 변을 2.3스터드에 맞추면 아주 가늘게 보인다. 작으면 `size`를 키운다.
-- 선물상자 2종(`PresentBox`, `DotPresentBox`)은 처음 고른 단순한 모델이 크고 투박해서 무늬 있는 모델로 바꾸고 `size = 0.7`로 줄였다(하트무늬 선물상자는 0.8). Creator Store 후보 중 `78858973490229`(Valentines Day Gift)는 `Package/TextureConfiguration` 백도어가 들어 있어 쓰지 않았다.
+- 선물상자 2종(`PresentBox`, `DotPresentBox`)은 처음 고른 단순한 모델이 크고 투박해서 무늬 있는 모델로 바꾸고 `size = 0.7`로 줄였다(하트무늬 선물상자는 0.8). 2026-12-17 오너먼트 크기를 통일하면서 `size`를 뺐다(모든 오너먼트가 같은 크기 규칙을 따른다). Creator Store 후보 중 `78858973490229`(Valentines Day Gift)는 `Package/TextureConfiguration` 백도어가 들어 있어 쓰지 않았다.

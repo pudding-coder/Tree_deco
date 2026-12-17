@@ -73,6 +73,9 @@ for index, deco in rawDecorations do
 	if deco.model ~= nil and not isNonEmptyString(deco.model) then
 		problem(where, "model은 모델 이름(글자)이어야 해요")
 	end
+	if deco.size ~= nil and deco.area == "Ornament" then
+		problem(where, "오너먼트에는 size를 쓰지 않아요. 크기(작은·보통·큰·거대)가 모든 오너먼트에서 같아 보이도록 가장 긴 변을 같은 길이로 맞춥니다")
+	end
 	if deco.size ~= nil and (type(deco.size) ~= "number" or deco.size <= 0) then
 		problem(where, "size는 0보다 큰 숫자여야 해요 (1이면 기본 크기, 1.5면 1.5배)")
 	end
@@ -88,8 +91,8 @@ for index, deco in rawDecorations do
 	if deco.out ~= nil and type(deco.out) ~= "number" then
 		problem(where, "out은 숫자(스터드)여야 해요. 예: out = 0.4")
 	end
-	if deco.out ~= nil and deco.area ~= "Ornament" then
-		problem(where, "out은 Ornament(가지) 장식에만 쓸 수 있어요")
+	if deco.out ~= nil and deco.area ~= "Ornament" and deco.area ~= "Garland" then
+		problem(where, "out은 Ornament(가지)·Garland(띠) 장식에만 쓸 수 있어요")
 	end
 	if deco.sink ~= nil and (type(deco.sink) ~= "number" or deco.sink < 0 or deco.sink > 1) then
 		problem(where, "sink는 0에서 1 사이 숫자여야 해요 (0.5면 모델 높이의 절반이 꼭대기 아래로 내려가요)")

@@ -40,16 +40,16 @@ return {
 	{ id = "Crab", name = "게", rarity = "Common", area = "Ornament" },
 	{ id = "Noob", name = "로블록스 뉴비 스킨 키링", rarity = "Common", area = "Ornament" },
 	{ id = "OctopusGuaSha", name = "문어 괄사", rarity = "Common", area = "Ornament" }, -- [직접 제작] Blender: OctopusGuaSha.fbx (tools/blender/make_octopus_guasha.py)
-	{ id = "DotPresentBox", name = "도트무늬 선물상자", rarity = "Common", area = "Ornament", size = 0.7 },
+	{ id = "DotPresentBox", name = "도트무늬 선물상자", rarity = "Common", area = "Ornament" },
 	{ id = "Santa", name = "산타", rarity = "Common", area = "Ornament" },
 	{ id = "TungSahurKeyring", name = "퉁퉁퉁 사후르 키링", rarity = "Common", area = "Ornament", out = 0.4 }, -- [직접 제작] STL에서 변환: TungSahurKeyring.obj
 	{ id = "Snowball", name = "눈뭉치", rarity = "Common", area = "Ornament" },
 	{ id = "Snowflake", name = "눈꽃", rarity = "Common", area = "Ornament" },
-	{ id = "PresentBox", name = "선물상자", rarity = "Common", area = "Ornament", size = 0.7 },
-	{ id = "Apple", name = "사과", rarity = "Common", area = "Ornament", size = 0.6 },
+	{ id = "PresentBox", name = "선물상자", rarity = "Common", area = "Ornament" },
+	{ id = "Apple", name = "사과", rarity = "Common", area = "Ornament" },
 
 	{ id = "MiniLights", name = "꼬마전구 줄", rarity = "Common", area = "Garland" },
-	{ id = "ExamPaperGarland", name = "시험지 줄", rarity = "Common", area = "Garland", size = 1.4 }, -- [직접 제작] Blender: ExamPaperGarland.fbx (tools/blender/make_exam_paper.py)
+	{ id = "ExamPaperGarland", name = "시험지 줄", rarity = "Common", area = "Garland", size = 1.4, out = 0.15 }, -- [직접 제작] Blender: ExamPaperGarland.fbx (tools/blender/make_exam_paper.py)
 
 	-- 언커먼
 	{ id = "PinkBow", name = "리본", rarity = "Uncommon", area = "Topper", sink = 0.3 },
@@ -88,7 +88,7 @@ return {
 	{ id = "Angel", name = "천사", rarity = "Epic", area = "Topper" },
 
 	{ id = "BukangiKeyring", name = "부캉이 키링", rarity = "Epic", area = "Ornament" },
-	{ id = "Brainrot67", name = "67 브래인롯 캐릭터", rarity = "Epic", area = "Ornament", out = 0.6, size = 1.5 },
+	{ id = "Brainrot67", name = "67 브래인롯 캐릭터", rarity = "Epic", area = "Ornament", out = 0.6 },
 	{ id = "EnterKey", name = "Enter키", rarity = "Epic", area = "Ornament" },
 	{ id = "BusinessHoursSign", name = "영업 중 표지판", rarity = "Epic", area = "Ornament" },
 	{ id = "MinecraftHerobine", name = "마인크래프트 히로빈", rarity = "Epic", area = "Ornament", out = 0.6 },
@@ -112,7 +112,7 @@ return {
 
 	{ id = "CrystalSnowflake", name = "크리스탈 눈꽃", rarity = "Mystic", area = "Ornament" },
 	{ id = "SantaWithSleigh", name = "썰매를 탄 산타", rarity = "Mystic", area = "Ornament" },
-	{ id = "HeartPresentBox", name = "하트무늬 선물상자", rarity = "Mystic", area = "Ornament", size = 0.8 },
+	{ id = "HeartPresentBox", name = "하트무늬 선물상자", rarity = "Mystic", area = "Ornament" },
 
 	{ id = "GoldenKeyboard", name = "황금 키보드 줄", rarity = "Mystic", area = "Garland" },
 
