@@ -1,6 +1,7 @@
 local GachaUI = require(script.Parent.GachaUI)
 local TraitAnimator = require(script.Parent.TraitAnimator)
 local Footsteps = require(script.Parent.Footsteps)
+local IceSlide = require(script.Parent.IceSlide)
 local VotePrompts = require(script.Parent.VotePrompts)
 local Weather = require(script.Parent.Weather)
 local Music = require(script.Parent.Music)
@@ -9,6 +10,7 @@ Music.Start()
 TraitAnimator.Start()
 GachaUI.Start()
 Footsteps.Start()
+IceSlide.Start()
 Weather.Start()
 task.spawn(VotePrompts.Start) -- 서버가 Plots 폴더를 만들 때까지 기다린다
 
