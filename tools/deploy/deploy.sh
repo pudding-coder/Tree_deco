@@ -64,6 +64,12 @@ if [[ -n "${INSERT_MODELS:-}" ]]; then
   # shellcheck disable=SC2086
   "$LUNE" run tools/deploy/insert_models.luau "$LIVE" "$BASE" "${MODEL_COLORS:-assets/models/decorations/keyring_set_colors.json}" $INSERT_MODELS
 fi
+# 빙어 체험 존 통나무 산장 넣기 (선택): LOG_CABIN=build/models/LogCabin.rbxm (tools/deploy/place_log_cabin.luau)
+if [[ -n "${LOG_CABIN:-}" ]]; then
+  NEXT="$OUT/withcabin-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_log_cabin.luau "$BASE" "$NEXT" "$LOG_CABIN" assets/models/map/LogCabin_colors.json
+  BASE="$NEXT"
+fi
 "$LUNE" run tools/deploy/merge.luau "$BASE" "$CODE" "$MERGED"
 
 if [[ $PUBLISH == 0 ]]; then

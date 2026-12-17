@@ -1046,7 +1046,8 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 | 낚시 자리 4곳 | 얼음 구멍, 깨진 얼음 조각, 나무 의자, 받침대에 꽂힌 낚싯대와 줄, 빙어 두 마리가 든 양동이 |
 | 울타리 | 호수를 빙 두른 나무 울타리(기둥 위 눈, 몇 개에 등불). 큰 원 쪽이 입구 |
 | 입구 간판 | 입구 양쪽 기둥 + 빨간 간판 `빙어 체험 존` |
-| 오두막 | 호수 건너편 빨간 지붕 오두막(창문·문 위 등 불빛) |
+| 통나무 산장 | 호수 건너편(130도, 가운데에서 60) Blender로 만든 통나무 산장. 안에 들어갈 수 있다(아래 "통나무 산장") |
+| 산장 입구 | 산장 쪽 울타리 기둥 하나를 비운 입구, 양옆 등불 기둥, 문 앞 매트까지 돌길 |
 | 길·가로등 | 큰 원 둘레길에서 입구까지 길, 입구 양옆에 `MapLamps`의 가로등 복사 |
 
 1. 먼저 위 `tools/studio/walls_round.lua`로 투명벽을 세운다(작은 원 자리가 정해진다).
@@ -1067,6 +1068,39 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 | `PATH_FROM`, `PATH_WIDTH` | 길이 시작하는 거리(큰 원 둘레길에 닿게), 길 폭 |
 
 얼음 높이는 호수 자리 바닥에서 가장 높은 곳에 맞춘다(울퉁불퉁한 눈이 얼음을 뚫고 나오지 않게).
+
+### 통나무 산장 (Blender)
+
+예전 빨간 지붕 오두막(`Hut`)을 통나무 산장 `IceFishingZone.LogCabin`으로 바꿨다(2026-12-17). 통나무를 엇갈려 쌓은 벽, 앞뒤로 긴 통나무 지붕, 박공의 팔각 창, 팔각 윗부분 문(안쪽으로 열려 있음), 굴뚝, 문 앞 빨간 줄무늬 매트.
+안에는 마루, 벽난로(불꽃·불빛), 탁자와 긴 의자 둘, 깔개, 장작 더미, 천장 등이 있다.
+
+| 무엇 | 어디 |
+| --- | --- |
+| 모델 만드는 스크립트 | `tools/blender/make_log_cabin.py` (치수·색을 맨 위에서 고친다) |
+| 모델 파일·미리보기 | `assets/models/map/LogCabin.fbx`·`.blend`, `LogCabin_preview.png`, `LogCabin_inside.png`, 색 표 `LogCabin_colors.json` |
+| 맵에 넣는 스크립트 | `tools/deploy/place_log_cabin.luau` (옛 `Hut` 지우기, 산장 놓기, 울타리 뚫기, 입구 기둥·길, 산장을 가로지르는 전구 줄 빼기) |
+| 올린 모델 에셋 | `98370306215207` |
+
+- 메시는 모두 닿지 않는다(`CanCollide` 끔). 대신 `LogCabin.Collision`의 투명 파트가 바닥·벽(문 구멍은 비움)·벽난로·탁자·의자·장작을 막는다.
+- 불빛: `CeilingLamp`, `FireLight`, `DoorLight` (밤에 `Weather.luau`가 밝힌다).
+- `ice_fishing_zone.lua`를 다시 돌려도 `LogCabin`은 지우지 않고 그대로 옮겨 담는다. 산장 쪽 울타리 입구와 길도 같이 만든다.
+- `wall_lamps.lua`는 산장을 가로지르는 전구 줄을 걸지 않는다.
+
+**모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다)
+
+```bash
+python3 tools/blender/make_log_cabin.py -- assets/models/map --render
+```
+```bash
+python3 tools/deploy/upload_models.py assets/models/map build/models LogCabin
+```
+(다시 올릴 때는 `build/models/uploaded.json`에서 `LogCabin` 줄을 지운다.) 그 다음 `main`에서
+
+```bash
+LOG_CABIN=build/models/LogCabin.rbxm tools/deploy/deploy.sh --publish
+```
+
+Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `place_log_cabin.luau`가 마루 폭으로 원래 스터드 크기로 되돌린다.
 
 ---
 

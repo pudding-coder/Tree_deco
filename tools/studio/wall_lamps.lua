@@ -230,6 +230,22 @@ local function flat(v)
 	return Vector3.new(v.X, 0, v.Z)
 end
 
+-- 빙어 체험 존 통나무 산장(LogCabin)을 가로지르는 줄은 걸지 않는다 (지붕을 뚫고 지나가므로)
+local cabinFloor = workspace:FindFirstChild("IceFishingZone") and workspace.IceFishingZone:FindFirstChild("LogCabin")
+cabinFloor = cabinFloor and cabinFloor:FindFirstChild("Collision") and cabinFloor.Collision:FindFirstChild("Floor")
+local function crossesCabin(a, b)
+	if not cabinFloor then
+		return false
+	end
+	for i = 0, 20 do
+		local l = cabinFloor.CFrame:PointToObjectSpace(a + (b - a) * (i / 20))
+		if math.abs(l.X) < 10.5 and math.abs(l.Z) < 12 then
+			return true
+		end
+	end
+	return false
+end
+
 -- 한 원의 둘레를 따라 가로등을 세운다. 다른 원 안쪽(목)은 건너뛰고, 끊긴 곳에서는 줄을 잇지 않는다.
 local placed, skipped, strings = 0, 0, 0
 local function ring(label, center, radius, other, otherR)
@@ -266,7 +282,7 @@ local function ring(label, center, radius, other, otherR)
 	for i = 0, count - 1 do
 		local a, b = tops[i], tops[(i + 1) % count]
 		-- 둘 다 있고 너무 멀지 않을 때만 (목을 가로지르지 않게)
-		if a and b and (b - a).Magnitude < SPACING * 1.8 then
+		if a and b and (b - a).Magnitude < SPACING * 1.8 and not crossesCabin(a, b) then
 			makeString(a, b, strFolder)
 			strings += 1
 		end
