@@ -157,3 +157,36 @@ GitHub 저장소 페이지에 뜨는 **Compare & pull request** 버튼으로 PR�
 
 Studio에서 동작을 확인한 기능이 하나 끝났을 때, Publish 직전, 며칠 쉬기 전.
 Claude에게 "병합해줘"라고 하면 PR을 만들고 합친다.
+
+---
+
+## 배포 (실제 게임에 올리기)
+
+Claude에게 "배포해줘"라고 하면 `main`의 코드를 실제 게임(크리스마스 트리 뽑기)에 올린다. Studio를 열 필요가 없다.
+
+| 항목 | 값 |
+| --- | --- |
+| Universe ID | `10776362805` |
+| 시작 Place ID | `87097145384714` |
+| 스크립트 | `tools/deploy/deploy.sh`, `tools/deploy/merge.luau` |
+| API 키 | Open Cloud 키 `클로드`: `universe-places` write, `legacy-asset` manage. Claude 클라우드 환경의 네트워크 비밀값(`apis.roblox.com`, `x-api-key`)에 저장 |
+
+**하는 일**
+
+1. `Config.luau`의 시연용 설정 세 개가 `""`인지 확인한다. 아니면 멈춘다.
+2. 지금 `main`이고 `origin/main`과 같은지 확인한다.
+3. 지금 게임에 올라가 있는 플레이스를 내려받는다(맵, `DecorationModels`, `TreeEffectModels`, `StarterGui` 포함). `build/deploy/live-*.rbxl`로 남겨 둔다.
+4. `rojo build`로 코드를 만들고, 내려받은 플레이스에서 Rojo가 관리하는 네 곳(`ReplicatedStorage.Shared`, `ReplicatedStorage.Remotes`, `ServerScriptService.Server`, `StarterPlayerScripts.Client`)만 바꾼다. 나머지는 손대지 않는다.
+5. Open Cloud로 Published 버전을 올린다.
+
+```bash
+tools/deploy/deploy.sh            # 확인만 (올리지 않음)
+tools/deploy/deploy.sh --publish  # 실제로 올림
+```
+
+**지킬 것**
+
+- **맵·3D 모델을 Studio에서 고쳤으면 배포 전에 Studio에서 Publish까지 해 둔다.** 배포는 마지막으로 게시된 플레이스를 받아서 쓰므로, Publish하지 않은 맵 수정은 빠진다.
+- Studio에서 Publish할 때 Rojo가 옛 코드로 연결돼 있었어도 괜찮다. 다음 배포 때 코드는 `main`으로 바뀐다.
+- 되돌릴 때: Creator Dashboard → 플레이스 → 버전 기록에서 이전 버전으로 되돌리거나, `build/deploy/live-*.rbxl`을 다시 올린다.
+- 처음 쓰는 컴퓨터에서 직접 돌릴 때는 `rokit install`로 rojo·lune을 받고 `ROBLOX_API_KEY`에 키를 넣는다.

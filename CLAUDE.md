@@ -24,6 +24,7 @@
 | 화면 UI 아이콘·색·글자·위치 | `docs/UI.md` (아이콘 id는 `src/client/GachaUI.luau`의 `ICONS`) |
 | 밸런스 시뮬레이터 | `tools/balance_sim.py` |
 | 작업 시작·마무리 순서 | `docs/WORKFLOW.md` |
+| 배포(실제 게임에 올리기) | `docs/WORKFLOW.md`의 "배포" 절 (스크립트는 `tools/deploy/`, 사용자가 말할 때만 `main`에서) |
 | 에셋·맵 꾸미기 팀 매뉴얼(Studio) | `docs/ASSET_GUIDE.md` (Command Bar 스크립트는 `tools/studio/`) |
 | 장식 3D 모델 넣기·바꾸기·방향 맞추기(Studio) | `docs/DECORATION_MODELS.md` (모델은 플레이스 파일의 `ReplicatedStorage.DecorationModels`) |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
