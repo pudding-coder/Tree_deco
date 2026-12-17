@@ -1,0 +1,321 @@
+{
+ "colors": {
+  "Wood": [
+   150,
+   94,
+   54
+  ],
+  "WoodLight": [
+   196,
+   138,
+   82
+  ],
+  "WoodDark": [
+   96,
+   58,
+   32
+  ],
+  "WoodDeep": [
+   62,
+   38,
+   22
+  ],
+  "Snow": [
+   246,
+   249,
+   255
+  ],
+  "Cream": [
+   255,
+   240,
+   205
+  ],
+  "White": [
+   246,
+   240,
+   232
+  ],
+  "Red": [
+   196,
+   36,
+   44
+  ],
+  "RedDark": [
+   140,
+   24,
+   32
+  ],
+  "RedPlank": [
+   176,
+   40,
+   44
+  ],
+  "Green": [
+   38,
+   120,
+   70
+  ],
+  "GreenDark": [
+   24,
+   84,
+   50
+  ],
+  "GreenPlank": [
+   44,
+   112,
+   66
+  ],
+  "Gold": [
+   238,
+   182,
+   58
+  ],
+  "Iron": [
+   40,
+   40,
+   46
+  ],
+  "Garland": [
+   34,
+   96,
+   52
+  ],
+  "GarlandLight": [
+   60,
+   132,
+   70
+  ],
+  "Cookie": [
+   184,
+   112,
+   56
+  ],
+  "Cork": [
+   176,
+   132,
+   86
+  ],
+  "Glass": [
+   214,
+   236,
+   246
+  ],
+  "Paper": [
+   240,
+   222,
+   180
+  ],
+  "BookBlue": [
+   52,
+   82,
+   140
+  ],
+  "BookGreen": [
+   46,
+   110,
+   72
+  ],
+  "BookRed": [
+   160,
+   40,
+   44
+  ],
+  "Burlap": [
+   190,
+   156,
+   108
+  ],
+  "GlowWarm": [
+   255,
+   214,
+   130
+  ],
+  "GlowBlue": [
+   90,
+   161,
+   240
+  ],
+  "GlowGreen": [
+   121,
+   231,
+   191
+  ],
+  "GlowRed": [
+   233,
+   63,
+   57
+  ],
+  "PotionPink": [
+   255,
+   96,
+   190
+  ],
+  "PotionPurple": [
+   168,
+   84,
+   255
+  ],
+  "PotionGreen": [
+   96,
+   230,
+   96
+  ],
+  "PotionBlue": [
+   70,
+   170,
+   255
+  ],
+  "PotionYellow": [
+   255,
+   214,
+   64
+  ],
+  "PotionRed": [
+   240,
+   52,
+   64
+  ]
+ },
+ "materials": {
+  "Wood": "Wood",
+  "WoodLight": "Wood",
+  "WoodDark": "Wood",
+  "WoodDeep": "Wood",
+  "RedPlank": "Wood",
+  "GreenPlank": "Wood",
+  "Snow": "Snow",
+  "Red": "Fabric",
+  "RedDark": "Fabric",
+  "Green": "Fabric",
+  "GreenDark": "Fabric",
+  "White": "Fabric",
+  "Burlap": "Fabric",
+  "Gold": "Metal",
+  "Iron": "Metal",
+  "Garland": "Grass",
+  "GarlandLight": "Grass",
+  "Glass": "Glass",
+  "GlowWarm": "Neon",
+  "GlowBlue": "Neon",
+  "GlowGreen": "Neon",
+  "GlowRed": "Neon",
+  "PotionPink": "Neon",
+  "PotionPurple": "Neon",
+  "PotionGreen": "Neon",
+  "PotionBlue": "Neon",
+  "PotionYellow": "Neon",
+  "PotionRed": "Neon"
+ },
+ "transparency": {
+  "Glass": 0.45
+ },
+ "booths": {
+  "BoothRoulette": {
+   "meshes": {
+    "BoothRoulette_Cookie": 10.925,
+    "BoothRoulette_Cream": 10.768,
+    "BoothRoulette_Garland": 15.7351,
+    "BoothRoulette_GarlandLight": 14.7112,
+    "BoothRoulette_GlowBlue": 4.342,
+    "BoothRoulette_GlowGreen": 3.7913,
+    "BoothRoulette_GlowRed": 4.9253,
+    "BoothRoulette_GlowWarm": 17.52,
+    "BoothRoulette_Gold": 18.06,
+    "BoothRoulette_GreenDark": 12.3788,
+    "BoothRoulette_Iron": 17.84,
+    "BoothRoulette_Red": 17.2007,
+    "BoothRoulette_RedDark": 17.1,
+    "BoothRoulette_RedPlank": 14.03,
+    "BoothRoulette_Snow": 18.7726,
+    "BoothRoulette_White": 14.525,
+    "BoothRoulette_Wood": 16.4493,
+    "BoothRoulette_WoodDark": 16.5,
+    "BoothRoulette_WoodDeep": 17.0,
+    "BoothRoulette_WoodLight": 15.4
+   },
+   "lo": [
+    -9.592,
+    -5.8785,
+    -0.3986
+   ],
+   "hi": [
+    9.3455,
+    4.7,
+    18.05
+   ]
+  },
+  "BoothPotion": {
+   "meshes": {
+    "BoothPotion_Burlap": 2.0081,
+    "BoothPotion_Cork": 13.391,
+    "BoothPotion_Cream": 15.5457,
+    "BoothPotion_Garland": 16.1988,
+    "BoothPotion_GarlandLight": 16.2102,
+    "BoothPotion_Glass": 13.7621,
+    "BoothPotion_GlowWarm": 17.52,
+    "BoothPotion_Gold": 17.62,
+    "BoothPotion_Green": 14.525,
+    "BoothPotion_GreenDark": 17.1,
+    "BoothPotion_GreenPlank": 14.03,
+    "BoothPotion_Iron": 17.84,
+    "BoothPotion_PotionBlue": 12.2372,
+    "BoothPotion_PotionGreen": 13.3901,
+    "BoothPotion_PotionPink": 13.6015,
+    "BoothPotion_PotionPurple": 11.1803,
+    "BoothPotion_PotionRed": 9.7891,
+    "BoothPotion_PotionYellow": 11.5325,
+    "BoothPotion_Red": 15.9254,
+    "BoothPotion_Snow": 18.7726,
+    "BoothPotion_White": 14.525,
+    "BoothPotion_Wood": 16.4493,
+    "BoothPotion_WoodDark": 18.1,
+    "BoothPotion_WoodDeep": 17.0,
+    "BoothPotion_WoodLight": 15.4
+   },
+   "lo": [
+    -9.4271,
+    -5.8522,
+    -0.3986
+   ],
+   "hi": [
+    9.3455,
+    4.7,
+    18.29
+   ]
+  },
+  "BoothUpgrade": {
+   "meshes": {
+    "BoothUpgrade_BookBlue": 11.6811,
+    "BoothUpgrade_BookGreen": 11.3597,
+    "BoothUpgrade_BookRed": 11.9606,
+    "BoothUpgrade_Cookie": 6.4277,
+    "BoothUpgrade_Cream": 11.9101,
+    "BoothUpgrade_Garland": 16.3749,
+    "BoothUpgrade_GarlandLight": 16.3603,
+    "BoothUpgrade_GlowWarm": 17.52,
+    "BoothUpgrade_Gold": 17.62,
+    "BoothUpgrade_Green": 10.375,
+    "BoothUpgrade_Iron": 17.84,
+    "BoothUpgrade_Paper": 12.0289,
+    "BoothUpgrade_Red": 16.0277,
+    "BoothUpgrade_RedDark": 17.1,
+    "BoothUpgrade_Snow": 18.7726,
+    "BoothUpgrade_White": 14.525,
+    "BoothUpgrade_Wood": 16.4493,
+    "BoothUpgrade_WoodDark": 18.1,
+    "BoothUpgrade_WoodDeep": 17.0,
+    "BoothUpgrade_WoodLight": 15.4
+   },
+   "lo": [
+    -9.4271,
+    -5.8522,
+    -0.3986
+   ],
+   "hi": [
+    9.3455,
+    4.7,
+    18.29
+   ]
+  }
+ }
+}

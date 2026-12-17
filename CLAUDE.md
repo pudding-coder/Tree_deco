@@ -30,6 +30,7 @@
 | 에셋·맵 꾸미기 팀 매뉴얼(Studio) | `docs/ASSET_GUIDE.md` (Command Bar 스크립트는 `tools/studio/`) |
 | 장식 3D 모델 넣기·바꾸기·방향 맞추기(Studio) | `docs/DECORATION_MODELS.md` (모델은 플레이스 파일의 `ReplicatedStorage.DecorationModels`) |
 | 장식 모델 현황(Creator Store에서 넣은 것·Blender로 만든 것) | `docs/DECORATION_MODEL_STATUS.md` |
+| 광장 마켓 부스 3개(룰렛·물약·업그레이드, Blender, 입체 글자 간판) | `docs/MAP.md` 2-6 (모델 `tools/blender/make_market_booths.py`, 맵에 넣기 `tools/deploy/place_market_booths.luau`) |
 | 빙어 체험 존 통나무 산장(Blender, 안에 들어갈 수 있음) | `docs/MAP.md` 2-2 "통나무 산장" (모델 `tools/blender/make_log_cabin.py`, 맵에 넣기 `tools/deploy/place_log_cabin.luau`) |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
 | 바닥(눈 바닥·보도블럭·입체 눈) | `tools/studio/ground_paving.lua` (`docs/MAP.md` 2-1-d, 전후 같은 시점 찍기는 `tools/studio/camera_views.lua`) |
