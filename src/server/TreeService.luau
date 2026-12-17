@@ -1566,6 +1566,7 @@ local function findEntry(profile, area: string, index: number)
 end
 
 -- 가방의 장식 1개를 트리에 건다. index가 있으면 그 자리에, 없으면 그 장식 영역의 첫 빈자리에
+-- 빈자리가 없으면 그 영역에서 가장 오래전에 건 장식을 가방에 돌려놓고 그 자리에 건다
 local function onPlace(player: Player, key: any, index: any)
 	if type(key) ~= "string" then
 		return fail("잘못된 요청입니다")
@@ -1599,16 +1600,60 @@ local function onPlace(player: Player, key: any, index: any)
 			end
 		end
 	end
+	-- 자리가 모두 찼으면 그 영역에서 가장 먼저 건 장식을 가방에 돌려놓고 그 자리에 건다
+	-- (profile.tree는 건 순서대로 쌓이므로 그 영역의 첫 항목이 가장 오래된 장식이다)
+	local oldEntry, oldPosition = nil, nil
 	if not freeIndex then
-		return fail(string.format("%s 자리가 모두 찼습니다. 트리에서 하나를 빼 주세요", Catalog.AREAS[deco.area]))
+		for i, entry in profile.tree do
+			if entry.a == deco.area then
+				oldEntry, oldPosition = entry, i
+				break
+			end
+		end
+		if not oldEntry then
+			return fail(string.format("%s 자리가 없습니다", Catalog.AREAS[deco.area]))
+		end
+		-- 돌려놓을 장식이 가방에 새 칸을 차지하면 칸이 남는지 본다 (거는 장식이 마지막 1개면 그 칸이 빈다)
+		local oldKey = PlayerData.StackKey(oldEntry.d, oldEntry.t, oldEntry.s)
+		if oldKey ~= key and not PlayerData.FindStack(profile, oldKey) then
+			local free = profile.bagCapacity - PlayerData.GetBagSlotsUsed(profile)
+			if stack.c == 1 then
+				free += 1
+			end
+			if free < 1 then
+				return fail("가방이 가득 차서 바꿀 수 없습니다. 판매하거나 확장해 주세요")
+			end
+		end
+		freeIndex = oldEntry.i
 	end
 
 	stack.c -= 1
+	local replaced = nil
+	if oldEntry then
+		table.remove(profile.tree, oldPosition)
+		local oldDeco = Catalog.DecorationById[oldEntry.d]
+		local oldTrait = Catalog.TraitById[oldEntry.t]
+		local existing = PlayerData.FindStack(profile, PlayerData.StackKey(oldEntry.d, oldEntry.t, oldEntry.s))
+		if existing then
+			existing.c += 1
+		elseif oldDeco and oldTrait then
+			PlayerData.AddItem(profile, oldDeco, oldTrait, 1, oldEntry.s)
+		else
+			table.insert(profile.stacks, { d = oldEntry.d, t = oldEntry.t, s = oldEntry.s, c = 1, l = false })
+		end
+		replaced = oldEntry.d
+	end
 	PlayerData.RemoveEmptyStacks(profile)
 	table.insert(profile.tree, { a = deco.area, i = freeIndex, d = stack.d, t = stack.t, s = stack.s })
 	render(player)
 
-	return { ok = true, area = deco.area, index = freeIndex, state = GachaService.BuildState(player) }
+	return {
+		ok = true,
+		area = deco.area,
+		index = freeIndex,
+		replaced = replaced,
+		state = GachaService.BuildState(player),
+	}
 end
 
 ----------------------------------------------------------------

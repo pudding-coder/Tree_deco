@@ -2956,10 +2956,22 @@ local function placeSelected()
 	end
 	local result = bagRequest(Remotes.PlaceDecoration, stackKey(stack))
 	if result then
-		showToast(
-			string.format("트리의 %s에 걸었습니다", slotName(result.area, result.index)),
-			COLORS.green
-		)
+		local oldDeco = result.replaced and Catalog.DecorationById[result.replaced]
+		if oldDeco then
+			showToast(
+				string.format(
+					"자리가 모두 차서 가장 오래 걸려 있던 %s 장식을 가방에 넣고 %s에 걸었습니다",
+					oldDeco.name,
+					slotName(result.area, result.index)
+				),
+				COLORS.green
+			)
+		else
+			showToast(
+				string.format("트리의 %s에 걸었습니다", slotName(result.area, result.index)),
+				COLORS.green
+			)
+		end
 	end
 end
 
