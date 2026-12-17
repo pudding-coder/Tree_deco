@@ -157,7 +157,7 @@ for _, info in MODELS do
 	for _, p in parts do
 		p.CFrame = turn * p.CFrame
 	end
-	model:SetAttribute("StoreAsset", info.asset)
+	model:SetAttribute("StoreAsset", tostring(info.asset)) -- 큰 ID가 잘리지 않게 글자로
 	if existing then
 		existing:Destroy()
 	end
