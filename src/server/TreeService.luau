@@ -34,9 +34,9 @@ local PLOT_RINGS = {
 	{ radius = 170, count = 16 },
 }
 local PLOT_SIZE = 36
--- 트리 크기 배수: 아래 밑동·층 크기에 곱한다. 0.75면 트리 높이(토퍼 제외)가 16 -> 12스터드
+-- 트리 크기 배수: 아래 밑동·층 크기에 곱한다. 0.85면 트리 높이(토퍼 제외)가 16 -> 13.6스터드 (땅속에 TREE_SINK만큼 박힌다)
 -- 사람 눈높이에서 장식이 잘 보이게 낮췄다. 장식 크기(MODEL_SIZE)는 그대로다
-local TREE_SCALE = 0.75
+local TREE_SCALE = 0.85
 local TRUNK_HEIGHT = 2.7 * TREE_SCALE
 local TREE_SINK = 1.2 -- TreeTemplate 트리를 땅속으로 박는 깊이(스터드). 밑동 기둥이 덜 보이게 한다. 장식 자리도 같이 내려간다
 -- 트리 몸통(원기둥 트리): 아래층부터 { 반지름, 높이 }. 트리 높이(토퍼 제외) = (2.7 + 층 높이 합) × TREE_SCALE
