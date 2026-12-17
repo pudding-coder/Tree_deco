@@ -50,7 +50,7 @@
 
 1. **같은 플레이스를 공동 편집(Collaborate)으로** 연다. 각자 다른 플레이스에서 꾸미면 합칠 수 없다.
 2. **구역을 나눈다.** 예: A는 북쪽 반, B는 남쪽 반. 같은 모델을 동시에 만지지 않는다.
-3. **다시 만드는 스크립트는 한 사람만, 말하고 실행한다.** `make_pads`, `layout_plots_and_pads`, `walls_round`, `ice_fishing_zone`, `paths_*`, `lamps_ring`은 폴더를 **지우고 새로 만든다**. 다른 사람이 그 안에 넣어 둔 걸 같이 지운다.
+3. **다시 만드는 스크립트는 한 사람만, 말하고 실행한다.** `make_pads`, `layout_plots_and_pads`, `walls_round`, `ice_fishing_zone`, `village_exterior`, `paths_*`, `lamps_ring`은 폴더를 **지우고 새로 만든다**. 다른 사람이 그 안에 넣어 둔 걸 같이 지운다.
 4. **큰 작업 전 백업**: 지형이 든 에셋, 맵 통째 에셋, 다시 만드는 스크립트를 쓰기 전에 **File → Save to File As**로 내 컴퓨터에 사본을 저장한다(예: `트리맵_1120.rbxl`).
 5. 망쳤으면: `Cmd + Z` → 안 되면 Creator Hub → 게임 → **Places → Version History**에서 예전 버전 복원 → Studio에서 플레이스를 **저장하지 말고 닫았다가 다시 연다**.
 6. Rojo(코드 연결)는 원래 게임 플레이스에 **한 명만** 연결한다(`docs/WORKFLOW.md`).
@@ -112,7 +112,7 @@
 
 1. `tools/studio/layout_plots_and_pads.lua` — 자리 수(`COUNT`, 지금 12)·매트 지름(`PAD`, 지금 50)으로 판을 원 둘레에 다시 놓고 매트까지 만든다. 포토존 자리(판 사이 가장 큰 틈)는 비워 둔다.
    - 판만 손으로 옮겼으면 `tools/studio/make_pads.lua`(매트만 다시 만들기).
-2. `tools/studio/walls_round.lua` — 투명벽(큰 원 + 빙어 체험 존 작은 원). 이어서 `tools/studio/ice_fishing_zone.lua` — 작은 원 안 빙어 체험 존(`docs/MAP.md` 2-2).
+2. `tools/studio/walls_round.lua` — 투명벽(큰 원 + 빙어 체험 존 작은 원). 이어서 `tools/studio/ice_fishing_zone.lua` — 작은 원 안 빙어 체험 존(`docs/MAP.md` 2-2). 그다음 `tools/studio/village_exterior.lua` — 벽 바깥 마을·숲·설산(`docs/MAP.md` 2-3).
 3. 길: 바닥이 메시면 `tools/studio/paths_mesh_floor.lua`, 지형이면 `paths_terrain_floor.lua`.
 4. 가로등·전구 줄: 가로등 모델 하나를 고르고 `tools/studio/lamps_ring.lua` — 둘레길 안쪽을 따라 세우고 별 기둥까지 줄을 잇는다(`docs/MAP.md` 5장).
 5. 저장.

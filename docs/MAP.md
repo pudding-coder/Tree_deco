@@ -1070,6 +1070,92 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 ---
 
+## 2-3. 투명벽 바깥 마을 (Command Bar)
+
+광장이 벽에 갇힌 느낌이 아니라 **큰 크리스마스 마을의 중앙 광장**처럼 보이게, 투명벽(큰 원 + 빙어 체험 존 작은 원) 바깥을 Creator Store 무료 모델로 4겹 둘러싼다. 직접 만든 모델(블렌더)은 쓰지 않는다.
+
+| 겹 | 벽 바깥 거리 | 들어가는 것 |
+| --- | --- | --- |
+| L1 바닥 | 약 4~15 | 눈 언덕, 눈 덮인 바위, 눈 덤불, 선물 더미 (벽이 바닥에 닿는 선을 가린다) |
+| L2 거리 | 20, 26 | 가로등(불빛), 울타리, 소나무. 빙어 쪽은 장작 더미·썰매 |
+| L3 건물 | 58 | 큰 원: 유럽풍 반목조 집·독일풍 집·붉은 상점, 풍차(-58도)·시계탑(-128도). 작은 원: 통나무 산장·눈 덮인 산장. 정면은 광장을 본다. 집 사이 틈엔 소나무 |
+| L4 배경 | 108~240, 720~800 | 소나무 숲 여러 줄(바깥일수록 크게), 멀리 설산 10개 |
+
+두 원이 만나는 입구 바깥 모서리(`CUSP_CLEAR`)에는 건물을 두지 않는다. 빙어 체험 존으로 가는 길목에는 아무것도 놓지 않는다.
+
+### 실행
+
+1. 먼저 `walls_round.lua`(투명벽)를 실행해 둔다. 이 스크립트는 `MapWalls`의 속성(`MainCenter`, `MainRadius`, `IceFishingCenter`, `IceFishingRadius`)을 읽어 자리를 잡는다.
+2. `tools/studio/village_exterior.lua`를 Command Bar에 붙여 넣고 Enter. 모델 20개를 받아 오느라 10~30초 걸린다.
+3. Output에 `[검수] ...` 줄(모델마다 지운 스크립트·효과·불빛 수)과 `투명벽 바깥 마을을 만들었습니다`가 나오면 된 것이다.
+4. 결과는 `Workspace.MapDecor.ChristmasVillageExterior` 안 `L1_Ground`, `L2_Street`, `L3_Buildings`, `L4_Forest`에 들어간다.
+5. 저장하고 Publish.
+
+다시 실행하면 `ChristmasVillageExterior`만 지우고 새로 만든다(겹치지 않는다). 다른 맵 오브젝트는 건드리지 않는다. 단, `RECOLOR_BASEPLATE = true`면 `Workspace.Baseplate.Baseplate`를 눈색(Snow)으로 바꾸고 원래 색은 속성 `OriginalColor`에 남긴다.
+
+| 값 | 뜻 |
+| --- | --- |
+| `SEED` | 바꾸면 나무·바위 위치가 달라진다 (같은 값이면 늘 같은 배치) |
+| `RECOLOR_BASEPLATE` | 맵 끝 회색 바닥을 눈색으로 |
+| `CUSP_CLEAR` | 입구 모서리에서 건물을 비우는 거리 |
+| `FOREST_ROWS` | 숲 줄 수(최대 6). 휴대폰이 무거우면 4 (숲 나무 682 → 477) |
+| `A` 표 | 쓰는 모델 ID, 정면 축(`front`), 크기(`scale`), 남길 불빛 수(`lights`) |
+| `LANDMARKS` | 풍차·시계탑 각도 |
+
+### 넣을 때 하는 검수 (스크립트가 자동으로)
+
+- Script·LocalScript·ModuleScript는 **전부** 지운다(쓸모 있어 보여도). 2025~2026년 무료 모델 상당수에 `TextureConfiguration`, `CoreSkyboxSystem`, `LightConfig` 같은 이름으로 위장한 백도어가 들어 있다.
+- 파티클·연기·불·반짝이·소리·빔·트레일, Humanoid, ClickDetector, ProximityPrompt, Tool, 물리 제약(Constraint·BodyMover)도 지운다.
+- 불빛은 모델마다 `lights` 수만 남기고 그림자 끔, 범위 최대 18(크기 키우면 24).
+- 모든 파트: `Anchored` 켬, `CanCollide`·`CanTouch`·`CanQuery` 끔, `Locked` 켬.
+- 모델 바닥을 땅 높이에 맞추고, 정면이 광장을 보게 돌린다.
+
+2026-12-17 실행 결과: 지운 스크립트(모델 하나 기준) houseGerman 2, houseTimber 2, houseTall 2, houseMedieval 2, cabinLog 3, cabinSnow 3, gifts 2, pineLarge 6. 나머지 12개는 0개. 배치 후 마을 안 스크립트 0, 고정 안 된 파트 0, 충돌·터치·쿼리 켜진 파트 0, 불빛 37개, 파트 17,503개.
+
+### 쓴 모델 (Creator Store, 실제로 받아서 확인한 ID)
+
+주소는 `https://create.roblox.com/store/asset/<ID>`.
+
+| 키 | ID | 이름 (스토어 표기) | 만든 사람 | 쓰는 곳 |
+| --- | --- | --- | --- | --- |
+| houseTimber | 135724387578473 | Medieval House Armor Village Knights Castle | PrismMiner82504 | L3 반목조 연립 |
+| houseTall | 110116692194607 | Medieval House 2 Stone Cottage Village Build Pack | Silv3rInPho3nixl | L3 반목조 3층 |
+| houseGerman | 116646893069812 | German Haus Germany Flag Deutschland | GhostStorm9486 | L3 독일풍 목조 |
+| houseMedieval | 98893909113449 | [FREE] Medieval house 1 (By Matt) | RiderEpicAqua52 | L3 |
+| shop | 8252600452 | Adopt Me Christmas Shop | maquito_2012 | L3 붉은 상점 |
+| cabinLog | 124566818623975 | Winter House 2 Christmas Snowflake Snowman | XzGh0stPXFusi0nqzX16 | L3 빙어 쪽 산장 |
+| cabinSnow | 131892977257526 | Winter house 1 Snowflake Christmas Frost Winter | XzHunterPVPixelatedI | L3 빙어 쪽 산장 |
+| windmill | 895471822 | Windmill | Vindinction | L3 랜드마크 |
+| clockTower | 7022675655 | Medieval clock tower | BattleBrada | L3 랜드마크 |
+| pine | 8923797125 | Snowy Pine Tree | zaragosa126 | L2·L3·L4 |
+| pineLarge | 80528888387639 | Winter Tree Large Christmas Decorations Pack Snow | LavaHBNinjaMBBear194 | L4 |
+| rock | 136263529375244 | Snowy Rock | cube3D (그룹) | L1 |
+| snowMound | 15353654638 | smooth mountain of snow | seG1as | L1 |
+| snowBush | 8569105130 | Snow Bush | Mehdiw8 | L1 |
+| gifts | 88236659444785 | pile of gifts | RobloxComedy4Fun | L1 |
+| lamp | 14984686584 | Street lamp | eridid2 | L2 |
+| fence | 15813914465 | Snowy fence | leonpoene | L2 |
+| firewood | 13032691488 | Prop Firewood Log Holder Shelf Logs | realOmlet | L2 빙어 쪽 |
+| sled | 87203767962342 | Snow Sled | cube3D (그룹) | L2 빙어 쪽 |
+| mountain | 15173362991 | Low Poly Mountain | ItzRoVoider | L4 설산 |
+
+`shop`은 이름에 다른 게임(Adopt Me) 이름이 들어간 팬 제작 모델이다. 걱정되면 `A` 표에서 다른 상점 모델로 바꾸거나, 스크립트의 마을 순서(`villageCycle`)에서 `shop`을 빼면 된다.
+
+### 손으로 바꾸기
+
+- 모델 하나를 바꾸려면 `A` 표의 `id`만 바꾸고 다시 실행한다. 정면이 엇나가면 `front`(`+Z`/`-Z`/`+X`/`-X`), 크기가 안 맞으면 `scale`을 고친다.
+- `game:GetObjects`가 실패한 모델은 Output에 `불러오지 못했습니다`로 나오고 건너뛴다. 그 모델은 Toolbox에서 직접 넣고 `tools/studio/clean_selection.lua`로 검수한 뒤 원하는 폴더로 옮긴다.
+- 한두 채만 옮기고 싶으면 직접 옮겨도 되지만, 다시 실행하면 원래 자리로 돌아간다.
+
+### 성능 (휴대폰)
+
+- 파트 17,503개. 메시 종류는 기존 장식까지 합쳐 59개뿐이라 같은 메시를 되풀이해 쓰고 메모리는 크지 않다.
+- 삼각형은 대략 150만 개이고 그중 약 88만 개가 소나무다. 멀리 있는 메시는 Roblox가 자동으로 낮춰 그리지만(RenderFidelity Automatic), 저사양 폰에서 끊기면 `FOREST_ROWS = 4`로 줄인다.
+- 그림자 켜진 불빛 0개, 불빛 37개(범위 18 이하).
+- 모든 파트가 고정이고 충돌이 꺼져 있어 물리 계산은 없다.
+
+---
+
 ## 3. 시작 위치
 
 - `SpawnLocation`은 **처음 들어와서 데이터를 불러오는 1~2초 동안** 서 있는 곳이다. 데이터가 오면 자기 트리 앞으로 순간이동한다.
