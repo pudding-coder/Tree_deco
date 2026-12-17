@@ -538,6 +538,42 @@ local function giveAllDecorations(profile)
 	print(string.format("[PlayerData] 시연 계정: 장식 %d개를 가방에 넣었습니다 (가방 %d칸)", given, profile.bagCapacity))
 end
 
+-- 테스트용: Config.TEST_GIFT_NAMES에 적힌 계정이면 TEST_GIFT_DECORATIONS의 장식을 하나씩 넣는다 (이미 가진 것은 건너뛴다)
+local function giveTestGifts(profile)
+	if not Catalog.BaseTrait then
+		return
+	end
+	local owned = {}
+	for _, stack in profile.stacks do
+		if stack.c > 0 then
+			owned[stack.d] = true
+		end
+	end
+	for _, entry in profile.tree do
+		owned[entry.d] = true
+	end
+	local byId = {}
+	for _, deco in Catalog.Decorations do
+		byId[deco.id] = deco
+	end
+	local given = {}
+	for id in string.gmatch(Config.TEST_GIFT_DECORATIONS or "", "[^,%s]+") do
+		local deco = byId[id]
+		if not deco then
+			warn("[PlayerData] TEST_GIFT_DECORATIONS에 없는 장식 id: " .. id)
+		elseif not owned[id] then
+			PlayerData.AddItem(profile, deco, Catalog.BaseTrait, 1)
+			owned[id] = true
+			table.insert(given, id)
+		end
+	end
+	if #given > 0 then
+		local want = PlayerData.GetBagSlotsUsed(profile)
+		profile.bagCapacity = math.clamp(math.max(profile.bagCapacity, want), Config.BAG_BASE_SLOTS, Config.BAG_MAX_SLOTS)
+		print("[PlayerData] 테스트 계정: 장식을 가방에 넣었습니다: " .. table.concat(given, ", "))
+	end
+end
+
 local function onPlayerAdded(player: Player)
 	local ok, saved = loadData(player.UserId)
 	if player.Parent == nil then
@@ -582,6 +618,9 @@ local function onPlayerAdded(player: Player)
 	end
 	if isDemoPlayer(player) then
 		giveAllDecorations(profile)
+	end
+	if PlayerData.IsListed(Config.TEST_GIFT_NAMES, player) then
+		giveTestGifts(profile)
 	end
 	if IS_STUDIO and Config.STUDIO_GIVE_ALL_TREE_EFFECTS then
 		local given = {}
