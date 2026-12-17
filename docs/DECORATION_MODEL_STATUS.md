@@ -77,4 +77,4 @@ Creator Store에 없던 8개는 시안 그림을 보고 `tools/blender/make_keyr
 
 - 방향은 미리보기로 맞췄지만 몇몇 모델은 미리보기에서 메시가 안 보여 섬네일로만 판단했다(CrystalSnowflake, ChristmasRingDonut, Stocking, Snowman, PresentBox, DotPresentBox, HeartPresentBox, Tinsel, NeonLights). Studio에서 트리에 걸어 보고 옆이나 뒤를 보면 `Decorations.luau`의 `turn`으로 고친다.
 - `SantaWithSleigh`(썰매를 탄 산타)는 순록이 길게 늘어선 모델이라 가장 긴 변을 2.3스터드에 맞추면 아주 가늘게 보인다. 작으면 `size`를 키운다.
-- 선물상자 2종(`PresentBox`, `DotPresentBox`)은 처음 고른 단순한 모델이 크고 투박해서 무늬 있는 모델로 바꾸고 `size = 0.7`로 줄였다(하트무늬 선물상자는 0.8). Creator Store 후보 중 `78858973490229`(Valentines Day Gift)는 `Package/TextureConfiguration` 백도어가 들어 있어 쓰지 않았다.
+- 선물상자 2종(`PresentBox`, `DotPresentBox`)은 처음 고른 단순한 모델이 크고 투박해서 무늬 있는 모델로 바꾸고 `size = 0.7`로 줄였다(하트무늬 선물상자는 0.8). 2026-12-17 오너먼트 크기를 통일하면서 `size`를 뺐다(모든 오너먼트가 같은 크기 규칙을 따른다). Creator Store 후보 중 `78858973490229`(Valentines Day Gift)는 `Package/TextureConfiguration` 백도어가 들어 있어 쓰지 않았다.
