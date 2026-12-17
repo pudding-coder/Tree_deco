@@ -88,6 +88,7 @@ local GARLAND_WIRE_COLOR = Color3.fromRGB(30, 45, 30)
 local GARLAND_BEAD_SIZE = 0.75 -- 띠에 다는 모델 하나의 가장 긴 변(스터드). 장식 줄의 size로 배수
 local GARLAND_BEAD_GAP = 1.6 -- 모델 사이 간격(스터드, 대략). 한 바퀴를 똑같이 나눠 단다. 둘레가 짧은 위쪽 띠는 모델이 적다
 local GARLAND_BEAD_SWAY = 10 -- 매달린 모델이 좌우로 흔들려 보이는 최대 각도(도). 모델마다 조금씩 다르다
+local GARLAND_BEAD_GAP_TO_TREE = 0.1 -- 띠에 단 모델 뒷면과 트리 겉면 사이 최소 간격(스터드). 묻히면 이만큼 떨어지게 바깥으로 민다
 local GARLAND_BEAD_TWIST = 20 -- 매달린 모델이 옆으로 돌아간 최대 각도(도)
 -- 장식 모델의 빛·네온 줄이기 (무료 모델은 너무 밝게 만들어진 것이 많다. 1이면 그대로)
 -- 네온은 색이 어두울수록 덜 번진다
@@ -1105,6 +1106,42 @@ local function addTopperGlow(part: BasePart, worldPos: Vector3)
 	light.Parent = attachment
 end
 
+-- 띠에 단 모델이 트리에 묻혔으면 바깥(outward 수평 방향)으로 민다. 안쪽으로는 당기지 않는다
+local function pushOutOfTree(model: Model, plot, outward: Vector3, gap: number)
+	local flat = Vector3.new(outward.X, 0, outward.Z)
+	if flat.Magnitude < 1e-3 then
+		return
+	end
+	local inward = -flat.Unit
+	local treeParts = {}
+	for _, child in plot.model:GetChildren() do
+		if child ~= plot.decorations and child.Name ~= "Sign" and child.Name ~= "Ground" then
+			table.insert(treeParts, child)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = treeParts
+	local box, size = model:GetBoundingBox()
+	local push = 0
+	for _, u in { -0.45, 0, 0.45 } do
+		for _, v in { -0.45, 0, 0.45 } do
+			for _, w in { 0.5, 0 } do -- 뒷면과 가운데 (옆으로 돌아간 모델도 잡히게)
+				local point = box:PointToWorldSpace(Vector3.new(u * size.X, v * size.Y, w * size.Z))
+				local origin = point - inward * 6 -- 묻혀 있어도 바깥에서 쏜다
+				local hit = workspace:Raycast(origin, inward * 20, params)
+				if hit then
+					local d = (hit.Position - point):Dot(inward) -- 트리 겉면까지 남은 거리 (음수면 묻힘)
+					push = math.max(push, gap - d)
+				end
+			end
+		end
+	end
+	if push > 0 then
+		model:PivotTo(model:GetPivot() + flat.Unit * push)
+	end
+end
+
 local function renderGarland(plot, entry, deco, trait, bead: Model?)
 	-- 트리 겉면을 비스듬히 도는 전구 줄: 전구 사이를 가는 전선으로 잇는다
 	local holder = Instance.new("Model")
@@ -1147,6 +1184,8 @@ local function renderGarland(plot, entry, deco, trait, bead: Model?)
 			local facing = hang * CFrame.new(0, -scaled.Y / 2 + 0.05, -(scaled.Z / 2 - 0.2)) -- 뒤쪽이 줄에 닿게 (트리에 묻히지 않게)
 			local box = copy:GetBoundingBox()
 			copy:PivotTo(facing * box:ToObjectSpace(copy:GetPivot()))
+			-- 줄 아래로 늘어진 부분은 트리가 더 넓어지는 곳이라 묻히기 쉽다. 뒷면 여러 점에서 트리까지 재서 묻힌 만큼 바깥으로 민다
+			pushOutOfTree(copy, plot, outward, GARLAND_BEAD_GAP_TO_TREE + (deco.out or 0))
 			-- 같은 모델을 여러 개 달아 빛이 겹치므로, 빛은 GARLAND_LIGHT_EVERY개마다 하나만 남기고 어둡게
 			dimModel(copy, GARLAND_LIGHT_SCALE, GARLAND_NEON_SCALE, beadIndex % GARLAND_LIGHT_EVERY ~= 0)
 			beadIndex += 1

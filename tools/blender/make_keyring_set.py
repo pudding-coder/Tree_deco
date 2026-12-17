@@ -44,6 +44,7 @@ COLORS = {
     "Tassel": (214, 52, 40),        # 명태 아래 빨간 술
     "KeyWhite": (238, 236, 230),    # 흰 키캡
     "KeyInk": (28, 28, 30),         # 키캡 글자
+    "BreadGrad": (255, 255, 255),   # 빵 몸통: 색은 그라데이션 그림(BREAD_GRADIENT)으로. 흰색이라야 그림 색이 그대로 보인다
     "BreadCrust": (176, 88, 30),    # 빵 윗면
     "BreadMid": (212, 128, 52),     # 빵 윗면 가장자리
     "BreadLight": (234, 172, 96),   # 빵 옆 가운데 띠
@@ -58,10 +59,10 @@ COLORS = {
     "Tag": (250, 247, 238),         # 꼬리표 종이
     "TagInk": (52, 40, 64),         # 꼬리표 글자
     "Berry": (58, 70, 150),         # 블루베리
-    "SharkBlue": (64, 110, 220),    # 상어 몸
-    "SharkBelly": (244, 244, 248),  # 상어 배
-    "SharkDark": (36, 58, 140),     # 상어 아가미 선
-    "MouthRed": (196, 56, 70),      # 상어 입 안
+    "SharkBlue": (72, 108, 214),    # 상어 몸
+    "SharkBelly": (246, 242, 236),  # 상어 배
+    "SharkDark": (40, 60, 140),     # 상어 아가미 선
+    "MouthRed": (232, 112, 92),     # 상어 입 안
     "Teeth": (255, 255, 255),       # 상어 이빨·모자
     "EyeBlack": (20, 20, 28),       # 상어 눈
     "Blush": (246, 150, 170),       # 상어 볼
@@ -70,7 +71,7 @@ COLORS = {
     "GoldInk": (110, 70, 18),       # 황금 키캡 글자
 }
 
-ROUGH = {"BreadCrust": 0.25, "BreadMid": 0.25, "BreadLight": 0.3, "Choco": 0.35, "Gold": 0.2, "RingGold": 0.2}
+ROUGH = {"BreadGrad": 0.3, "BreadCrust": 0.25, "BreadMid": 0.25, "BreadLight": 0.3, "Choco": 0.35, "Gold": 0.2, "RingGold": 0.2}
 METAL = {"Gold": 0.6, "RingGold": 0.6}
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -97,6 +98,37 @@ def clear_scene():
                 coll.remove(item)
 
 
+# 그라데이션 그림: 색 이름 -> [(위치 0~1, (R, G, B)), ...]. 0이 그림 아래(UV v=0), 1이 위.
+# 이 색 이름을 쓰는 물체는 그림을 붙여 FBX에 함께 넣고, 물체마다 UV를 직접 정한다
+BREAD_GRADIENT = [  # 빵: v=1 꼭대기(진한 갈색) -> v=0 바닥(밝은 크림색)
+    (0.0, (248, 234, 198)), (0.4, (247, 230, 188)), (0.55, (244, 214, 156)), (0.66, (236, 182, 108)),
+    (0.78, (218, 142, 64)), (0.9, (194, 110, 40)), (1.0, (176, 90, 30)),
+]
+GRADIENTS = {"BreadGrad": BREAD_GRADIENT}
+
+
+def gradient_image(name, stops, h=256):
+    img = bpy.data.images.get(name)
+    if img:
+        return img
+    img = bpy.data.images.new(name, 4, h)
+    px = []
+    for y in range(h):
+        t = y / (h - 1)
+        for (t0, c0), (t1, c1) in zip(stops, stops[1:]):
+            if t0 <= t <= t1:
+                k = (t - t0) / (t1 - t0)
+                k = k * k * (3 - 2 * k)
+                c = [(a + (b - a) * k) / 255 for a, b in zip(c0, c1)]
+                break
+        px += (c + [1.0]) * 4
+    img.pixels = px
+    img.filepath_raw = os.path.join(OUT_DIR, name + ".png")
+    img.file_format = "PNG"
+    img.save()
+    return img
+
+
 def material(color):
     m = bpy.data.materials.get(color)
     if m:
@@ -105,6 +137,10 @@ def material(color):
     m.use_nodes = True
     bsdf = m.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = [c / 255 for c in COLORS[color]] + [1.0]
+    if color in GRADIENTS:
+        tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+        tex.image = gradient_image(color, GRADIENTS[color])
+        m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
     bsdf.inputs["Roughness"].default_value = ROUGH.get(color, 0.55)
     bsdf.inputs["Metallic"].default_value = METAL.get(color, 0.0)
     return m
@@ -435,8 +471,13 @@ def keycap(W, D, H, top_w, top_d, dish=0.06, skew=0.0, round_r=0.08):
     return o, H - dish * 0.5
 
 
+KEYRING_RING = False  # True면 모든 장식 위에 키링 고리(빨간 끈 + 금색 고리)를 단다. 지금은 빼 둔다
+
+
 def hanger(m, top, ring_r=0.16, gold="RingGold", cord="CordRed", cord_len=0.28):
     """키링 고리: 물체 꼭대기(top)에서 빨간 끈이 올라가 금색 고리에 걸리고, 고리 위로 빨간 끈 고리가 있다"""
+    if not KEYRING_RING:
+        return
     x, y, z = top
     m.add(cylinder(0.035, cord_len, (x, y, z + cord_len / 2 - 0.02), verts=12), cord)
     m.add(sphere(0.07, (x, y, z + cord_len - 0.02), seg=16, rings=8), cord)
@@ -547,7 +588,8 @@ def make_golden_keyboard():
         mm = keycap_model("GoldenKeyboard", 1.3, 1.3, 0.8, ch, LATIN_FONT, 0.72, "Gold", "GoldInk", tilt=8, ring=False,
                           ink_depth=0.05)
         lo, hi = mm.bounds()
-        mm.add(torus(0.13, 0.035, (0, (lo.y + hi.y) / 2 + 0.1, hi.z + 0.1), rot=(90, 0, 0), major=32, minor=8), "Gold")
+        if KEYRING_RING:
+            mm.add(torus(0.13, 0.035, (0, (lo.y + hi.y) / 2 + 0.1, hi.z + 0.1), rot=(90, 0, 0), major=32, minor=8), "Gold")
         mm.transform(Matrix.Translation((i * 1.8, 0, 0)))
         models.append((f"{i + 1}{ch}", mm))
     # 별
@@ -558,7 +600,8 @@ def make_golden_keyboard():
         r = 0.7 if k % 2 == 0 else 0.3
         pts.append((r * math.cos(a), r * math.sin(a)))
     star.add(slab(pts, 0.22, bevel=0.06), "Gold")
-    star.add(torus(0.12, 0.035, (0, 0, 0.82), rot=(90, 0, 0), major=32, minor=8), "Gold")
+    if KEYRING_RING:
+        star.add(torus(0.12, 0.035, (0, 0, 0.82), rot=(90, 0, 0), major=32, minor=8), "Gold")
     star.transform(Matrix.Translation((6 * 1.8, 0, 0)))
     models.append(("7Star", star))
     return models
@@ -566,20 +609,31 @@ def make_golden_keyboard():
 
 # ================================================================ 3. 빵 슬랑이
 def make_bread():
+    """둥근 빵: 꼭대기는 진한 갈색, 아래로 갈수록 크림색으로 부드럽게 바뀐다(그라데이션 그림)"""
     m = Model("BreadSeullangi")
-    prof = [(0, 0), (0.8, 0), (1.06, 0.08), (1.17, 0.3), (1.16, 0.6), (1.05, 0.92), (0.82, 1.2), (0.48, 1.38), (0.0, 1.44)]
-
-    def band(z):
-        if z < 0.32:
-            return "BreadPale"
-        if z < 0.5:
-            return "BreadLight"
-        return "BreadMid" if z < 0.78 else "BreadCrust"
-
-    for color, o in lathe(prof, band, wobble=lambda th, z: 1 + 0.015 * math.sin(th * 3 + 0.5)).items():
-        m.add(o, color)
-    m.transform(Matrix.Translation((0, 0, -0.72)))
-    hanger(m, (0, 0, 0.7))
+    prof = [(0, 0), (0.7, 0.01), (0.97, 0.12), (1.12, 0.36), (1.15, 0.6), (1.09, 0.92), (0.93, 1.24), (0.66, 1.49),
+            (0.33, 1.62), (0.0, 1.66)]
+    body = lathe(prof, segs=72, wobble=lambda th, z: 1 + 0.012 * math.sin(th * 3 + 0.5))["_"]
+    # UV: 꼭대기에서 잰 각도로 v를 정한다 (꼭대기 1 -> 바닥 0). 꼭대기 가운데가 가장 진하고 둥글게 퍼진다
+    me = body.data
+    uv = me.uv_layers.new(name="UVMap")
+    mid = Vector((0, 0, 0.72))
+    for loop in me.loops:
+        co = me.vertices[loop.vertex_index].co
+        d = co - mid
+        ang = math.acos(max(-1, min(1, d.normalized().z))) if d.length > 1e-6 else 0
+        uv.data[loop.index].uv = (0.5, max(0.0, min(1.0, 1 - ang / math.pi)))
+    m.add(body, "BreadGrad")
+    m.transform(Matrix.Translation((0, 0, -1.03)))
+    if not KEYRING_RING:
+        return m
+    # 꼭대기 금색 고리 받침 + 고리 + 빨간 끈
+    m.add(cylinder(0.1, 0.12, (0, 0, 0.66), verts=24), "RingGold")
+    m.add(box((0.12, 0.12, 0.1), (0, 0, 0.75), bevel=0.02), "RingGold")
+    m.add(torus(0.17, 0.045, (0, 0, 0.98), rot=(90, 0, 0), major=40, minor=10), "RingGold")
+    m.add(sphere(0.08, (0, 0, 1.2), seg=16, rings=8), "CordRed")
+    m.add(torus(0.13, 0.032, (0, 0, 1.37), rot=(0, 90, 0), major=32, minor=8), "CordRed")
+    m.add(cylinder(0.035, 0.2, (0, 0, 1.12), verts=12), "CordRed")
     return m
 
 
@@ -703,75 +757,156 @@ def make_han_mochi():
 
 # ================================================================ 6. 부캉이 (세일러 모자 상어)
 def make_bukangi():
+    """통통한 파란 상어: 크게 웃으며 벌린 입, 작은 까만 눈, 분홍 볼, 남색 아가미 선 3개, 세일러 모자.
+    머리는 왼쪽(-X), 옆면이 앞(-Y)을 본다"""
     m = Model("BukangiKeyring")
-    prof = [(-1.05, 0.05, 0.06, -0.02), (-0.98, 0.3, 0.32, 0.0), (-0.8, 0.48, 0.5, 0.03), (-0.5, 0.58, 0.6, 0.05),
-            (-0.1, 0.58, 0.6, 0.06), (0.3, 0.48, 0.5, 0.06), (0.65, 0.3, 0.32, 0.07), (0.9, 0.14, 0.16, 0.08), (1.02, 0.07, 0.08, 0.09)]
+    prof = [(-1.1, 0.1, 0.12, -0.04), (-1.02, 0.45, 0.5, 0.0), (-0.86, 0.66, 0.72, 0.02), (-0.6, 0.78, 0.84, 0.03),
+            (-0.3, 0.8, 0.86, 0.03), (0.0, 0.72, 0.76, 0.04), (0.25, 0.55, 0.56, 0.06), (0.45, 0.36, 0.36, 0.08),
+            (0.62, 0.2, 0.2, 0.1), (0.72, 0.12, 0.12, 0.12)]
     secs = []
     for i in range(len(prof) - 1):
-        for k in range(5):
-            t = k / 5
+        for k in range(6):
+            t = k / 6
             secs.append(tuple(a + (b - a) * t for a, b in zip(prof[i], prof[i + 1])))
     secs.append(prof[-1])
 
-    def col(x, th):
-        s = math.sin(th)
-        c = math.cos(th)
-        # 배: 아래쪽 + 머리 앞쪽 아래
-        if s < -0.25 + 0.15 * max(0, -x):
-            return "SharkBelly"
-        return "SharkBlue"
+    def at(x):
+        for p0, p1 in zip(prof, prof[1:]):
+            if p0[0] <= x <= p1[0]:
+                t = (x - p0[0]) / (p1[0] - p0[0])
+                return tuple(a + (b - a) * t for a, b in zip(p0, p1))
+        return prof[0] if x < prof[0][0] else prof[-1]
 
-    for color, o in loft(secs, col, segs=48).items():
-        m.add(o, color)
-    # 꼬리지느러미, 등지느러미, 가슴지느러미
-    m.add(slab([(0.95, 0.08), (1.38, 0.55), (1.45, 0.48), (1.25, 0.08), (1.42, -0.3), (1.32, -0.34)], 0.08, y=0, bevel=0.03), "SharkBlue")
-    m.add(slab([(-0.15, 0.6), (0.05, 1.0), (0.12, 0.98), (0.3, 0.5)], 0.08, y=0, bevel=0.03), "SharkBlue")
+    def surf_y(x, z, side=-1, lift=0.0):
+        _, ry, rz, zc = at(x)
+        s_ = max(-0.99, min(0.99, (z - zc) / rz))
+        return side * (ry * math.sqrt(1 - s_ * s_) + lift)
+
+    def col(x, th):
+        s_ = math.sin(th)
+        edge = -0.12 - 0.35 * max(0.0, x)  # 배 경계: 꼬리 쪽으로 갈수록 아래로
+        if x < -0.55:
+            edge = 0.02
+        return "SharkBelly" if s_ < edge else "SharkBlue"
+
+    body = loft(secs, lambda x, th: "_", segs=56)["_"]
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(body.data)
+    bm.free()
+    # 입: 머리 앞쪽 아래를 크게 파낸다. 파낸 면은 입 안 색
+    mouth_c = Vector((-0.98, -0.5, -0.13))
+    mouth_r = (0.66, 0.42, 0.25)
+    rot_z = Matrix.Rotation(math.radians(-14), 4, "Z")
+    mouth_m = Matrix.Translation(mouth_c) @ rot_z @ Matrix.Diagonal((*mouth_r, 1))
+    cutter = sphere(1.0, (0, 0, 0), seg=48, rings=24)
+    cutter = bake(cutter)
+    cutter.data.transform(mouth_m)
+    mod = body.modifiers.new("mouth", "BOOLEAN")
+    mod.operation = "DIFFERENCE"
+    mod.object = cutter
+    mod.solver = "EXACT"
+    body = bake(body)
+    bpy.data.objects.remove(cutter, do_unlink=True)
+    inv = mouth_m.inverted()
+    # 면마다 색을 정해 색별 물체로 나눈다
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bm.verts.ensure_lookup_table()
+    groups = {}
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if abs((inv @ c).length - 1) < 0.03:
+            name = "MouthRed"
+        else:
+            _, ry, rz, zc = at(c.x)
+            name = col(c.x, math.atan2((c.z - zc) / rz, -c.y / ry))
+        groups.setdefault(name, []).append(f)
+    mouth_v = {v.index for f in groups.get("MouthRed", []) for v in f.verts}
+    skin_v = {v.index for n, fs in groups.items() if n != "MouthRed" for f in fs for v in f.verts}
+    rim = [bm.verts[i].co.copy() for i in (mouth_v & skin_v)] if hasattr(bm.verts, "__getitem__") else []
+    for name, faces in groups.items():
+        out = bmesh.new()
+        vmap = {}
+        for f in faces:
+            vs = []
+            for v in f.verts:
+                if v.index not in vmap:
+                    vmap[v.index] = out.verts.new(v.co)
+                vs.append(vmap[v.index])
+            try:
+                out.faces.new(vs)
+            except ValueError:
+                pass
+        m.add(from_bmesh(out, name), name)
+    bm.free()
+    bpy.data.objects.remove(body, do_unlink=True)
+
+    # 이빨: 입술(입 안과 겉면이 만나는 선)을 따라 흰 세모를 일정 간격으로. 위는 아래로, 아래는 위로 향한다
+    placed = []
+    for p in sorted(rim, key=lambda v: (v.x, v.y)):
+        local = inv @ p
+        if p.x > -0.42 or abs(local.z) < 0.25:
+            continue  # 입꼬리 끝과 입 양 옆 모서리는 빼고
+        if placed and min((p - q).length for q in placed) < 0.17:
+            continue
+        placed.append(p)
+        upper = local.z > 0
+        toward = (mouth_c - p)
+        toward.z = 0
+        base = p + toward.normalized() * 0.03
+        c = cone(0.07, 0.0, 0.15, (base.x, base.y, base.z + (-0.06 if upper else 0.06)), rot=(180 if upper else 0, 0, 0), verts=8)
+        m.add(c, "Teeth", smooth=False)
+
+    # 눈(까맣고 반짝), 볼, 아가미 선
     for side in (-1, 1):
-        fin = slab([(-0.2, -0.3), (0.15, -0.62), (0.25, -0.55), (0.12, -0.2)], 0.06, y=0, bevel=0.02)
+        ex, ez = -0.6, 0.24
+        m.add(sphere(0.1, (ex, surf_y(ex, ez, side, -0.02), ez), scale=(0.95, 0.55, 1.15)), "EyeBlack")
+        m.add(sphere(0.032, (ex - 0.03, surf_y(ex, ez, side, 0.03), ez + 0.05), seg=12, rings=6), "Teeth")
+        bx, bz = -0.36, 0.0
+        m.add(sphere(0.11, (bx, surf_y(bx, bz, side, -0.025), bz), scale=(1.35, 0.3, 0.75)), "Blush")
+        for k in range(3):
+            gx = 0.02 + k * 0.11
+            pts = []
+            for t in range(7):
+                z = 0.12 - t * 0.06
+                x = gx + 0.03 * math.sin(t / 6 * math.pi)
+                pts.append((x, surf_y(x, z, side, 0.012), z))
+            m.add(tube(pts, 0.022), "SharkDark")
+    # 등지느러미, 꼬리, 가슴지느러미(아래 작은 발)
+    m.add(slab([(-0.18, 0.72), (0.06, 1.06), (0.17, 1.06), (0.26, 0.98), (0.3, 0.6)], 0.12, bevel=0.05), "SharkBlue")
+    m.add(slab([(0.62, 0.12), (0.88, 0.56), (1.12, 0.8), (1.2, 0.72), (1.1, 0.36), (1.0, 0.12), (1.12, -0.18),
+                (1.04, -0.28), (0.72, -0.02)], 0.16, bevel=0.06), "SharkBlue")
+    for side in (-1, 1):
+        fin = sphere(0.2, (0, 0, 0), scale=(1.2, 0.5, 0.55))
         fin = bake(fin)
-        fin.data.transform(Matrix.Translation((0, side * 0.5, 0)) @ Matrix.Rotation(math.radians(side * 25), 4, "X"))
-        m.add(fin, "SharkBlue")
-    # 입: 앞쪽에 크게 벌린 입 (빨간 안쪽 + 흰 이빨)
-    mouth_c = Vector((-0.66, -0.47, -0.17))
-    m.add(sphere(0.28, mouth_c, scale=(1.15, 0.45, 0.62), rot=(0, 0, -25)), "MouthRed")
-    for k in range(7):
-        t = (k + 0.5) / 7
-        a = math.radians(200 - 220 * t)
-        for upper in (True, False):
-            x = mouth_c.x + 0.3 * math.cos(a) * 1.0
-            zt = mouth_c.z + (0.15 if upper else -0.15) * (1 - abs(2 * t - 1) * 0.6)
-            p = (mouth_c.x - 0.28 + 0.56 * t, mouth_c.y - 0.09 - 0.05 * (1 - abs(2 * t - 1)), zt)
-            m.add(cone(0.045, 0.0, 0.1, p, rot=(180 if upper else 0, 0, 0), verts=8), "Teeth", smooth=False)
-    # 눈, 하이라이트, 볼
-    for side in (-1, 1):
-        m.add(sphere(0.085, (-0.58, side * 0.49, 0.2), scale=(0.9, 0.6, 1.1)), "EyeBlack")
-        m.add(sphere(0.028, (-0.6, side * 0.535, 0.24), seg=12, rings=6), "Teeth")
-        m.add(sphere(0.09, (-0.36, side * 0.555, -0.02), scale=(1.3, 0.3, 0.8)), "Blush")
-    # 아가미 선
-    for k in range(3):
-        x = 0.0 + k * 0.1
-        pts = [(x + 0.04 * math.sin(t / 6 * math.pi), -0.585 + 0.02 * abs(t - 3) / 3, 0.22 - t * 0.08) for t in range(7)]
-        m.add(tube(pts, 0.018), "SharkDark")
-    # 세일러 모자
-    hat_c = Vector((-0.4, 0.0, 0.55))
+        fin.data.transform(Matrix.Translation((-0.38, side * 0.34, -0.74)) @ Matrix.Rotation(math.radians(side * 20), 4, "X"))
+        m.add(fin, "SharkBelly")
+    m.add(sphere(0.16, (0.12, -0.52, -0.42), scale=(1.4, 0.45, 0.6), rot=(20, -25, 0)), "SharkBlue")
+    # 세일러 모자 (흰 모자, 남색 띠, 앞에 남색 닻)
     hat = Model("hat")
-    hp = [(0.0, 0.0), (0.5, 0.0), (0.52, 0.12), (0.47, 0.32), (0.3, 0.44), (0.0, 0.48)]
+    hp = [(0.0, 0.0), (0.46, 0.0), (0.5, 0.14), (0.5, 0.36), (0.44, 0.44), (0.0, 0.46)]
     for color, o in lathe(hp).items():
         hat.add(o, "Teeth")
-    hat.add(cylinder(0.53, 0.12, (0, 0, 0.07), verts=48), "HatBlue")
-    hat.add(torus(0.53, 0.05, (0, 0, 0.0), major=48, minor=10), "Teeth")
-    # 닻 무늬 (앞)
-    hat.add(tube([(0, -0.48, 0.38), (0, -0.52, 0.18)], 0.022), "HatBlue")
-    hat.add(tube([(-0.07, -0.5, 0.33), (0.07, -0.5, 0.33)], 0.02), "HatBlue")
-    hat.add(tube([(-0.1, -0.5, 0.24), (-0.05, -0.52, 0.19), (0.0, -0.525, 0.18), (0.05, -0.52, 0.19), (0.1, -0.5, 0.24)], 0.02), "HatBlue")
-    hat.add(torus(0.035, 0.012, (0, -0.48, 0.41), rot=(90, 0, 0), major=16, minor=6), "HatBlue")
-    hat.transform(Matrix.Translation(hat_c) @ Matrix.Rotation(math.radians(-10), 4, "Y"))
+    hat.add(torus(0.5, 0.075, (0, 0, 0.02), major=56, minor=12), "Teeth")
+    hat.add(cylinder(0.505, 0.1, (0, 0, 0.12), verts=56), "HatBlue")
+    s_ = 0.92
+    ay = -0.505
+    hat.add(tube([(0, ay, 0.4), (0, ay - 0.01, 0.2)], 0.024), "HatBlue")
+    hat.add(tube([(-0.08, ay, 0.34), (0.08, ay, 0.34)], 0.022), "HatBlue")
+    hat.add(tube([(-0.12, ay + 0.01, 0.27), (-0.06, ay - 0.005, 0.21), (0.0, ay - 0.01, 0.2), (0.06, ay - 0.005, 0.21),
+                  (0.12, ay + 0.01, 0.27)], 0.022), "HatBlue")
+    hat.add(torus(0.04, 0.014, (0, ay, 0.43), rot=(90, 0, 0), major=16, minor=6), "HatBlue")
+    hat_c = Vector((-0.42, 0.0, 0.62))
+    hat.transform(Matrix.Translation(hat_c) @ Matrix.Rotation(math.radians(-12), 4, "Y") @ Matrix.Diagonal((s_, s_, s_, 1)))
     for color, objs in hat.parts.items():
         m.parts.setdefault(color, []).extend(objs)
     lo, hi = m.bounds()
     m.transform(Matrix.Translation((0, 0, -(lo.z + hi.z) / 2)))
     lo, hi = m.bounds()
-    hanger(m, (hat_c.x + 0.08, 0, hi.z - 0.03))
+    hanger(m, (-0.36, 0, hi.z - 0.03))
     return m
 
 
@@ -790,6 +925,8 @@ def export(name, objs):
         apply_unit_scale=True,
         apply_scale_options="FBX_SCALE_NONE",
         mesh_smooth_type="FACE",
+        path_mode="COPY",
+        embed_textures=True,  # 그라데이션 그림을 FBX 안에 넣는다 (Roblox가 MeshPart 텍스처로 쓴다)
         object_types={"MESH"},
     )
     tris = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs)
