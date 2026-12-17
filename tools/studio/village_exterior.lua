@@ -10,6 +10,7 @@
 local SEED = 20261217 -- 바꾸면 나무·바위 위치가 달라진다
 local RECOLOR_BASEPLATE = true -- 맵 끝 회색 Baseplate를 눈색으로 (원래 색은 속성 OriginalColor에 남긴다)
 local CUSP_CLEAR = 45 -- 두 원이 만나는 입구 바깥 모서리에서 이 거리 안에는 건물·큰 물건을 두지 않는다
+local REMOVE_OLD_ROCKS = true -- 예전부터 맵에 있던 바위(이름에 rock)를 ServerStorage.RemovedMapRocks로 옮긴다
 local FOREST_ROWS = 6 -- 건물 뒤 숲 줄 수(최대 6). 휴대폰에서 무거우면 4로 줄인다 (숲 나무 약 30% 감소)
 
 -- 에셋 (Creator Store 무료 모델, 실제 받아서 확인한 ID). front: 모델의 정면이 원래 바라보는 축
@@ -50,6 +51,38 @@ local circles = {
 	{ name = "village", x = mainCenter.X, z = mainCenter.Z, r = mainR + WALL },
 	{ name = "ice", x = iceCenter.X, z = iceCenter.Z, r = iceR + WALL },
 }
+
+-- 0. 예전 맵 바위 치우기: 지우지 않고 ServerStorage.RemovedMapRocks로 옮긴다 (되돌릴 때 다시 Workspace로) ----
+if REMOVE_OLD_ROCKS then
+	local keep = { ChristmasVillageExterior = true, IceFishingZone = true, MapWalls = true }
+	local store = game:GetService("ServerStorage"):FindFirstChild("RemovedMapRocks")
+	if not store then
+		store = Instance.new("Folder")
+		store.Name = "RemovedMapRocks"
+		store.Parent = game:GetService("ServerStorage")
+	end
+	local moved = {}
+	for _, d in workspace:GetDescendants() do
+		if (d:IsA("BasePart") or d:IsA("Model")) and string.find(string.lower(d.Name), "rock") then
+			local skip = false
+			local a = d.Parent
+			while a and a ~= workspace do
+				if keep[a.Name] or string.find(string.lower(a.Name), "rock") then
+					skip = true
+				end
+				a = a.Parent
+			end
+			if not skip then
+				table.insert(moved, d)
+			end
+		end
+	end
+	for _, d in moved do
+		d:SetAttribute("OriginalParent", d.Parent:GetFullName())
+		d.Parent = store
+	end
+	print(string.format("예전 바위 %d개를 ServerStorage.RemovedMapRocks로 옮겼습니다.", #moved))
+end
 
 -- 결정적 난수 (Studio·다른 실행기에서 같은 결과)
 local seed = SEED
@@ -437,6 +470,35 @@ end, function(p, _, i)
 	place(key, "L1_Ground", at(p, radius + rr(0, 3), rr(-3, 3)), p.face, s, rr(0, 6.28))
 	return nil
 end)
+
+-- 5-b. 입구 바깥 모서리 채우기: 두 원이 만나는 오목한 곳(예전 큰 바위 자리)을 소나무·눈 덤불로 ----------
+for ci, cusp in cusps do
+	local STEP = 12
+	for gx = -90, 90, STEP do
+		for gz = -90, 90, STEP do
+			local x = cusp.X + gx + rr(-4, 4)
+			local z = cusp.Z + gz + rr(-4, 4)
+			local dc = math.sqrt((x - cusp.X) ^ 2 + (z - cusp.Z) ^ 2)
+			if dc < 90 and nearCusp(x, z, CUSP_CLEAR + 25) then
+				local out = outside(x, z)
+				local key, s
+				if out < 22 then
+					key, s = (rand() < 0.5 and "snowBush" or "snowMound"), rr(0.8, 1.2)
+				else
+					key, s = (rand() < 0.25 and "pineLarge" or "pine"), rr(1.1, 1.6)
+				end
+				local t = T[key]
+				if t then
+					local radius = math.sqrt(t.width ^ 2 + t.depth ^ 2) / 2 * s
+					if out > radius + 3 then
+						local face = Vector3.new(mainCenter.X - x, 0, mainCenter.Z - z).Unit
+						place(key, "L2_Street", Vector3.new(x, groundAt(x, z), z), face, s, rr(0, 6.28))
+					end
+				end
+			end
+		end
+	end
+end
 
 -- 6. L4 숲: 건물 뒤로 여러 줄, 바깥으로 갈수록 크게 --------------------------------
 local ROWS = { 108, 128, 150, 175, 205, 240 }
