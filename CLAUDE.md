@@ -32,4 +32,5 @@
 | 장식 모델 현황(Creator Store에서 넣은 것·Blender로 만든 것) | `docs/DECORATION_MODEL_STATUS.md` |
 | 빙어 체험 존 통나무 산장(Blender, 안에 들어갈 수 있음) | `docs/MAP.md` 2-2 "통나무 산장" (모델 `tools/blender/make_log_cabin.py`, 맵에 넣기 `tools/deploy/place_log_cabin.luau`) |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
+| 바닥(눈 바닥·보도블럭·입체 눈) | `tools/studio/ground_paving.lua` (`docs/MAP.md` 2-1-d, 전후 같은 시점 찍기는 `tools/studio/camera_views.lua`) |
 | 하늘(낮·노을·저녁·밤)·눈 | 시간은 `Config.luau`의 `SKY_*`·`SNOW_*`, 색은 `src/client/Weather.luau`의 `SKY_LOOKS`, 눈 박자는 `src/server/Weather.luau` (`docs/MAP.md` 2-4) |
