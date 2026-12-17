@@ -38,6 +38,7 @@ local PLOT_SIZE = 36
 -- 사람 눈높이에서 장식이 잘 보이게 낮췄다. 장식 크기(MODEL_SIZE)는 그대로다
 local TREE_SCALE = 0.75
 local TRUNK_HEIGHT = 2.7 * TREE_SCALE
+local TREE_SINK = 1.2 -- TreeTemplate 트리를 땅속으로 박는 깊이(스터드). 밑동 기둥이 덜 보이게 한다. 장식 자리도 같이 내려간다
 -- 트리 몸통(원기둥 트리): 아래층부터 { 반지름, 높이 }. 트리 높이(토퍼 제외) = (2.7 + 층 높이 합) × TREE_SCALE
 -- TreeTemplate도 이 높이에 맞춰 크기가 조절된다
 local LAYERS = {
@@ -339,7 +340,7 @@ local function loadTreeTemplate()
 	-- 밑동 가운데를 원점에 맞춘다
 	model:PivotTo(CFrame.identity)
 	local box, boxSize = model:GetBoundingBox()
-	treeTemplatePivot = CFrame.new(-box.X, boxSize.Y / 2 - box.Y, -box.Z)
+	treeTemplatePivot = CFrame.new(-box.X, boxSize.Y / 2 - box.Y - TREE_SINK, -box.Z)
 	model:PivotTo(treeTemplatePivot)
 
 	for _, marker in markers do
@@ -366,11 +367,11 @@ local function loadTreeTemplate()
 
 	-- 꼭대기 끝: 위에서 아래로 쏜 광선이 처음 맞는 높이
 	local topHit = workspace:Raycast(Vector3.new(0, treeTop() + 50, 0), Vector3.new(0, -(treeTop() + 60), 0), params)
-	topperY = if topHit then topHit.Position.Y else treeTop()
+	topperY = if topHit then topHit.Position.Y else treeTop() - TREE_SINK
 
 	local bands = {}
 	for _, band in TEMPLATE_TIER_BANDS do
-		table.insert(bands, { band[1] * treeTop(), band[2] * treeTop() })
+		table.insert(bands, { band[1] * treeTop() - TREE_SINK, band[2] * treeTop() - TREE_SINK })
 	end
 	buildSlotPositions(bands, surfaceRadius)
 	model.Parent = nil
