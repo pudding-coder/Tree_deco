@@ -84,13 +84,14 @@ Config.SNOW_FOOTSTEP_SOUND_ID = "rbxassetid://96692894596329"
 Config.SNOW_FOOTSTEP_VOLUME = 0.6
 
 -- 하늘·눈 (보기만 바뀐다. 게임 결과와 상관없음)
--- 하늘은 노을 → 저녁 → 밤 → 저녁 → 노을 순서로 계속 왔다갔다한다. 단계별 색은 src/client/Weather.luau의 SKY_LOOKS
+-- 하늘은 낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮 순서로 계속 왔다갔다한다. 단계별 색은 src/client/Weather.luau의 SKY_LOOKS
 -- 눈은 서버가 정한 때(src/server/Weather.luau)에 모든 사람 화면에서 같이 내린다
 Config.SKY_CYCLE_ENABLED = true -- false면 하늘을 바꾸지 않고 Studio의 Lighting 설정을 그대로 쓴다
-Config.SKY_SUNSET_SECONDS = 150 -- 노을에 머무는 시간(초)
-Config.SKY_EVENING_SECONDS = 90 -- 저녁에 머무는 시간(초). 한 바퀴에 두 번 지난다(밤으로 갈 때, 노을로 돌아올 때)
-Config.SKY_NIGHT_SECONDS = 240 -- 밤에 머무는 시간(초)
-Config.SKY_CHANGE_SECONDS = 40 -- 한 단계에서 다음 단계로 천천히 넘어가는 시간(초). 한 바퀴 = 노을 + 저녁×2 + 밤 + 이 값×4 (지금 약 11분)
+Config.SKY_DAY_SECONDS = 100 -- 낮에 머무는 시간(초)
+Config.SKY_SUNSET_SECONDS = 50 -- 노을에 머무는 시간(초). 한 바퀴에 두 번 지난다(저녁으로 갈 때, 낮으로 돌아올 때)
+Config.SKY_EVENING_SECONDS = 140 -- 저녁에 머무는 시간(초). 한 바퀴에 두 번 지난다. 저녁이 가장 길게 보이도록 가장 길게 둔다
+Config.SKY_NIGHT_SECONDS = 100 -- 밤에 머무는 시간(초)
+Config.SKY_CHANGE_SECONDS = 30 -- 한 단계에서 다음 단계로 천천히 넘어가는 시간(초). 한 바퀴 = 낮 + 노을×2 + 저녁×2 + 밤 + 이 값×6 (지금 약 13분)
 Config.SNOW_ENABLED = true -- false면 눈이 내리지 않는다
 Config.SNOW_CLEAR_SECONDS = { 90, 240 } -- 눈이 그친 뒤 다시 내릴 때까지 걸리는 시간(초) {최소, 최대} 사이에서 무작위
 Config.SNOW_FALL_SECONDS = { 60, 150 } -- 눈이 한 번 내리는 시간(초) {최소, 최대} 사이에서 무작위
