@@ -1,0 +1,79 @@
+{
+ "colors": {
+  "Log": [
+   142,
+   90,
+   56
+  ],
+  "LogEnd": [
+   186,
+   128,
+   84
+  ],
+  "Roof": [
+   128,
+   80,
+   50
+  ],
+  "DarkWood": [
+   84,
+   54,
+   36
+  ],
+  "Glow": [
+   255,
+   222,
+   150
+  ],
+  "Brick": [
+   112,
+   64,
+   50
+  ],
+  "MatRed": [
+   168,
+   38,
+   44
+  ],
+  "MatWhite": [
+   236,
+   226,
+   220
+  ],
+  "Floor": [
+   124,
+   86,
+   58
+  ],
+  "Stone": [
+   118,
+   114,
+   118
+  ],
+  "Fire": [
+   255,
+   140,
+   50
+  ],
+  "Rug": [
+   40,
+   92,
+   70
+  ],
+  "Metal": [
+   50,
+   48,
+   52
+  ]
+ },
+ "materials": {
+  "Glow": "Neon",
+  "Fire": "Neon",
+  "Brick": "Brick",
+  "Stone": "Slate",
+  "MatRed": "Fabric",
+  "MatWhite": "Fabric",
+  "Rug": "Fabric",
+  "Metal": "Metal"
+ }
+}
