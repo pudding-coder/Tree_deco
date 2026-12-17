@@ -1069,7 +1069,7 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 얼음 높이는 호수 자리 바닥에서 가장 높은 곳에 맞춘다(울퉁불퉁한 눈이 얼음을 뚫고 나오지 않게).
 
-얼음(재질 `Ice`) 위에서는 플레이어가 살짝 미끄러진다(`src/client/IceSlide.luau`, 세기는 `Config.luau`의 `ICE_SLIDE_GRIP`). 미끄러지게 하고 싶은 바닥은 재질을 `Ice`로 하면 된다.
+얼음(재질 `Ice`) 위에서는 플레이어가 살짝 미끄러진다(`src/client/IceSlide.luau`, 세기는 `Config.luau`의 `ICE_SLIDE_GRIP`). 미끄러지게 하고 싶은 바닥은 재질을 `Ice`로 하거나 파트(또는 모델)에 속성 `Slippery` = true를 붙인다. 얼음 위로 눈 바닥이 조금 솟은 곳도 얼음으로 본다(발밑 2.5스터드 아래까지 얼음을 찾는다).
 
 ### 통나무 산장 (Blender)
 
