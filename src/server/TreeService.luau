@@ -34,8 +34,11 @@ local PLOT_RINGS = {
 	{ radius = 170, count = 16 },
 }
 local PLOT_SIZE = 36
-local TRUNK_HEIGHT = 2.7
--- 트리 몸통(원기둥 트리): 아래층부터 { 반지름, 높이 }. 트리 높이(토퍼 제외) = TRUNK_HEIGHT + 층 높이 합 = 16
+-- 트리 크기 배수: 아래 밑동·층 크기에 곱한다. 0.75면 트리 높이(토퍼 제외)가 16 -> 12스터드
+-- 사람 눈높이에서 장식이 잘 보이게 낮췄다. 장식 크기(MODEL_SIZE)는 그대로다
+local TREE_SCALE = 0.75
+local TRUNK_HEIGHT = 2.7 * TREE_SCALE
+-- 트리 몸통(원기둥 트리): 아래층부터 { 반지름, 높이 }. 트리 높이(토퍼 제외) = (2.7 + 층 높이 합) × TREE_SCALE
 -- TreeTemplate도 이 높이에 맞춰 크기가 조절된다
 local LAYERS = {
 	{ radius = 6, height = 3.3 },
@@ -44,6 +47,10 @@ local LAYERS = {
 	{ radius = 3, height = 2.3 },
 	{ radius = 2, height = 2 },
 }
+for _, layer in LAYERS do
+	layer.radius *= TREE_SCALE
+	layer.height *= TREE_SCALE
+end
 -- TreeTemplate에서 층마다 밖으로 보이는 경사면 높이 { 아래, 위 } (트리 높이 대비 비율, 아래층부터)
 -- assets/models/ChristmasTree.fbx를 재서 정했다. 층이 서로 겹쳐서 아래층일수록 보이는 부분이 좁다
 -- 트리 모델을 바꾸면 다시 재야 한다
@@ -75,8 +82,9 @@ local ORNAMENT_SPOTS = {
 	{ garland = 3, angle = 180 },
 }
 local ORNAMENT_DROP = 0.4 -- 오너먼트가 띠 전선보다 이만큼 아래에 매달린다
--- 띠가 걸리는 층 (띠 1번부터). 하나만 걸어도 트리 가운데에 오게 한다. 1층은 보이는 부분이 좁아서 쓰지 않는다
-local GARLAND_TIERS = { 4, 2, 5, 3 }
+-- 띠가 걸리는 층 (띠 1번부터). 1층은 보이는 부분이 좁아서 쓰지 않는다
+-- 가운데 띠(1번)는 3층: 사람 눈높이 근처라 오너먼트가 잘 보인다. 위 띠(3번)는 4층, 4번 띠는 맨 위 5층
+local GARLAND_TIERS = { 3, 2, 4, 5 }
 local GARLAND_POINTS = 48 -- 줄을 이루는 점 수 (많을수록 줄이 매끄럽게 휜다)
 local GARLAND_SWAGS = 8 -- 한 바퀴에 줄이 늘어지는 마디 수. 마디 끝(고정점) 사이가 아래로 처진다
 local GARLAND_SAG = 0 -- 마디 가운데가 고정점보다 처지는 깊이(스터드). 0이면 처지지 않는다
