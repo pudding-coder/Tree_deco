@@ -15,7 +15,7 @@ local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Co
 
 local IceSlide = {}
 
-local RAY_EXTRA = 2.5 -- 발밑에서 이만큼 더 아래까지 얼음을 찾는다 (눈이 얼음 위로 조금 솟은 곳도 얼음으로 본다)
+local RAY_EXTRA = 3.5 -- 발밑에서 이만큼 더 아래까지 얼음을 찾는다 (맵 눈 바닥 SnowBase가 호수 절반 위로 최대 3스터드쯤 솟아 있다)
 
 local function isSlippery(inst: Instance): boolean
 	if not inst:IsA("BasePart") then
