@@ -1158,11 +1158,11 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 ---
 
-## 2-4. 하늘(노을·저녁·밤)과 눈
+## 2-4. 하늘(낮·노을·저녁·밤)과 눈
 
 코드가 정하므로 Studio에서 따로 만들 것은 없다.
 
-- 하늘은 **노을 → 저녁 → 밤 → 저녁 → 노을**을 계속 왔다갔다한다. 머무는 시간은 `Config.luau`의 `SKY_SUNSET_SECONDS`·`SKY_EVENING_SECONDS`·`SKY_NIGHT_SECONDS`, 넘어가는 시간은 `SKY_CHANGE_SECONDS`.
+- 하늘은 **낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮**을 계속 왔다갔다한다. 저녁이 가장 길다. 머무는 시간은 `Config.luau`의 `SKY_DAY_SECONDS`·`SKY_SUNSET_SECONDS`·`SKY_EVENING_SECONDS`·`SKY_NIGHT_SECONDS`, 넘어가는 시간은 `SKY_CHANGE_SECONDS`.
 - 단계별 색(시각, 햇빛 세기, 그늘 색, Atmosphere 색)은 `src/client/Weather.luau`의 `SKY_LOOKS`에서 고친다. 밤에는 `MapLamps`·`MapDecor`·`IceFishingZone` 안 불빛이 `lamp` 배수만큼 밝아진다.
 - 눈은 서버가 정한 때에 모두의 화면에서 같이 내린다. 간격은 `SNOW_CLEAR_SECONDS`, 내리는 시간은 `SNOW_FALL_SECONDS`, 양은 `SNOW_RATE`. 눈송이는 각자 카메라 위에서만 만들어져 맵 크기와 상관없다(지붕 아래에도 내린다).
 - Studio의 `Lighting`을 직접 맞추며 보고 싶으면 `SKY_CYCLE_ENABLED = false`로 잠시 끈다(눈은 `SNOW_ENABLED`). 켜져 있으면 Lighting의 시각·밝기·그늘 색·Atmosphere 값은 Play 중에 코드가 덮어쓴다. Sky(하늘 그림)·Bloom·SunRays는 건드리지 않으므로 Creator Store 하늘 그림을 `Lighting`에 넣어도 그대로 쓰인다.

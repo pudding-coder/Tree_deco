@@ -1,6 +1,6 @@
 -- 하늘·눈 그리기 (내 화면에서만 바꾼다. 언제 바뀌는지는 서버 src/server/Weather.luau가 정한다)
 --
--- 하늘: 노을 → 저녁 → 밤 → 저녁 → 노을 ... 을 왔다갔다한다. 머무는 시간은 Config.SKY_*_SECONDS
+-- 하늘: 낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮 ... 을 왔다갔다한다. 머무는 시간은 Config.SKY_*_SECONDS
 --   단계별 모양은 아래 SKY_LOOKS. 시각(ClockTime)·밝기·빛 색·Atmosphere 색을 단계 사이에서 부드럽게 섞는다
 --   밤에는 맵 가로등 불빛(LAMP_FOLDERS 안의 Light)을 lamp 배수만큼 밝게 한다
 -- 눈: Workspace 속성 Snowing이 true면 내 카메라 위에서 눈송이가 떨어진다. 그치고 내릴 때 Config.SNOW_FADE_SECONDS 동안 서서히 바뀐다
@@ -17,12 +17,18 @@ local function rgb(r: number, g: number, b: number): Color3
 end
 
 -- 단계별 하늘 모양
---   clock      하루 중 시각 (17.7 = 해가 지평선에 걸림, 18.4 = 해 진 직후, 21.5 = 달 뜬 밤)
+--   clock      하루 중 시각 (13 = 한낮, 17.7 = 해가 지평선에 걸림, 18.4 = 해 진 직후, 21.5 = 달 뜬 밤)
 --   brightness 햇빛·달빛 세기     exposure 화면 전체 밝기 보정
 --   ambient    그늘 색            outdoor  바깥 그늘 색        shift 햇빛 받는 면에 더해지는 색
 --   atmo*      Atmosphere 색·먼 하늘 색·짙기·해 주변 빛·뿌연 정도
 --   lamp       맵 불빛 밝기 배수 (1이면 Studio에 정한 그대로)
 local SKY_LOOKS = {
+	Day = {
+		clock = 13, brightness = 3, exposure = 0,
+		ambient = rgb(118, 120, 132), outdoor = rgb(140, 142, 156), shift = rgb(0, 0, 0),
+		atmoColor = rgb(200, 210, 225), atmoDecay = rgb(110, 130, 160), atmoDensity = 0.3, atmoGlare = 0, atmoHaze = 0.8,
+		lamp = 0.7,
+	},
 	Sunset = {
 		clock = 17.7, brightness = 2.4, exposure = 0,
 		ambient = rgb(120, 96, 104), outdoor = rgb(170, 122, 112), shift = rgb(255, 150, 90),
@@ -61,14 +67,15 @@ local function lerp(a: number, b: number, t: number): number
 	return a + (b - a) * t
 end
 
--- 한 바퀴 순서: 노을 머묾 → 넘어감 → 저녁 머묾 → 넘어감 → 밤 머묾 → 넘어감 → 저녁 머묾 → 넘어감 → (처음으로)
+-- 한 바퀴 순서: 낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → (처음으로). 단계마다 머문 뒤 다음 단계로 천천히 넘어간다
 local function buildSteps()
 	local hold = {
+		Day = Config.SKY_DAY_SECONDS,
 		Sunset = Config.SKY_SUNSET_SECONDS,
 		Evening = Config.SKY_EVENING_SECONDS,
 		Night = Config.SKY_NIGHT_SECONDS,
 	}
-	local order = { "Sunset", "Evening", "Night", "Evening" }
+	local order = { "Day", "Sunset", "Evening", "Night", "Evening", "Sunset" }
 	local steps = {}
 	local total = 0
 	for i, name in order do
