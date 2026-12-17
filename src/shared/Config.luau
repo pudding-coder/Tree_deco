@@ -80,6 +80,22 @@ Config.SIZES = {
 Config.SNOW_FOOTSTEP_SOUND_ID = ""
 Config.SNOW_FOOTSTEP_VOLUME = 0.6
 
+-- 하늘·눈 (보기만 바뀐다. 게임 결과와 상관없음)
+-- 하늘은 노을 → 저녁 → 밤 → 저녁 → 노을 순서로 계속 왔다갔다한다. 단계별 색은 src/client/Weather.luau의 SKY_LOOKS
+-- 눈은 서버가 정한 때(src/server/Weather.luau)에 모든 사람 화면에서 같이 내린다
+Config.SKY_CYCLE_ENABLED = true -- false면 하늘을 바꾸지 않고 Studio의 Lighting 설정을 그대로 쓴다
+Config.SKY_SUNSET_SECONDS = 150 -- 노을에 머무는 시간(초)
+Config.SKY_EVENING_SECONDS = 90 -- 저녁에 머무는 시간(초). 한 바퀴에 두 번 지난다(밤으로 갈 때, 노을로 돌아올 때)
+Config.SKY_NIGHT_SECONDS = 240 -- 밤에 머무는 시간(초)
+Config.SKY_CHANGE_SECONDS = 40 -- 한 단계에서 다음 단계로 천천히 넘어가는 시간(초). 한 바퀴 = 노을 + 저녁×2 + 밤 + 이 값×4 (지금 약 11분)
+Config.SNOW_ENABLED = true -- false면 눈이 내리지 않는다
+Config.SNOW_CLEAR_SECONDS = { 90, 240 } -- 눈이 그친 뒤 다시 내릴 때까지 걸리는 시간(초) {최소, 최대} 사이에서 무작위
+Config.SNOW_FALL_SECONDS = { 60, 150 } -- 눈이 한 번 내리는 시간(초) {최소, 최대} 사이에서 무작위
+Config.SNOW_FADE_SECONDS = 10 -- 눈이 서서히 많아지거나 그치는 데 걸리는 시간(초)
+Config.SNOW_RATE = 140 -- 눈이 가장 많이 올 때 1초에 나오는 눈송이 수 (내 주변 SNOW_AREA 넓이 안에서)
+Config.SNOW_AREA = 160 -- 눈이 내리는 정사각형 한 변(스터드). 내 카메라를 따라다닌다
+Config.SNOW_TEXTURE = "rbxassetid://92676423649432" -- 눈송이 그림 (assets/textures/snowflake.png)
+
 -- 배경음악 (src/client/Music.luau)
 -- 무작위 곡부터 시작해 아래 순서대로 돌아가며 반복한다. 비워 두면({}) 음악이 나오지 않는다
 -- Creator Store → 오디오에서 고른 곡을 rbxassetid://숫자 로 적는다 (APMOfficial·DistrokidOfficial 곡은 게임에 써도 된다)

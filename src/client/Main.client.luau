@@ -2,12 +2,14 @@ local GachaUI = require(script.Parent.GachaUI)
 local TraitAnimator = require(script.Parent.TraitAnimator)
 local Footsteps = require(script.Parent.Footsteps)
 local VotePrompts = require(script.Parent.VotePrompts)
+local Weather = require(script.Parent.Weather)
 local Music = require(script.Parent.Music)
 
 Music.Start()
 TraitAnimator.Start()
 GachaUI.Start()
 Footsteps.Start()
+Weather.Start()
 task.spawn(VotePrompts.Start) -- 서버가 Plots 폴더를 만들 때까지 기다린다
 
 -- 아래 도구 칸(Backpack)을 숨긴다. 이 게임의 도구는 트리 장식을 잡을 때 생기는 보이지 않는 사본뿐이라
