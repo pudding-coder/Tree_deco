@@ -83,6 +83,26 @@ Config.SIZES = {
 Config.SNOW_FOOTSTEP_SOUND_ID = "rbxassetid://135918121539048"
 Config.SNOW_FOOTSTEP_VOLUME = 0.6
 
+-- 뽑기 효과음 (src/client/GachaUI.luau). 비워 두면("") 그 소리는 안 난다
+Config.GACHA_CLICK_SOUND_ID = "rbxassetid://9119717523" -- 뽑기 버튼을 누를 때 (딸깍)
+Config.GACHA_SPIN_SOUND_ID = "rbxassetid://124593381403831" -- 슬롯이 도는 동안 계속 반복. 마지막 칸이 멈추기 직전에는 이 소리를 천천히 늘려서(PlaybackSpeed를 낮춰서) 감속 느낌을 준다
+Config.GACHA_SPIN_SLOWEST_SPEED = 0.35 -- 마지막 칸이 멈추기 바로 직전, GACHA_SPIN_SOUND_ID를 이 배속까지 늦춘다
+Config.GACHA_STOP_SOUND_ID = "rbxassetid://72953447589199" -- 칸이 멈출 때 (찰칵). 두 번째로 멈추는 칸은 GACHA_STOP_PITCH_2배로 음을 높여 재생
+Config.GACHA_STOP_PITCH_2 = 1.3
+Config.GACHA_REVERSE_SOUND_ID = "rbxassetid://86227568494434" -- 슬롯이 역류할 때 (휘리리릭)
+-- 등급별 획득 효과음 (Common·Uncommon·Rare·Epic·Legendary·Mystic·Secret 순서. Rarity.luau 참고)
+Config.GACHA_RARITY_SOUND_IDS = {
+	"rbxassetid://135483737426662", -- Common: 톡
+	"rbxassetid://104876050679091", -- Uncommon: 딸랑
+	"rbxassetid://9114059172", -- Rare: 띠링
+	"rbxassetid://95448393681386", -- Epic: 마법 반짝임
+	"rbxassetid://1846251212", -- Legendary: 웅장한 팡파르
+	"rbxassetid://1836921744", -- Mystic: 신비로운 하프
+	"rbxassetid://9113421363", -- Secret: 웅장한 종소리
+}
+Config.GACHA_SECRET_EXTRA_SOUND_ID = "rbxassetid://91181565749490" -- 시크릿일 때 종소리와 같이 터지는 폭죽
+Config.GACHA_SFX_VOLUME = 0.6
+
 -- 하늘·눈 (보기만 바뀐다. 게임 결과와 상관없음)
 -- 하늘은 낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮 순서로 계속 왔다갔다한다. 단계별 색은 src/client/Weather.luau의 SKY_LOOKS
 -- 눈은 서버가 정한 때(src/server/Weather.luau)에 모든 사람 화면에서 같이 내린다
