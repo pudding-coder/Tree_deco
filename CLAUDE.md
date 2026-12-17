@@ -28,4 +28,5 @@
 | 배포(실제 게임에 올리기) | `docs/WORKFLOW.md`의 "배포" 절 (스크립트는 `tools/deploy/`, 사용자가 말할 때만 `main`에서) |
 | 에셋·맵 꾸미기 팀 매뉴얼(Studio) | `docs/ASSET_GUIDE.md` (Command Bar 스크립트는 `tools/studio/`) |
 | 장식 3D 모델 넣기·바꾸기·방향 맞추기(Studio) | `docs/DECORATION_MODELS.md` (모델은 플레이스 파일의 `ReplicatedStorage.DecorationModels`) |
+| 장식 모델 현황(Creator Store에서 넣은 것·없는 것) | `docs/DECORATION_MODEL_STATUS.md` |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
