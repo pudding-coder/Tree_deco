@@ -79,8 +79,8 @@ Config.SIZES = {
 -- 발소리 (src/client/Footsteps.luau)
 -- 눈(재질 Snow·Glacier, 또는 속성 Footstep = "Snow"가 붙은 파트) 위를 걸을 때 쓰는 소리. 비워 두면 기본 발소리 그대로
 -- Creator Store → 오디오에서 "snow footsteps"처럼 반복 재생되는 걷기 소리를 골라 rbxassetid://숫자 로 적는다
--- 지금 쓰는 소리: Creator Store "step_walk_snow_l_03"(sxmuh, 무료, 0.5초 사각거리는 눈 밟는 소리 한 번. 기본 발소리처럼 계속 반복된다)
-Config.SNOW_FOOTSTEP_SOUND_ID = "rbxassetid://76686281193191"
+-- 지금 쓰는 소리: Creator Store "Footstep - Snow 2"(zefyras74, 무료. 기본 발소리처럼 계속 반복된다)
+Config.SNOW_FOOTSTEP_SOUND_ID = "rbxassetid://135918121539048"
 Config.SNOW_FOOTSTEP_VOLUME = 0.6
 
 -- 하늘·눈 (보기만 바뀐다. 게임 결과와 상관없음)
