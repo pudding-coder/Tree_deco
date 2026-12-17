@@ -83,6 +83,9 @@ Config.SIZES = {
 Config.SNOW_FOOTSTEP_SOUND_ID = "rbxassetid://135918121539048"
 Config.SNOW_FOOTSTEP_VOLUME = 0.6
 
+-- 얼음 미끄러지기 (src/client/IceSlide.luau). 발밑 재질이 Ice이면 움직이는 방향이 천천히 바뀐다
+Config.ICE_SLIDE_GRIP = 3 -- 1초에 원하는 방향을 따라잡는 빠르기. 작을수록 많이 미끄러진다(1이면 많이, 6이면 거의 안 미끄러짐). 0이면 끔
+
 -- 하늘·눈 (보기만 바뀐다. 게임 결과와 상관없음)
 -- 하늘은 낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮 순서로 계속 왔다갔다한다. 단계별 색은 src/client/Weather.luau의 SKY_LOOKS
 -- 눈은 서버가 정한 때(src/server/Weather.luau)에 모든 사람 화면에서 같이 내린다
