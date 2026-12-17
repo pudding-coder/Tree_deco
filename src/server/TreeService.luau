@@ -730,6 +730,7 @@ local ORNAMENT_GAP = -0.25
 -- 모델의 트리 쪽 끝이 실제 겉면에서 이만큼 바깥에 온다(스터드). 띠 전구 가운데가 겉면 +0.35
 -- 음수면 그만큼 트리 안으로 파묻는다. 충돌 모양이 보이는 겉면보다 조금 바깥이라 살짝 파묻어야 붙어 보인다
 local ORNAMENT_SURFACE_GAP = -0.3
+local ORNAMENT_LOWER_SINK = 0.3 -- 오너먼트 아랫부분이 트리 겉면 안으로 들어가도 되는 최대 깊이(스터드). 더 묻히면 장식 전체를 바깥으로 덜 붙인다
 
 local function cloneModel(deco)
 	-- model을 적지 않았으면 장식 id와 같은 이름의 모델을 쓴다
@@ -867,8 +868,8 @@ local function placeModel(model: Model, area: string, deco, cf: CFrame, sizeScal
 end
 
 -- 오너먼트 모델 뒷면 윗부분 여러 점에서 트리 쪽으로 광선을 쏴 실제 겉면까지 거리를 재고, 가장 가까운 점이 ORNAMENT_SURFACE_GAP에 오게 옮긴다
--- 윗부분만 재는 이유: 트리는 층마다 아래 가지가 튀어나와서, 아랫부분까지 재면 그 가지에 걸려 윗부분이 떠 보인다.
--- 매달린 장식처럼 윗부분(고리 쪽)을 트리에 붙이고, 아랫부분은 아래 가지에 살짝 걸쳐도 둔다. 광선이 하나도 안 맞으면 그대로 둔다
+-- 윗부분을 기준으로 붙인다: 트리는 층마다 아래 가지가 튀어나와서, 아랫부분으로 붙이면 그 가지에 걸려 윗부분이 떠 보인다.
+-- 매달린 장식처럼 윗부분(고리 쪽)을 트리에 붙이고, 아랫부분은 ORNAMENT_LOWER_SINK까지만 가지에 걸치게 한다(납작한 장식이 묻히지 않게). 광선이 하나도 안 맞으면 그대로 둔다
 local snapMissWarned = {} -- 같은 경고를 한 번만 띄운다
 local function snapToTree(model: Model, deco, plot, cf: CFrame)
 	local treeParts = {}
@@ -888,18 +889,29 @@ local function snapToTree(model: Model, deco, plot, cf: CFrame)
 	inward = inward.Unit
 	local box, size = model:GetBoundingBox() -- 놓은 방향(기울기 포함)을 따른 상자. +Z가 트리 쪽
 	local nearest = math.huge
+	local lowest = math.huge -- 아랫부분에서 트리 겉면까지 가장 가까운 거리 (아랫부분이 묻히지 않게)
 	for _, u in { -0.4, 0, 0.4 } do
-		for _, v in { 0.05, 0.25, 0.45 } do
+		for _, v in { -0.45, -0.25, 0.05, 0.25, 0.45 } do
 			local point = box:PointToWorldSpace(Vector3.new(u * size.X, v * size.Y, size.Z / 2))
 			local origin = point - inward * 5 -- 모델이 트리에 묻혀 있어도 바깥에서 쏜다
 			local hit = workspace:Raycast(origin, inward * 20, params)
 			if hit then
-				nearest = math.min(nearest, (hit.Position - point):Dot(inward))
+				local d = (hit.Position - point):Dot(inward)
+				if v > 0 then
+					nearest = math.min(nearest, d)
+				else
+					lowest = math.min(lowest, d)
+				end
 			end
 		end
 	end
 	if nearest < math.huge then
-		model:PivotTo(model:GetPivot() + inward * (nearest - ORNAMENT_SURFACE_GAP - deco.out))
+		-- 윗부분을 겉면에 붙이되, 그러면 아랫부분이 ORNAMENT_LOWER_SINK보다 깊이 묻히는 경우는 덜 붙인다
+		local move = nearest - ORNAMENT_SURFACE_GAP - deco.out
+		if lowest < math.huge then
+			move = math.min(move, lowest + ORNAMENT_LOWER_SINK - deco.out)
+		end
+		model:PivotTo(model:GetPivot() + inward * move)
 	elseif not snapMissWarned[model.Name] then
 		snapMissWarned[model.Name] = true
 		warn("[Tree] 오너먼트를 트리에 붙이지 못했습니다(광선이 트리에 안 맞음). 계산한 위치에 둡니다:", model.Name)
