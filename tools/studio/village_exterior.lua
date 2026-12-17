@@ -11,6 +11,7 @@ local SEED = 20261217 -- 바꾸면 나무·바위 위치가 달라진다
 local RECOLOR_BASEPLATE = true -- 맵 끝 회색 Baseplate를 눈색으로 (원래 색은 속성 OriginalColor에 남긴다)
 local CUSP_CLEAR = 45 -- 두 원이 만나는 입구 바깥 모서리에서 이 거리 안에는 건물·큰 물건을 두지 않는다
 local REMOVE_OLD_ROCKS = true -- 예전부터 맵에 있던 바위(이름에 rock)를 ServerStorage.RemovedMapRocks로 옮긴다
+local REMOVE_OLD_OUTSIDE = true -- 예전에 벽 바깥에 넣어 둔 장식(빙산·집·나무 등)을 ServerStorage.RemovedMapDecor로 옮긴다
 local FOREST_ROWS = 6 -- 건물 뒤 숲 줄 수(최대 6). 휴대폰에서 무거우면 4로 줄인다 (숲 나무 약 30% 감소)
 
 -- 에셋 (Creator Store 무료 모델, 실제 받아서 확인한 ID). front: 모델의 정면이 원래 바라보는 축
@@ -82,6 +83,69 @@ if REMOVE_OLD_ROCKS then
 		d.Parent = store
 	end
 	print(string.format("예전 바위 %d개를 ServerStorage.RemovedMapRocks로 옮겼습니다.", #moved))
+end
+
+-- 0-b. 예전에 벽 바깥에 직접 넣어 둔 장식(빙산, 집, 나무 등) 치우기: ServerStorage.RemovedMapDecor로 옮긴다 ----
+-- 게임에 쓰이는 폴더(KEEP_OUTSIDE)는 건드리지 않는다. 그 밖의 Workspace 물체는 가운데가 벽 바깥이면 옮긴다.
+-- 폴더(예: naturedeco)는 폴더째가 아니라 안의 물체를 하나씩 본다(벽 안 잔디 같은 건 남는다)
+if REMOVE_OLD_OUTSIDE then
+	local KEEP_OUTSIDE = {
+		Terrain = true, Camera = true, Baseplate = true, MapWalls = true, Walls = true, MapPaths = true,
+		MapLamps = true, PlotSpots = true, PlotSpotPads = true, IceFishingZone = true, MapDecor = true,
+		SpawnLocation = true, TreeTemplate = true, DecorationPreview = true,
+	}
+	local store = game:GetService("ServerStorage"):FindFirstChild("RemovedMapDecor")
+	if not store then
+		store = Instance.new("Folder")
+		store.Name = "RemovedMapDecor"
+		store.Parent = game:GetService("ServerStorage")
+	end
+	local function centerOf(obj)
+		local mn, mx
+		local list = obj:GetDescendants()
+		table.insert(list, obj)
+		for _, d in list do
+			if d:IsA("BasePart") then
+				local p, h = d.CFrame.Position, d.Size / 2
+				mn = mn and Vector3.new(math.min(mn.X, p.X - h.X), 0, math.min(mn.Z, p.Z - h.Z)) or Vector3.new(p.X - h.X, 0, p.Z - h.Z)
+				mx = mx and Vector3.new(math.max(mx.X, p.X + h.X), 0, math.max(mx.Z, p.Z + h.Z)) or Vector3.new(p.X + h.X, 0, p.Z + h.Z)
+			end
+		end
+		return mn and (mn + mx) / 2
+	end
+	local function outsideWalls(p)
+		for _, c in circles do
+			if (p.X - c.x) ^ 2 + (p.Z - c.z) ^ 2 < c.r ^ 2 then
+				return false
+			end
+		end
+		return true
+	end
+	local moved = {}
+	local function check(obj)
+		local ctr = centerOf(obj)
+		if ctr and outsideWalls(ctr) then
+			table.insert(moved, obj)
+		end
+	end
+	for _, top in workspace:GetChildren() do
+		if not KEEP_OUTSIDE[top.Name] and not top:IsA("Terrain") and not top:IsA("Camera") then
+			if top:IsA("Folder") then
+				for _, child in top:GetChildren() do
+					check(child)
+				end
+			else
+				check(top)
+			end
+		end
+	end
+	local names = {}
+	for _, d in moved do
+		d:SetAttribute("OriginalParent", d.Parent:GetFullName())
+		d.Parent = store
+		table.insert(names, d.Name)
+	end
+	print(string.format("벽 바깥 예전 장식 %d개를 ServerStorage.RemovedMapDecor로 옮겼습니다: %s", #moved, table.concat(names, ", ")))
 end
 
 -- 결정적 난수 (Studio·다른 실행기에서 같은 결과)
