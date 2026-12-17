@@ -29,3 +29,4 @@
 | 에셋·맵 꾸미기 팀 매뉴얼(Studio) | `docs/ASSET_GUIDE.md` (Command Bar 스크립트는 `tools/studio/`) |
 | 장식 3D 모델 넣기·바꾸기·방향 맞추기(Studio) | `docs/DECORATION_MODELS.md` (모델은 플레이스 파일의 `ReplicatedStorage.DecorationModels`) |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
+| 하늘(노을·저녁·밤)·눈 | 시간은 `Config.luau`의 `SKY_*`·`SNOW_*`, 색은 `src/client/Weather.luau`의 `SKY_LOOKS`, 눈 박자는 `src/server/Weather.luau` (`docs/MAP.md` 2-4) |
