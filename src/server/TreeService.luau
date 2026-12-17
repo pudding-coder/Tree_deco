@@ -97,6 +97,12 @@ local MODEL_NEON_SCALE = 0.5 -- 토퍼·오너먼트 모델 네온 파츠 색 �
 local GARLAND_LIGHT_EVERY = 4 -- 모델 안 빛은 몇 개마다 하나만 남길지
 local GARLAND_LIGHT_SCALE = 0.15 -- 남긴 빛의 밝기 배율
 local GARLAND_NEON_SCALE = 0.4 -- 네온 파츠 색 밝기 배율
+-- 토퍼 은은한 빛: 모든 토퍼 가운데에 빛을 하나 두어 트리 꼭대기 주변을 밝힌다
+-- 빛이 모델 안쪽에서 나오므로 토퍼 겉면은 거의 비추지 않고 주변(트리 윗부분·바닥 쪽)만 밝아진다
+-- 너무 세면 토퍼가 빛 덩어리로 보이므로 밝기는 낮게 둔다
+local TOPPER_GLOW_COLOR = Color3.fromRGB(255, 225, 170) -- 따뜻한 흰빛
+local TOPPER_GLOW_BRIGHTNESS = 1.2
+local TOPPER_GLOW_RANGE = 12 -- 스터드
 
 local TREE_GREEN = Color3.fromRGB(34, 110, 60)
 local TRUNK_BROWN = Color3.fromRGB(110, 72, 40)
@@ -1084,6 +1090,21 @@ local function dimModel(model: Instance, lightScale: number, neonScale: number, 
 	end
 end
 
+-- 토퍼 가운데(worldPos)에 은은한 빛을 단다. part는 빛을 붙일 토퍼의 파츠
+local function addTopperGlow(part: BasePart, worldPos: Vector3)
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "TopperGlow"
+	attachment.Parent = part
+	attachment.WorldPosition = worldPos
+	local light = Instance.new("PointLight")
+	light.Name = "TopperGlow"
+	light.Color = TOPPER_GLOW_COLOR
+	light.Brightness = TOPPER_GLOW_BRIGHTNESS
+	light.Range = TOPPER_GLOW_RANGE
+	light.Shadows = false
+	light.Parent = attachment
+end
+
 local function renderGarland(plot, entry, deco, trait, bead: Model?)
 	-- 트리 겉면을 비스듬히 도는 전구 줄: 전구 사이를 가는 전선으로 잇는다
 	local holder = Instance.new("Model")
@@ -1233,6 +1254,10 @@ local function renderEntry(plot, entry)
 			local box, boxSize = model:GetBoundingBox()
 			local lift = (cf.Y - 0.3 - boxSize.Y * deco.sink) - (box.Y - boxSize.Y / 2)
 			model:PivotTo(model:GetPivot() + Vector3.new(0, lift, 0))
+			local glowPart = primary or model:FindFirstChildWhichIsA("BasePart", true)
+			if glowPart then
+				addTopperGlow(glowPart, (box + Vector3.new(0, lift, 0)).Position)
+			end
 		end
 		model.PrimaryPart = primary -- 특성 분위기가 붙을 파츠
 		TraitEffects.Apply(model, trait)
@@ -1260,6 +1285,7 @@ local function renderEntry(plot, entry)
 		decorateLook(part, deco, trait)
 		if entry.a == "Topper" then
 			part.Material = Enum.Material.Neon
+			addTopperGlow(part, part.Position)
 		end
 	end
 end
