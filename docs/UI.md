@@ -19,6 +19,7 @@ local ICONS = {
 	coins = "rbxassetid://132123388448433", -- 코인 칸
 	close = "rbxassetid://93352627659643", -- 창 닫기 X
 	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼
+	music = "rbxassetid://125047975849256", -- 음악 켜기·끄기 버튼
 }
 ```
 
@@ -65,7 +66,7 @@ local ICONS = {
 | `shine` | 버튼 아래쪽 어둡기. 1이면 광택 없음, 작을수록 진함 | 0.78 |
 | `hoverScale` / `pressScale` | 마우스 올림 / 누름 때 크기 배율. 1이면 움직이지 않음 | 1.05 / 0.93 |
 
-`MENU_COLORS`는 오른쪽 위 메뉴 버튼(룰렛·가방·내 트리·업그레이드·상점·순위, 메뉴 펼치기) 색이다.
+`MENU_COLORS`는 오른쪽 위 메뉴 버튼(룰렛·가방·내 트리·업그레이드·상점·순위·음악, 메뉴 펼치기) 색이다.
 
 ### 오른쪽 위 메뉴
 
@@ -77,7 +78,7 @@ local ICONS = {
 | `MENU_WIDTH` / `MENU_BUTTON_HEIGHT` / `MENU_GAP` | 버튼 폭 / 높이 / 간격 |
 | `MENU_START_OPEN` | `true`면 처음부터 펼쳐 둔다 |
 
-버튼 순서는 `buildMenu`의 `ui.menuButtons` 줄 순서다. 플레이어 목록(오른쪽 위 Roblox 기본 UI)은 겹쳐서 `Main.client.luau`에서 숨긴다.
+버튼 순서는 `buildMenu`의 `ui.menuButtons` 줄 순서다. 맨 아래 `음악` 버튼은 배경음악을 끄고 켠다(`음악 켜짐`/`음악 꺼짐`, 꺼지면 회색). 곡 목록과 음량은 `Config.luau`의 `MUSIC_PLAYLIST`, `MUSIC_VOLUME`이다. 플레이어 목록(오른쪽 위 Roblox 기본 UI)은 겹쳐서 `Main.client.luau`에서 숨긴다.
 
 ## 3. 글자 바꾸기
 

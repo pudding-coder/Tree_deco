@@ -80,6 +80,18 @@ Config.SIZES = {
 Config.SNOW_FOOTSTEP_SOUND_ID = ""
 Config.SNOW_FOOTSTEP_VOLUME = 0.6
 
+-- 배경음악 (src/client/Music.luau)
+-- 무작위 곡부터 시작해 아래 순서대로 돌아가며 반복한다. 비워 두면({}) 음악이 나오지 않는다
+-- Creator Store → 오디오에서 고른 곡을 rbxassetid://숫자 로 적는다 (APMOfficial·DistrokidOfficial 곡은 게임에 써도 된다)
+Config.MUSIC_PLAYLIST = {
+	"rbxassetid://121227716866760", -- Jingle Bells (Music Box), 3분 51초
+	"rbxassetid://117654061589364", -- We Wish You A Merry Christmas Music Box, 1분 42초
+	"rbxassetid://1838435608", -- Silent Night Music Box, 1분 14초
+	"rbxassetid://92380458685408", -- Deck The Halls Music Box Lullaby, 1분 33초
+	"rbxassetid://108527968439772", -- 12 Days Of Christmas Music Box Lullaby, 1분 13초
+}
+Config.MUSIC_VOLUME = 0.3 -- 0~1. 오르골 소리는 날카로워서 낮게 둔다
+
 -- 연출·공지
 Config.EFFECT_MIN_RARITY = 3 -- 이 등급 이상: 본인 화면 연출 (레어)
 Config.SERVER_ANNOUNCE_MIN_RARITY = 4 -- 이 등급 이상: 서버 전체 공지 (에픽)

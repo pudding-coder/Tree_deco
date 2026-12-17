@@ -11,6 +11,7 @@ local Gacha = require(Shared:WaitForChild("Gacha"))
 local Catalog = require(Shared:WaitForChild("Catalog"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local VotePrompts = require(script.Parent.VotePrompts)
+local Music = require(script.Parent.Music)
 
 local player = Players.LocalPlayer
 
@@ -33,6 +34,7 @@ local ICONS = {
 	coins = "rbxassetid://132123388448433", -- 오른쪽 아래 코인 칸 (팩 Coins)
 	close = "rbxassetid://93352627659643", -- 창 닫기 X 버튼 (팩 Close)
 	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼 (팩 Leaderboard)
+	music = "rbxassetid://125047975849256", -- 음악 켜기·끄기 버튼 (팩 Music)
 }
 local MENU_ICON_SIZE = 40 -- 오른쪽 위 메뉴 버튼 아이콘 크기(픽셀)
 
@@ -78,6 +80,8 @@ local MENU_COLORS = {
 	menu = Color3.fromRGB(64, 84, 140), -- 메뉴 펼치기 버튼
 	shop = Color3.fromRGB(46, 140, 240), -- 상점 (파랑)
 	leaderboard = Color3.fromRGB(214, 160, 30), -- 순위 (금색)
+	music = Color3.fromRGB(40, 170, 170), -- 음악 켜짐 (청록)
+	musicOff = Color3.fromRGB(90, 98, 116), -- 음악 꺼짐 (회색)
 }
 
 -- 특성 글자색 (여기 없는 특성은 흰색)
@@ -1024,6 +1028,19 @@ local function buildLeaderboardButton(gui)
 	})
 end
 
+-- 배경음악 켜기·끄기 (src/client/Music.luau)
+local function buildMusicButton(gui)
+	ui.musicButton = button({
+		Name = "MusicButton",
+		Text = "음악 켜짐",
+		Color = MENU_COLORS.music,
+		TextSize = 22,
+		Size = UDim2.fromOffset(200, 56),
+		Radius = 14,
+		Parent = gui,
+	})
+end
+
 -- 순위 창 탭: 이 서버(leaderstats) · 전체 서버(LeaderboardService)
 local LEADERBOARD_TABS = {
 	{ id = "serverVotes", name = "서버 투표", stat = "Votes" },
@@ -1431,7 +1448,7 @@ local function buildMenu(gui)
 		Parent = gui,
 	})
 	ui.menuToggle.ZIndex = 3 -- 접힌 버튼들이 이 뒤에 숨는다
-	ui.menuButtons = { ui.rouletteButton, ui.bagButton, ui.treeButton, ui.upgradeButton, ui.shopButton, ui.leaderboardButton }
+	ui.menuButtons = { ui.rouletteButton, ui.bagButton, ui.treeButton, ui.upgradeButton, ui.shopButton, ui.leaderboardButton, ui.musicButton }
 	for _, btn in ui.menuButtons do
 		btn.Size = UDim2.fromOffset(MENU_WIDTH, MENU_BUTTON_HEIGHT)
 		btn.AnchorPoint = Vector2.new(1, 0)
@@ -1504,6 +1521,7 @@ local function buildUI()
 	buildRouletteButton(gui)
 	buildShopButton(gui)
 	buildLeaderboardButton(gui)
+	buildMusicButton(gui)
 	buildMenu(gui)
 	buildInventory(gui)
 	buildUpgradeWindow(gui)
@@ -1519,6 +1537,7 @@ local function buildUI()
 	addIcon(ui.rouletteButton, ICONS.roulette, MENU_ICON_SIZE)
 	addIcon(ui.shopButton, ICONS.shop, MENU_ICON_SIZE)
 	addIcon(ui.leaderboardButton, ICONS.leaderboard, MENU_ICON_SIZE)
+	addIcon(ui.musicButton, ICONS.music, MENU_ICON_SIZE)
 	if ICONS.coins ~= "" then
 		-- 코인 칸: 아이콘은 왼쪽 끝, 글자는 아이콘 오른쪽 칸 안에서 오른쪽 정렬 (겹치지 않게)
 		addIcon(ui.coins.Parent, ICONS.coins, 32, true)
@@ -3337,6 +3356,15 @@ function GachaUI.Start()
 	end
 	ui.leaderboardButton.Activated:Connect(function()
 		setLeaderboardOpen(not ui.leaderboardWindow.Visible)
+	end)
+	local function refreshMusicButton(on: boolean)
+		ui.musicButton.Text = if on then "음악 켜짐" else "음악 꺼짐"
+		ui.musicButton.BackgroundColor3 = if on then MENU_COLORS.music else MENU_COLORS.musicOff
+	end
+	refreshMusicButton(Music.IsEnabled())
+	Music.OnChanged(refreshMusicButton)
+	ui.musicButton.Activated:Connect(function()
+		Music.SetEnabled(not Music.IsEnabled())
 	end)
 	ui.leaderboardClose.Activated:Connect(function()
 		setLeaderboardOpen(false)
