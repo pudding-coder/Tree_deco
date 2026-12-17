@@ -190,4 +190,5 @@ tools/deploy/deploy.sh --publish  # 실제로 올림
 - **맵·3D 모델을 Studio에서 고쳤으면 배포 전에 Studio에서 Publish까지 해 둔다.** 배포는 마지막으로 게시된 플레이스를 받아서 쓰므로, Publish하지 않은 맵 수정은 빠진다.
 - Studio에서 Publish할 때 Rojo가 옛 코드로 연결돼 있었어도 괜찮다. 다음 배포 때 코드는 `main`으로 바뀐다.
 - 되돌릴 때: Creator Dashboard → 플레이스 → 버전 기록에서 이전 버전으로 되돌리거나, `build/deploy/live-*.rbxl`을 다시 올린다.
+- **새 장식 모델(Blender) 같이 넣기**: `python3 tools/deploy/upload_models.py assets/models/decorations build/models <id> ...`로 FBX를 올리고 `.rbxm`을 받은 뒤, `INSERT_MODELS="<id>=build/models/<id>.rbxm ..." tools/deploy/deploy.sh --publish`로 배포하면 지금 게임의 `DecorationModels`에 넣어서 올린다. API 키에 **Assets API Read·Write** 권한이 있어야 한다. 한 번 넣어 올린 모델은 다음 배포부터 그대로 남는다.
 - 처음 쓰는 컴퓨터에서 직접 돌릴 때는 `rokit install`로 rojo·lune을 받고 `ROBLOX_API_KEY`에 키를 넣는다.

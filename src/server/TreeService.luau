@@ -1113,11 +1113,24 @@ local function renderGarland(plot, entry, deco, trait, bead: Model?)
 	-- 모델마다 흔들린 각도를 다르게 하되, 다시 그려도 같은 모양이 나오게 띠 자리로 정한 난수를 쓴다
 	local sway = Random.new(entry.i * 7919 + #deco.id)
 	local beadIndex = 0 -- 몇 번째로 단 모델인지 (빛 줄이기용)
+	-- 모델에 속성 BeadCycle = true가 있으면 안의 Model들을 이름 순서대로 번갈아 단다 (예: 황금 키보드 줄의 Q W E R T Y 별)
+	local beadChoices: { Model } = {}
+	if bead and bead:GetAttribute("BeadCycle") == true then
+		for _, child in bead:GetChildren() do
+			if child:IsA("Model") then
+				table.insert(beadChoices, child)
+			end
+		end
+		table.sort(beadChoices, function(a, b)
+			return a.Name < b.Name
+		end)
+	end
 	-- 하나를 줄 위의 점(플롯 기준)에 매단다
 	local function hangAt(point: Vector3)
 		if bead then
 			-- 모델을 작게 복제해 줄 아래에 매단다. 정면(-Z)이 대체로 트리 바깥을 보고, 하나하나 조금씩 기울어 있다
-			local copy = bead:Clone()
+			local source = if #beadChoices > 0 then beadChoices[beadIndex % #beadChoices + 1] else bead
+			local copy = source:Clone()
 			local _, size = copy:GetBoundingBox()
 			local longest = math.max(size.X, size.Y, size.Z)
 			if longest > 0 then

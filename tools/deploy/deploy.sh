@@ -57,7 +57,14 @@ echo "[받음] $LIVE ($(wc -c < "$LIVE") bytes)"
 CODE="$OUT/code-$STAMP.rbxl"
 MERGED="$OUT/deploy-$STAMP-$COMMIT.rbxl"
 "$ROJO" build default.project.json -o "$CODE" >/dev/null
-"$LUNE" run tools/deploy/merge.luau "$LIVE" "$CODE" "$MERGED"
+BASE="$LIVE"
+# 새 장식 모델 넣기 (선택): INSERT_MODELS="LuckyFish=build/models/LuckyFish.rbxm ..." (tools/deploy/upload_models.py로 받은 것)
+if [[ -n "${INSERT_MODELS:-}" ]]; then
+  BASE="$OUT/withmodels-$STAMP.rbxl"
+  # shellcheck disable=SC2086
+  "$LUNE" run tools/deploy/insert_models.luau "$LIVE" "$BASE" "${MODEL_COLORS:-assets/models/decorations/keyring_set_colors.json}" $INSERT_MODELS
+fi
+"$LUNE" run tools/deploy/merge.luau "$BASE" "$CODE" "$MERGED"
 
 if [[ $PUBLISH == 0 ]]; then
   echo "[확인만] 올리지 않았습니다. 결과 파일: $MERGED"
