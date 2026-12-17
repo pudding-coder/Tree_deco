@@ -11,20 +11,21 @@
 
 Creator Store에 없던 8개는 시안 그림을 보고 `tools/blender/make_keyring_set.py`로 만들었다. 파일은 `assets/models/decorations/<id>.fbx`·`.blend`, 미리보기는 `<id>_preview.png`, 8개 한꺼번에는 `keyring_set_preview.png`.
 
-| 종류 | 등급 | id | 이름 | 모양 |
-| --- | --- | --- | --- | --- |
-| 오너먼트 | Uncommon | `LuckyFish` | 액막이 명태 | 흰 실로 X자로 감은 마른 명태, 배 아래 빨간 술 |
-| 오너먼트 | Rare | `TakeLKeycap` | L을 가져가 키캡 | 흰 키캡, 검은 L |
-| 오너먼트 | Rare | `BreadSeullangi` | 빵 슬랑이 | 윤기 나는 둥근 빵(위 진한 갈색 → 아래 밝은 색) |
-| 오너먼트 | Rare | `DubaiCookieKeyring` | 두바이 쫀득쿠키 키링 | 초콜릿 겉면, 한 입 베어 문 자리에 피스타치오 속과 바삭한 면, 위에 피스타치오 조각 |
-| 오너먼트 | Rare | `HanMochi` | 한정선 찹쌀떡 | 보라 보자기 + 끈 + "한정선" 꼬리표와 블루베리 |
-| 오너먼트 | Epic | `BukangiKeyring` | 부캉이 키링 | 세일러 모자를 쓴 파란 상어, 벌린 입 |
-| 오너먼트 | Epic | `EnterKey` | Enter키 | 넓은 흰 키캡, "Enter ↵" |
-| 띠 | Mystic | `GoldenKeyboard` | 황금 키보드 줄 | 금색 키캡 Q W E R T Y와 금별을 차례대로 단다 |
+| 종류 | 등급 | id | 이름 | 모양 | 올린 모델 에셋 ID |
+| --- | --- | --- | --- | --- | --- |
+| 오너먼트 | Uncommon | `LuckyFish` | 액막이 명태 | 흰 실로 X자로 감은 마른 명태, 배 아래 빨간 술 | 96230409866042 |
+| 오너먼트 | Rare | `TakeLKeycap` | L을 가져가 키캡 | 흰 키캡, 검은 L | 116061986778305 |
+| 오너먼트 | Rare | `BreadSeullangi` | 빵 슬랑이 | 윤기 나는 둥근 빵(위 진한 갈색 → 아래 밝은 색) | 134927582773197 |
+| 오너먼트 | Rare | `DubaiCookieKeyring` | 두바이 쫀득쿠키 키링 | 초콜릿 겉면, 한 입 베어 문 자리에 피스타치오 속과 바삭한 면, 위에 피스타치오 조각 | 87499049048301 |
+| 오너먼트 | Rare | `HanMochi` | 한정선 찹쌀떡 | 보라 보자기 + 끈 + "한정선" 꼬리표와 블루베리 | 70416875232895 |
+| 오너먼트 | Epic | `BukangiKeyring` | 부캉이 키링 | 세일러 모자를 쓴 파란 상어, 벌린 입 | 109150412406502 |
+| 오너먼트 | Epic | `EnterKey` | Enter키 | 넓은 흰 키캡, "Enter ↵" | 81357323120905 |
+| 띠 | Mystic | `GoldenKeyboard` | 황금 키보드 줄 | 금색 키캡 Q W E R T Y와 금별을 차례대로 단다 | 92348009463942 |
 
 - 모든 오너먼트 위에 빨간 끈과 금색 고리(키링 고리)가 있다.
 - 색은 텍스처 없이 색마다 MeshPart를 나눠 칠한다(파트 이름 끝 = 색 이름, 색 값은 `keyring_set_colors.json`). 색을 바꾸려면 `make_keyring_set.py`의 `COLORS`를 고치고 다시 만들거나, Studio에서 그 MeshPart의 `Color`만 바꾼다.
 - 띠 `GoldenKeyboard`는 안에 Model 7개(`1Q` ~ `6Y`, `7Star`)가 있고 속성 `BeadCycle`이 켜져 있다. 띠는 이 7개를 이름 순서대로 번갈아 단다(`TreeService.luau`의 `renderGarland`).
+- 2026-12-17 올려서 게임에 넣었다(모델 에셋은 게임 주인 계정 것).
 - 올리고 넣는 순서: `tools/deploy/upload_models.py`로 FBX를 모델 에셋으로 올리고 `.rbxm`을 받는다 → 배포할 때 `INSERT_MODELS`로 `DecorationModels`에 넣는다(`docs/WORKFLOW.md`의 "배포" 절).
 
 ## 비슷한 것으로 넣은 것 (7개)
