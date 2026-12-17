@@ -536,84 +536,23 @@ print(string.format("트리 자리 매트 %d개를 만들었습니다 (바닥 �
 
 ### 자동으로 만들기 (Command Bar)
 
-트리 자리(`PlotSpots`)를 모두 감싸는 **원형** 투명벽을 한 번에 세운다. 짧은 벽 조각을 원 둘레에 빙 둘러 세우는 방식이다. **Play를 멈춘 상태**에서 **View → Command Bar**에 붙여 넣고 Enter.
+트리 자리(`PlotSpots`)를 모두 감싸는 **큰 원**과, 그 옆에 붙은 **작은 원**(빙어 체험 존)을 합친 투명벽을 한 번에 세운다. 위에서 보면 눈사람처럼 두 원이 입구로 이어진 모양이다. 짧은 벽 조각을 원 둘레에 빙 둘러 세우고, 다른 원 안으로 들어가는 부분은 비워서 두 원이 통하게 한다.
+
+스크립트는 `tools/studio/walls_round.lua`. **Play를 멈춘 상태**에서 **View → Command Bar**에 붙여 넣고 Enter.
 
 - 편집할 때는 **빨간 반투명**으로 보여서 위치를 확인하기 좋다. **게임이 시작되면 자동으로 안 보이게** 된다(코드가 `MapWalls`·`Walls` 폴더의 파트를 투명하게 바꾼다).
-- 다시 실행하면 예전 `MapWalls`를 지우고 새로 세운다. 크기는 `MARGIN`(가장 바깥 트리 자리에서 벽까지)이나 `RADIUS`(직접 정하는 반지름)로 바꾼다. 원이 더 매끈해야 하면 `SEGMENTS`를 늘린다.
-- 원의 가운데는 트리 자리들의 가운데(없으면 맵 원점)다. 광장 가운데가 따로 있으면 `CENTER`에 적는다.
+- 다시 실행하면 예전 `MapWalls`를 지우고 새로 세운다.
+- 큰 원의 가운데는 트리 자리들의 가운데(없으면 맵 원점), 반지름은 가장 바깥 트리 자리 + `MARGIN`이다.
+- 작은 원 위치는 `MapWalls`의 속성(`IceFishingCenter`, `IceFishingRadius`)에 남는다. 빙어 체험 존 스크립트가 이 값을 읽는다.
 - 다 됐으면 저장(`Cmd + S`).
 
-```lua
-local MARGIN = 45 -- 가장 바깥 트리 자리에서 벽까지 거리(스터드). 트리 폭 13 + 사람이 서는 앞 14 + 여유
-local RADIUS = nil -- 반지름을 직접 정하려면 숫자로 (예: 220). nil이면 트리 자리 + MARGIN
-local CENTER = nil -- 원 가운데를 직접 정하려면 Vector3.new(x, 0, z). nil이면 트리 자리들의 가운데
-local SEGMENTS = 64 -- 벽 조각 수 (많을수록 매끈한 원)
-local HEIGHT = 80 -- 벽 높이 (뛰어넘기 방지)
-local THICK = 4 -- 벽 두께
-
-local points, groundY = {}, 0
-local spots = workspace:FindFirstChild("PlotSpots")
-if spots then
-	for _, p in spots:GetChildren() do
-		if p:IsA("BasePart") then
-			table.insert(points, p.Position)
-		end
-	end
-end
-local center = CENTER
-if #points > 0 then
-	local sum = Vector3.zero
-	groundY = math.huge
-	for _, pos in points do
-		sum += pos
-	end
-	for _, p in spots:GetChildren() do
-		if p:IsA("BasePart") then
-			groundY = math.min(groundY, p.Position.Y - p.Size.Y / 2)
-		end
-	end
-	center = center or sum / #points
-end
-center = center or Vector3.zero
-local radius = RADIUS
-if not radius then
-	local far = 170 -- 트리 자리 표시가 없으면 코드가 자동 배치하는 바깥 반지름
-	if #points > 0 then
-		far = 0
-		for _, pos in points do
-			far = math.max(far, (Vector3.new(pos.X, 0, pos.Z) - Vector3.new(center.X, 0, center.Z)).Magnitude)
-		end
-	end
-	radius = far + MARGIN
-end
-
-local old = workspace:FindFirstChild("MapWalls")
-if old then old:Destroy() end
-local folder = Instance.new("Folder")
-folder.Name = "MapWalls"
-folder.Parent = workspace
-
-local y = groundY - 5 + HEIGHT / 2 -- 땅속 5스터드부터 세워 바닥 틈을 막는다
-local r = radius + THICK / 2 -- 벽 안쪽 면이 radius에 오게
-local length = 2 * r * math.tan(math.pi / SEGMENTS) + 0.5 -- 이웃 조각과 살짝 겹치게
-for i = 1, SEGMENTS do
-	local angle = (i - 1) / SEGMENTS * math.pi * 2
-	local pos = Vector3.new(center.X + math.cos(angle) * r, y, center.Z + math.sin(angle) * r)
-	local p = Instance.new("Part")
-	p.Name = "Wall" .. i
-	p.Anchored = true
-	p.CanCollide = true
-	p.CanQuery = false
-	p.CastShadow = false
-	p.Material = Enum.Material.SmoothPlastic
-	p.Color = Color3.fromRGB(255, 80, 80)
-	p.Transparency = 0.7 -- 편집 중에만 보인다. 게임이 시작되면 1이 된다
-	p.Size = Vector3.new(length, HEIGHT, THICK)
-	p.CFrame = CFrame.lookAt(pos, Vector3.new(center.X, y, center.Z)) -- 넓은 면이 가운데를 본다
-	p.Parent = folder
-end
-print(string.format("원형 투명벽을 세웠습니다: 반지름 %d, 조각 %d개, 높이 %d (MapWalls)", radius, SEGMENTS, HEIGHT))
-```
+| 값 | 뜻 |
+| --- | --- |
+| `MARGIN` | 가장 바깥 트리 자리에서 큰 원 벽까지 거리 |
+| `RADIUS`, `CENTER` | 큰 원 반지름·가운데를 직접 정할 때 |
+| `SEGMENT_LENGTH` | 벽 조각 하나 길이 (짧을수록 매끈) |
+| `HEIGHT`, `THICK` | 벽 높이·두께 |
+| `EXTRA` | 붙일 작은 원 목록. `angle`(큰 원 가운데에서 본 방향, 0 = +X = 스폰에서 앞을 보면 오른쪽), `radius`(작은 원 반지름), `neck`(두 원이 이어지는 입구 폭). 작은 원을 없애려면 `EXTRA = {}` |
 
 ### 손으로 만들기
 
@@ -1096,6 +1035,40 @@ for k = 0, 2 do
 end
 print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 광장 반지름 %d, 세 갈래 길 (MapPaths)", ringRadius, RING_WIDTH, PLAZA_RADIUS))
 ```
+
+## 2-2. 빙어 체험 존 (Command Bar)
+
+투명벽의 작은 원 안에 빙어 체험 존을 만든다. **파트로만** 만들어서 무료 모델의 숨은 스크립트 걱정이 없다. 지금은 꾸미기만 있고 낚시 기능은 없다.
+
+| 들어가는 것 | 모양 |
+| --- | --- |
+| 얼음 호수 | 가운데 큰 얼음 원판 + 눈 테두리 |
+| 낚시 자리 4곳 | 얼음 구멍, 깨진 얼음 조각, 나무 의자, 받침대에 꽂힌 낚싯대와 줄, 빙어 두 마리가 든 양동이 |
+| 울타리 | 호수를 빙 두른 나무 울타리(기둥 위 눈, 몇 개에 등불). 큰 원 쪽이 입구 |
+| 입구 간판 | 입구 양쪽 기둥 + 빨간 간판 `빙어 체험 존` |
+| 오두막 | 호수 건너편 빨간 지붕 오두막(창문·문 위 등 불빛) |
+| 길·가로등 | 큰 원 둘레길에서 입구까지 길, 입구 양옆에 `MapLamps`의 가로등 복사 |
+
+1. 먼저 위 `tools/studio/walls_round.lua`로 투명벽을 세운다(작은 원 자리가 정해진다).
+2. `tools/studio/ice_fishing_zone.lua`를 Command Bar에 붙여 넣고 Enter.
+3. Output에 `빙어 체험 존을 만들었습니다`가 나오면 된 것이다. 결과는 `Workspace.IceFishingZone`에 들어간다.
+4. 작은 원 안에 원래 있던 나무·바위는 원 밖으로 옮겨지고 Output에 이름이 나온다. 마음에 안 들면 손으로 옮긴다.
+5. 저장(`Cmd + S`)하고, 실제 게임에 올리려면 Publish한다.
+
+다시 실행하면 `IceFishingZone`을 지우고 새로 만든다. 맨 위 숫자로 크기를 바꾼다.
+
+| 값 | 뜻 |
+| --- | --- |
+| `POND_RADIUS` | 얼음 호수 반지름 |
+| `FENCE_RADIUS` | 울타리 반지름 (호수보다 크게) |
+| `HOLE_COUNT`, `HOLE_RING` | 얼음 구멍 수, 호수 가운데에서 구멍까지 거리 |
+| `GATE_HALF_ANGLE` | 울타리 입구 넓이(반쪽 각도) |
+| `SIGN_TEXT` | 간판 글자 |
+| `PATH_FROM`, `PATH_WIDTH` | 길이 시작하는 거리(큰 원 둘레길에 닿게), 길 폭 |
+
+얼음 높이는 호수 자리 바닥에서 가장 높은 곳에 맞춘다(울퉁불퉁한 눈이 얼음을 뚫고 나오지 않게).
+
+---
 
 ## 3. 시작 위치
 
