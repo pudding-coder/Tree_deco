@@ -175,6 +175,19 @@ end
 
 ---
 
+## Creator Store 모델 한꺼번에 넣기 (Command Bar)
+
+`tools/studio/decoration_models_store.lua`를 Command Bar에 붙여 넣고 Enter. 모델이 없어 흰 공으로 보이던 장식에 Creator Store 모델을 넣는다(어느 장식에 무엇을 넣었는지, 없어서 못 넣은 것은 `docs/DECORATION_MODEL_STATUS.md`).
+
+- 맨 위 `MODELS` 표: 장식 `id`, 에셋 ID(`asset`), 앞이 -Z를 보게 돌리는 각도(`rot`, 도, X·Y·Z).
+- 넣을 때 스크립트·소리·불빛·효과·Humanoid·물리 제약·값 객체를 모두 지우고, Tool·Accessory는 안의 파츠만 남긴다. 파츠는 고정하고 닿음을 끈다.
+- 넣은 모델에는 속성 `StoreAsset`(에셋 ID)이 붙는다. 다시 실행하면 이 속성이 있는 모델만 바꾸고, **손으로 넣은 같은 이름 모델은 건드리지 않는다**.
+- 모델 하나만 바꾸려면 표의 `asset`을 바꾸고 다시 실행한다. 방향이 틀리면 `rot`을 고치거나 `Decorations.luau`의 `turn`을 쓴다.
+- 띠(Garland)는 모델 하나를 게임이 줄을 따라 여러 개 매달아 띠를 만든다. 그래서 띠에는 작은 모델(도넛, 키캡, 전구 등) 하나를 넣는다.
+- 저장하고 Publish해야 게임에 나온다.
+
+---
+
 ## 그래도 어색할 때 (장식 줄에 적기, `src/shared/Catalog/Decorations.luau`)
 
 Studio에서 고치기 어려운 것만 코드 쪽 값으로 손본다. Claude에게 "○○ 더 크게" 처럼 말해도 된다.
