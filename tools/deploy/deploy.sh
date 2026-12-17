@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Tree_deco 배포 스크립트. 사용법은 docs/WORKFLOW.md의 "배포" 절을 본다.
+#
+#   tools/deploy/deploy.sh            # 확인만: 내려받기 + 빌드 + 합치기까지 하고 올리지 않는다
+#   tools/deploy/deploy.sh --publish  # 실제 게임에 Published 버전으로 올린다 (main에서만)
+#
+# 필요한 것: rojo, lune(0.11 이상), curl, python3
+# API 키는 환경변수 ROBLOX_API_KEY로 받는다. Claude 클라우드 세션에서는 프록시가 키를 넣으므로 비워 둬도 된다.
+set -euo pipefail
+
+UNIVERSE_ID="${UNIVERSE_ID:-10776362805}"
+PLACE_ID="${PLACE_ID:-87097145384714}"
+API_KEY="${ROBLOX_API_KEY:-proxy-injected}"
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+OUT="$ROOT/build/deploy"
+ROJO="${ROJO:-rojo}"
+LUNE="${LUNE:-lune}"
+
+PUBLISH=0
+[[ "${1:-}" == "--publish" ]] && PUBLISH=1
+
+die() { echo "중단: $*" >&2; exit 1; }
+
+cd "$ROOT"
+mkdir -p "$OUT"
+STAMP="$(date +%Y%m%d-%H%M%S)"
+
+# 1. 시연용 설정이 꺼져 있는지 (CLAUDE.md 규칙)
+for key in DEMO_LUCK_NAMES DEMO_GIVE_ALL_NAMES STUDIO_FORCE_REEL_ENDING; do
+  grep -Eq "^Config\.$key = \"\"" src/shared/Config.luau \
+    || die "Config.luau의 $key가 \"\"이 아닙니다. 시연용 설정을 끄고 배포해야 합니다."
+done
+echo "[확인] 시연용 설정 꺼짐"
+
+# 2. 실제 게임에 올릴 때는 main, 커밋 안 된 변경 없음, origin/main과 같음
+COMMIT="$(git rev-parse --short HEAD)"
+if [[ $PUBLISH == 1 ]]; then
+  [[ "$(git rev-parse --abbrev-ref HEAD)" == "main" ]] || die "main 브랜치에서만 배포합니다."
+  [[ -z "$(git status --porcelain -- src default.project.json)" ]] || die "src에 커밋 안 된 변경이 있습니다."
+  git fetch -q origin main
+  [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/main)" ]] || die "origin/main과 다릅니다. pull/push 후 다시 해 주세요."
+  echo "[확인] main = origin/main ($COMMIT)"
+fi
+
+# 3. 지금 게임 플레이스 내려받기 (맵 포함). 되돌릴 때 쓰도록 남겨 둔다.
+LIVE="$OUT/live-$STAMP.rbxl"
+LOC="$(curl -sf -H "x-api-key: $API_KEY" \
+  "https://apis.roblox.com/asset-delivery-api/v1/assetId/$PLACE_ID" \
+  | python3 -c 'import sys,json; print(json.load(sys.stdin)["location"])')" \
+  || die "플레이스 위치를 받지 못했습니다 (API 키의 legacy-asset 권한 확인)."
+curl -sf --compressed -o "$LIVE" "$LOC" || die "플레이스 파일을 받지 못했습니다."
+[[ "$(head -c 8 "$LIVE")" == "<roblox!" ]] || die "받은 파일이 플레이스 파일이 아닙니다."
+echo "[받음] $LIVE ($(wc -c < "$LIVE") bytes)"
+
+# 4. 코드 빌드 + 합치기
+CODE="$OUT/code-$STAMP.rbxl"
+MERGED="$OUT/deploy-$STAMP-$COMMIT.rbxl"
+"$ROJO" build default.project.json -o "$CODE" >/dev/null
+"$LUNE" run tools/deploy/merge.luau "$LIVE" "$CODE" "$MERGED"
+
+if [[ $PUBLISH == 0 ]]; then
+  echo "[확인만] 올리지 않았습니다. 결과 파일: $MERGED"
+  exit 0
+fi
+
+# 5. 올리기
+RESP="$(curl -s -w '\n%{http_code}' -X POST \
+  -H "x-api-key: $API_KEY" -H "Content-Type: application/octet-stream" \
+  --data-binary @"$MERGED" \
+  "https://apis.roblox.com/universes/v1/$UNIVERSE_ID/places/$PLACE_ID/versions?versionType=Published")"
+CODE_HTTP="$(tail -n1 <<<"$RESP")"
+BODY="$(sed '$d' <<<"$RESP")"
+[[ "$CODE_HTTP" == "200" ]] || die "게시 실패 (HTTP $CODE_HTTP): $BODY"
+echo "[게시 완료] $BODY  커밋 $COMMIT"
+echo "되돌리려면: 이전 파일 $LIVE 를 같은 방법으로 올리거나 Creator Dashboard의 버전 기록에서 되돌립니다."
