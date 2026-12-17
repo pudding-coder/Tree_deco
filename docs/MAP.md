@@ -1097,7 +1097,8 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 | --- | --- |
 | `SEED` | 바꾸면 나무·바위 위치가 달라진다 (같은 값이면 늘 같은 배치) |
 | `RECOLOR_BASEPLATE` | 맵 끝 회색 바닥을 눈색으로 |
-| `CUSP_CLEAR` | 입구 모서리에서 건물을 비우는 거리 |
+| `REMOVE_OLD_ROCKS` | 예전부터 맵에 있던 바위(이름에 `rock`이 든 것)를 `ServerStorage.RemovedMapRocks`로 옮긴다. 지우지 않으므로 되돌릴 때 다시 Workspace로 끌어 놓는다(원래 위치는 속성 `OriginalParent`) |
+| `CUSP_CLEAR` | 입구 모서리에서 건물을 비우는 거리. 그 자리(예전 큰 바위 자리)는 소나무·눈 덤불로 채운다 |
 | `FOREST_ROWS` | 숲 줄 수(최대 6). 휴대폰이 무거우면 4 (숲 나무 682 → 477) |
 | `A` 표 | 쓰는 모델 ID, 정면 축(`front`), 크기(`scale`), 남길 불빛 수(`lights`) |
 | `LANDMARKS` | 풍차·시계탑 각도 |
