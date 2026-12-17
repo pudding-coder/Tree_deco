@@ -34,9 +34,9 @@ local PLOT_RINGS = {
 	{ radius = 170, count = 16 },
 }
 local PLOT_SIZE = 36
--- 트리 크기 배수: 아래 밑동·층 크기에 곱한다. 0.75면 트리 높이(토퍼 제외)가 16 -> 12스터드
+-- 트리 크기 배수: 아래 밑동·층 크기에 곱한다. 0.85면 트리 높이(토퍼 제외)가 16 -> 13.6스터드 (땅속에 TREE_SINK만큼 박힌다)
 -- 사람 눈높이에서 장식이 잘 보이게 낮췄다. 장식 크기(MODEL_SIZE)는 그대로다
-local TREE_SCALE = 0.75
+local TREE_SCALE = 0.85
 local TRUNK_HEIGHT = 2.7 * TREE_SCALE
 local TREE_SINK = 1.2 -- TreeTemplate 트리를 땅속으로 박는 깊이(스터드). 밑동 기둥이 덜 보이게 한다. 장식 자리도 같이 내려간다
 -- 트리 몸통(원기둥 트리): 아래층부터 { 반지름, 높이 }. 트리 높이(토퍼 제외) = (2.7 + 층 높이 합) × TREE_SCALE
@@ -740,6 +740,7 @@ local ORNAMENT_GAP = -0.25
 -- 음수면 그만큼 트리 안으로 파묻는다. 충돌 모양이 보이는 겉면보다 조금 바깥이라 살짝 파묻어야 붙어 보인다
 local ORNAMENT_SURFACE_GAP = -0.3
 local ORNAMENT_LOWER_SINK = 0.3 -- 오너먼트 아랫부분이 트리 겉면 안으로 들어가도 되는 최대 깊이(스터드). 더 묻히면 장식 전체를 바깥으로 덜 붙인다
+local ORNAMENT_GARLAND_GAP = 0.05 -- 오너먼트 뒷면과 그 뒤 띠(줄·띠 모델) 사이 최소 간격(스터드). 띠에 묻히지 않게 이만큼 앞으로 낸다
 
 local function cloneModel(deco)
 	-- model을 적지 않았으면 장식 id와 같은 이름의 모델을 쓴다
@@ -879,6 +880,47 @@ end
 -- 오너먼트 모델 뒷면 윗부분 여러 점에서 트리 쪽으로 광선을 쏴 실제 겉면까지 거리를 재고, 가장 가까운 점이 ORNAMENT_SURFACE_GAP에 오게 옮긴다
 -- 윗부분을 기준으로 붙인다: 트리는 층마다 아래 가지가 튀어나와서, 아랫부분으로 붙이면 그 가지에 걸려 윗부분이 떠 보인다.
 -- 매달린 장식처럼 윗부분(고리 쪽)을 트리에 붙이고, 아랫부분은 ORNAMENT_LOWER_SINK까지만 가지에 걸치게 한다(납작한 장식이 묻히지 않게). 광선이 하나도 안 맞으면 그대로 둔다
+-- 광선(origin + dir * t, t는 0~1)이 회전된 상자(cf, size)에 처음 닿는 t. 안 닿으면 nil
+local function rayBoxT(origin: Vector3, dir: Vector3, cf: CFrame, size: Vector3): number?
+	local o = cf:PointToObjectSpace(origin)
+	local d = cf:VectorToObjectSpace(dir)
+	local tmin, tmax = 0, 1
+	for _, axis in { "X", "Y", "Z" } do
+		local half = (size :: any)[axis] / 2
+		local oa, da = (o :: any)[axis], (d :: any)[axis]
+		if math.abs(da) < 1e-6 then
+			if oa < -half or oa > half then
+				return nil
+			end
+		else
+			local t1, t2 = (-half - oa) / da, (half - oa) / da
+			if t1 > t2 then
+				t1, t2 = t2, t1
+			end
+			tmin, tmax = math.max(tmin, t1), math.min(tmax, t2)
+			if tmin > tmax then
+				return nil
+			end
+		end
+	end
+	return tmin
+end
+
+-- 이 플롯에 걸린 띠(줄·띠 모델)의 보이는 파츠
+local function garlandParts(plot): { BasePart }
+	local list = {}
+	for _, child in plot.decorations:GetChildren() do
+		if child:GetAttribute("Garland") then
+			for _, d in child:GetDescendants() do
+				if d:IsA("BasePart") and d.Transparency < 1 then
+					table.insert(list, d)
+				end
+			end
+		end
+	end
+	return list
+end
+
 local snapMissWarned = {} -- 같은 경고를 한 번만 띄운다
 local function snapToTree(model: Model, deco, plot, cf: CFrame)
 	local treeParts = {}
@@ -919,6 +961,27 @@ local function snapToTree(model: Model, deco, plot, cf: CFrame)
 		local move = nearest - ORNAMENT_SURFACE_GAP - deco.out
 		if lowest < math.huge then
 			move = math.min(move, lowest + ORNAMENT_LOWER_SINK - deco.out)
+		end
+		-- 띠가 오너먼트 뒤를 지나가면 띠 앞에 오게 한다 (띠에 묻히지 않게)
+		local garland = garlandParts(plot)
+		if #garland > 0 then
+			local behind = math.huge
+			for _, u in { -0.45, -0.2, 0, 0.2, 0.45 } do
+				for _, v in { -0.45, -0.2, 0, 0.2, 0.45 } do
+					local point = box:PointToWorldSpace(Vector3.new(u * size.X, v * size.Y, size.Z / 2))
+					local origin = point - inward * 6
+					local dir = inward * 12
+					for _, part in garland do
+						local t = rayBoxT(origin, dir, part.CFrame, part.Size)
+						if t then
+							behind = math.min(behind, t * 12 - 6)
+						end
+					end
+				end
+			end
+			if behind < math.huge then
+				move = math.min(move, behind - ORNAMENT_GARLAND_GAP)
+			end
 		end
 		model:PivotTo(model:GetPivot() + inward * move)
 	elseif not snapMissWarned[model.Name] then
@@ -1167,6 +1230,7 @@ local function renderGarland(plot, entry, deco, trait, bead: Model?)
 	-- 트리 겉면을 비스듬히 도는 전구 줄: 전구 사이를 가는 전선으로 잇는다
 	local holder = Instance.new("Model")
 	holder.Name = deco.id
+	holder:SetAttribute("Garland", true) -- 오너먼트가 띠 앞에 오게 할 때 찾는다 (snapToTree)
 	local points = garlandPaths[entry.i] or {}
 	-- 모델마다 흔들린 각도를 다르게 하되, 다시 그려도 같은 모양이 나오게 띠 자리로 정한 난수를 쓴다
 	local sway = Random.new(entry.i * 7919 + #deco.id)
@@ -1448,8 +1512,16 @@ local function render(player: Player)
 	end
 	local plot = plots[plotIndex]
 	plot.decorations:ClearAllChildren()
+	-- 띠를 먼저 그린다: 오너먼트가 띠 위치를 보고 그 앞에 걸린다
 	for _, entry in profile.tree do
-		renderEntry(plot, entry)
+		if entry.a == "Garland" then
+			renderEntry(plot, entry)
+		end
+	end
+	for _, entry in profile.tree do
+		if entry.a ~= "Garland" then
+			renderEntry(plot, entry)
+		end
 	end
 	renderEffects(plot, profile)
 	updateSign(plotIndex)
