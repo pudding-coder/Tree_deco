@@ -12,6 +12,7 @@ local Catalog = require(Shared:WaitForChild("Catalog"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local VotePrompts = require(script.Parent.VotePrompts)
 local Music = require(script.Parent.Music)
+local GachaSfx = require(script.Parent.GachaSfx)
 
 local player = Players.LocalPlayer
 
@@ -2668,6 +2669,7 @@ local function playReel(deco, trait, size, duration: number)
 		local isLast = rank == 3
 		local times, stopTime
 		local hopeReel = hope and rank == 2 -- 기대 연출로 늦게 멈추는 둘째 칸
+		local endingT0 = nil -- 마지막 칸이 끝내기 시작하는 시각 (효과음 타이밍용)
 		if hopeReel then
 			stopTime = slowStart
 			local t0 = stopTime - HOPE_CRAWL
@@ -2676,6 +2678,7 @@ local function playReel(deco, trait, size, duration: number)
 			-- 끝내기 직전(t0)까지는 점점 느려지며 내려오고, 끝내기는 정해진 시간만큼 (긴장 연출이면 전체 시간보다 길어진다)
 			local finish = if suspense then slowStart + Config.REEL_SUSPENSE_TIME else duration + hopeExtra
 			local t0 = math.max(finish - endingTime(ending, crawl), slowStart * 0.6)
+			endingT0 = t0
 			-- t0 직전 간격: 끝내기의 처음 속도와 이어지게
 			local firstSpeed = if ending == "reverse" then 3 * (1 + REVERSE_REACH) / REVERSE_CRAWL else 3 / crawl
 			times = reelTimes(t0, 1 / firstSpeed, REEL_SLOW_RATIO)
@@ -2714,14 +2717,33 @@ local function playReel(deco, trait, size, duration: number)
 			done = false,
 			ending = if isLast then ending elseif hopeReel then "slow" else nil,
 			crawl = if hopeReel then HOPE_CRAWL else crawl,
+			t0 = endingT0,
+			reversePlayed = false,
 		}
 	end
 
 	ui.reelSub.Text = ""
 	local start = os.clock()
+	GachaSfx.StartSpin()
+	local stopOrder = 0
+	local lastReelObj = reels[lastReel]
+	local reverseTurnTime = if lastReelObj.ending == "reverse" and lastReelObj.t0
+		then lastReelObj.t0 + REVERSE_CRAWL + REVERSE_HOLD
+		else nil
 	while true do
 		local elapsed = os.clock() - start
 		local allDone = true
+		if not lastReelObj.stopped then
+			-- 마지막 칸이 멈추기 직전 GACHA_SPIN_SLOWDOWN_WINDOW초 동안 회전 소리를 천천히 늘인다
+			local window = math.max(lastReelObj.crawl or LAST_CRAWL, 0.5)
+			local remaining = lastReelObj.stopTime - elapsed
+			local slowdown = if remaining <= 0 then 1 elseif remaining >= window then 0 else 1 - remaining / window
+			GachaSfx.SetSpinSlowdown(slowdown)
+			if reverseTurnTime and not lastReelObj.reversePlayed and elapsed >= reverseTurnTime then
+				lastReelObj.reversePlayed = true
+				GachaSfx.PlayReverse()
+			end
+		end
 		for i, reel in reels do
 			if reel.done then
 				continue
@@ -2730,6 +2752,10 @@ local function playReel(deco, trait, size, duration: number)
 			if not reel.stopped and elapsed >= reel.stopTime then
 				-- 멈춘 칸은 크게 튕긴다. 마지막 칸은 더 크게
 				reel.stopped = true
+				stopOrder += 1
+				if stopOrder <= 2 then
+					GachaSfx.PlayStop(stopOrder)
+				end
 				popReel(i, if i == lastReel then 1.35 else 1.2, if i == lastReel then 0.45 else 0.3, Enum.EasingStyle.Back)
 			end
 			if hope and i == order[2] and elapsed >= firstStop and not reel.stopped then
@@ -2755,6 +2781,7 @@ local function playReel(deco, trait, size, duration: number)
 		end
 		RunService.RenderStepped:Wait()
 	end
+	GachaSfx.StopSpin()
 end
 
 local function playResultEffect(rarityIndex: number, deco, trait, sizeId: string?)
@@ -2762,6 +2789,7 @@ local function playResultEffect(rarityIndex: number, deco, trait, sizeId: string
 	local probs = Gacha.GetProbabilities(state.luck)
 	local value = Gacha.GetItemValue(rarityIndex, Catalog.ValueMult(trait, sizeId))
 	ui.reelSub.Text = string.format("%s · 가치 %s코인", Gacha.FormatOdds(probs[rarityIndex]), Gacha.FormatNumber(value))
+	GachaSfx.PlayRarity(rarityIndex)
 
 	if rarityIndex < Config.EFFECT_MIN_RARITY then
 		return
@@ -2813,6 +2841,7 @@ local function spin(kind: string)
 	if spinning or not state then
 		return
 	end
+	GachaSfx.PlayClick()
 	spinning = true
 	setStatus("")
 	refreshSpinButtons()
