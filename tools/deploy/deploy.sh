@@ -70,6 +70,12 @@ if [[ -n "${LOG_CABIN:-}" ]]; then
   "$LUNE" run tools/deploy/place_log_cabin.luau "$BASE" "$NEXT" "$LOG_CABIN" assets/models/map/LogCabin_colors.json
   BASE="$NEXT"
 fi
+# 광장 마켓 부스 세 개 넣기 (선택): MARKET_BOOTHS=build/models (BoothRoulette·BoothPotion·BoothUpgrade.rbxm이 든 폴더, tools/deploy/place_market_booths.luau)
+if [[ -n "${MARKET_BOOTHS:-}" ]]; then
+  NEXT="$OUT/withbooths-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_market_booths.luau "$BASE" "$NEXT" "$MARKET_BOOTHS" assets/models/map/MarketBooths_colors.json
+  BASE="$NEXT"
+fi
 "$LUNE" run tools/deploy/merge.luau "$BASE" "$CODE" "$MERGED"
 
 if [[ $PUBLISH == 0 ]]; then
