@@ -1290,9 +1290,159 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 - 간격·벽에서 들어오는 거리·전구 색은 스크립트 위쪽 설정(`SPACING`, `INSET`, `BULB_COLORS`)에서, 별 밝기는 `STAR_LIGHT_RANGE`·`STAR_LIGHT_BRIGHTNESS`에서 고친다.
 - 파트 약 1,100개, 불빛 36개(가로등마다 원래 있던 SurfaceLight). 모두 고정이고 충돌이 꺼져 있다.
 
-## 2-6. 광장 마켓 부스 세 개 (Blender)
+## 2-6. 광장 마켓 부스 (Blender, 세 종류 18개)
 
-가운데 광장에 크리스마스 마켓 부스 세 개를 세운다(2026-12-17, 룰렛 부스는 12-18에 안을 슬롯머신으로 바꿈). 시안은 "크리스마스 마켓 부스 리디자인" 컨셉보드다: 눈 쌓인 둥근 지붕, 물결 자락 줄무늬 차양, 가랜드 + 전구, 기둥 등불, 계산대 걸개, 입체 간판. **룰렛 부스는 계산대(앞 판자·걸개·가랜드)가 없어 앞이 열려 있고, 안에 슬롯머신이 있어 들어가서 돌릴 수 있다.**
+광장 둘레 세 갈래 길 사이 눈밭에 크리스마스 마켓 부스를 세운다(2026-12-17, 룰렛 부스는 12-18에 안을 슬롯머신으로 바꿈, 12-18에 광장 돌바닥에서 눈밭으로 옮기고 18개로 늘림). 시안은 "크리스마스 마켓 부스 리디자인" 컨셉보드다: 눈 쌓인 둥근 지붕, 물결 자락 줄무늬 차양, 가랜드 + 전구, 기둥 등불, 계산대 걸개, 입체 간판. **룰렛 부스는 계산대(앞 판자·걸개·가랜드)가 없어 앞이 열려 있고, 안에 슬롯머신이 있어 들어가서 돌릴 수 있다.**
+
+| 부스 | 색 | 안에 놓인 것 |
+| --- | --- | --- |
+| 룰렛 부스 `BoothRoulette` | 빨강·하양 차양, 계산대 없음 | 뒷벽 앞에 크리스마스 슬롯머신(`SlotMachine.blend`, `tools/blender/make_slot_machine.py`, 0.97배로 지붕 밑에 맞춤). 양옆 바닥 선물, 부스 밖 선물 더미, 진저브레드·하트 쿠키·방울, 뒷벽 화환 |
+| 물약 부스 `BoothPotion` | 초록·하양 차양, 초록 판자 | 뒷벽 선반 두 단의 물약병(빛나는 물약 + 유리 + 코르크), 병이 든 나무 상자 둘, 가운데 큰 병, 자루, 매단 별·눈송이 |
+| 업그레이드 부스 `BoothUpgrade` | 초록·하양·빨강 차양, 나무 판자 | 책·톱니바퀴·금 별 선반, 두루마리, 보물상자, 액자 별, 책 더미, 망치, 매단 별 |
+
+- **간판 글자는 3D 메시다** (SurfaceGui·BillboardGui·TextLabel·텍스처를 쓰지 않는다). Blender 글자 물체를 두께 있게 밀어낸 뒤 메시로 바꿨다. 크림색 앞면 아래에 조금 더 굵은 진한 색 테두리 층을 깔아 시안처럼 테두리 있는 글자로 보인다. 글꼴은 `assets/fonts/BlackHanSans-Regular.ttf` (SIL OFL, 라이선스 `assets/fonts/BlackHanSans-OFL.txt`).
+- 자리: 세 갈래 길(약 2도·122도·-117도) 사이 **눈밭 세 칸**(`S1` 2~122도, `S2` 122~243도, `S3` -117~2도)마다 **물약·룰렛·업그레이드** 세 자리를 각도 30도 간격으로 나란히 둔다(`S1` 33·63·93도, `S2` 153·183·213도, `S3` -87·-57·-27도). 별 기둥에서 가로등(거리 85, 18도부터 30도마다)으로 늘어진 전구 줄 사이 각도라 줄 밑을 피한다.
+- **자리마다 같은 부스 두 개를 등을 맞대고** 세운다(1배, 원래 크기): `Booth<종류><칸>Plaza`(예: `BoothPotionS1Plaza`)는 별 기둥(광장)을, `Booth<종류><칸>Tree`는 바깥 트리 자리 쪽을 본다. 그래서 광장에서도 바깥 둘레길에서도 부스 앞면이 보인다. 모두 3칸 x 3자리 x 2개 = 18개.
+- 맞댄 뒷벽이 별 기둥에서 64, 부스 앞(룰렛 밖 선물 포함)은 약 54.5~73.5 (광장 끝 30, 가로등 85, 둘레 길 87 사이 눈 바닥). 바닥 높이는 Baseplate 윗면(눈밭이라 보도블럭 없음). `S2`의 첫 자리(153도)는 150~167도 거리 31~50의 장식 탁자·트리보다 바깥이다. 거리·각도·배율은 `place_market_booths.luau`의 `DIST`·`SECTORS`·`STEP`·`SCALE`.
+- 등을 맞댄 모습 미리보기: `assets/models/map/MarketBooths_pair.png`
+- 높이는 간판 꼭대기까지 약 18.3.
+- 메시는 모두 닿지 않는다(`CanCollide` 끔). 대신 `LogCabin.Collision`의 투명 파트가 바닥·벽(문 구멍은 비움)·벽난로·탁자·의자·장작을 막는다.
+- 불빛: `CeilingLamp`, `FireLight`, `DoorLight` (밤에 `Weather.luau`가 밝힌다).
+- `ice_fishing_zone.lua`를 다시 돌려도 `LogCabin`은 지우지 않고 그대로 옮겨 담는다. 산장 쪽 울타리 입구와 길도 같이 만든다.
+- `wall_lamps.lua`는 산장을 가로지르는 전구 줄을 걸지 않는다.
+
+**모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다)
+
+```bash
+python3 tools/blender/make_log_cabin.py -- assets/models/map --render
+```
+```bash
+python3 tools/deploy/upload_models.py assets/models/map build/models LogCabin
+```
+(다시 올릴 때는 `build/models/uploaded.json`에서 `LogCabin` 줄을 지운다.) 그 다음 `main`에서
+
+```bash
+LOG_CABIN=build/models/LogCabin.rbxm tools/deploy/deploy.sh --publish
+```
+
+Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `place_log_cabin.luau`가 마루 폭으로 원래 스터드 크기로 되돌린다.
+
+---
+
+## 2-3. 투명벽 바깥 마을 (Command Bar)
+
+광장이 벽에 갇힌 느낌이 아니라 **큰 크리스마스 마을의 중앙 광장**처럼 보이게, 투명벽(큰 원 + 빙어 체험 존 작은 원) 바깥을 Creator Store 무료 모델로 4겹 둘러싼다. 직접 만든 모델(블렌더)은 쓰지 않는다.
+
+| 겹 | 벽 바깥 거리 | 들어가는 것 |
+| --- | --- | --- |
+| L1 바닥 | 약 4~15 | 눈 언덕, 눈 덮인 바위, 눈 덤불, 선물 더미 (벽이 바닥에 닿는 선을 가린다) |
+| L2 거리 | 20, 26 | 가로등(불빛), 울타리, 소나무. 빙어 쪽은 장작 더미·썰매 |
+| L3 건물 | 58 | 큰 원: 유럽풍 반목조 집·독일풍 집·붉은 상점, 풍차(-58도)·시계탑(-128도). 작은 원: 통나무 산장·눈 덮인 산장. 정면은 광장을 본다. 집 사이 틈엔 소나무 |
+| L4 배경 | 108~240, 720~800 | 소나무 숲 여러 줄(바깥일수록 크게), 멀리 설산 10개 |
+
+두 원이 만나는 입구 바깥 모서리(`CUSP_CLEAR`)에는 건물을 두지 않는다. 빙어 체험 존으로 가는 길목에는 아무것도 놓지 않는다.
+
+### 실행
+
+1. 먼저 `walls_round.lua`(투명벽)를 실행해 둔다. 이 스크립트는 `MapWalls`의 속성(`MainCenter`, `MainRadius`, `IceFishingCenter`, `IceFishingRadius`)을 읽어 자리를 잡는다.
+2. `tools/studio/village_exterior.lua`를 Command Bar에 붙여 넣고 Enter. 모델 20개를 받아 오느라 10~30초 걸린다.
+3. Output에 `[검수] ...` 줄(모델마다 지운 스크립트·효과·불빛 수)과 `투명벽 바깥 마을을 만들었습니다`가 나오면 된 것이다.
+4. 결과는 `Workspace.MapDecor.ChristmasVillageExterior` 안 `L1_Ground`, `L2_Street`, `L3_Buildings`, `L4_Forest`에 들어간다.
+5. 저장하고 Publish.
+
+다시 실행하면 `ChristmasVillageExterior`만 지우고 새로 만든다(겹치지 않는다). 다른 맵 오브젝트는 건드리지 않는다. 단, `RECOLOR_BASEPLATE = true`면 `Workspace.Baseplate.Baseplate`를 눈색(Snow)으로 바꾸고 원래 색은 속성 `OriginalColor`에 남긴다.
+
+| 값 | 뜻 |
+| --- | --- |
+| `SEED` | 바꾸면 나무·바위 위치가 달라진다 (같은 값이면 늘 같은 배치) |
+| `RECOLOR_BASEPLATE` | 맵 끝 회색 바닥을 눈색으로 |
+| `REMOVE_OLD_ROCKS` | 예전부터 맵에 있던 바위(이름에 `rock`이 든 것)를 `ServerStorage.RemovedMapRocks`로 옮긴다. 지우지 않으므로 되돌릴 때 다시 Workspace로 끌어 놓는다(원래 위치는 속성 `OriginalParent`) |
+| `REMOVE_OLD_OUTSIDE` | 예전에 벽 바깥에 직접 넣어 둔 장식(큰 빙산 `Model`, 유럽풍 집, `naturedeco`의 나무 등)을 `ServerStorage.RemovedMapDecor`로 옮긴다. 게임에 쓰는 폴더(`MapWalls`, `MapPaths`, `MapLamps`, `PlotSpots`, `PlotSpotPads`, `IceFishingZone`, `MapDecor`, `Baseplate`, `TreeTemplate`, `SpawnLocation`)와 벽 안 물체는 남긴다. 되돌릴 때는 다시 Workspace로 끌어 놓는다(원래 위치는 속성 `OriginalParent`) |
+| `CUSP_CLEAR` | 입구 모서리에서 건물을 비우는 거리. 그 자리(예전 큰 바위 자리)는 소나무·눈 덤불로 채운다 |
+| `FOREST_ROWS` | 숲 줄 수(최대 6). 휴대폰이 무거우면 4 (숲 나무 682 → 477) |
+| `A` 표 | 쓰는 모델 ID, 정면 축(`front`), 크기(`scale`), 남길 불빛 수(`lights`) |
+| `LANDMARKS` | 풍차·시계탑 각도 |
+
+### 넣을 때 하는 검수 (스크립트가 자동으로)
+
+- Script·LocalScript·ModuleScript는 **전부** 지운다(쓸모 있어 보여도). 2025~2026년 무료 모델 상당수에 `TextureConfiguration`, `CoreSkyboxSystem`, `LightConfig` 같은 이름으로 위장한 백도어가 들어 있다.
+- 파티클·연기·불·반짝이·소리·빔·트레일, Humanoid, ClickDetector, ProximityPrompt, Tool, 물리 제약(Constraint·BodyMover)도 지운다.
+- 불빛은 모델마다 `lights` 수만 남기고 그림자 끔, 범위 최대 18(크기 키우면 24).
+- 모든 파트: `Anchored` 켬, `CanCollide`·`CanTouch`·`CanQuery` 끔, `Locked` 켬.
+- 모델 바닥을 땅 높이에 맞추고, 정면이 광장을 보게 돌린다.
+
+2026-12-17 실행 결과: 지운 스크립트(모델 하나 기준) houseGerman 2, houseTimber 2, houseTall 2, houseMedieval 2, cabinLog 3, cabinSnow 3, gifts 2, pineLarge 6. 나머지 12개는 0개. 배치 후 마을 안 스크립트 0, 고정 안 된 파트 0, 충돌·터치·쿼리 켜진 파트 0, 불빛 37개, 파트 17,503개.
+
+### 쓴 모델 (Creator Store, 실제로 받아서 확인한 ID)
+
+주소는 `https://create.roblox.com/store/asset/<ID>`.
+
+| 키 | ID | 이름 (스토어 표기) | 만든 사람 | 쓰는 곳 |
+| --- | --- | --- | --- | --- |
+| houseTimber | 135724387578473 | Medieval House Armor Village Knights Castle | PrismMiner82504 | L3 반목조 연립 |
+| houseTall | 110116692194607 | Medieval House 2 Stone Cottage Village Build Pack | Silv3rInPho3nixl | L3 반목조 3층 |
+| houseGerman | 116646893069812 | German Haus Germany Flag Deutschland | GhostStorm9486 | L3 독일풍 목조 |
+| houseMedieval | 98893909113449 | [FREE] Medieval house 1 (By Matt) | RiderEpicAqua52 | L3 |
+| shop | 8252600452 | Adopt Me Christmas Shop | maquito_2012 | L3 붉은 상점 |
+| cabinLog | 124566818623975 | Winter House 2 Christmas Snowflake Snowman | XzGh0stPXFusi0nqzX16 | L3 빙어 쪽 산장 |
+| cabinSnow | 131892977257526 | Winter house 1 Snowflake Christmas Frost Winter | XzHunterPVPixelatedI | L3 빙어 쪽 산장 |
+| windmill | 895471822 | Windmill | Vindinction | L3 랜드마크 |
+| clockTower | 7022675655 | Medieval clock tower | BattleBrada | L3 랜드마크 |
+| pine | 8923797125 | Snowy Pine Tree | zaragosa126 | L2·L3·L4 |
+| pineLarge | 80528888387639 | Winter Tree Large Christmas Decorations Pack Snow | LavaHBNinjaMBBear194 | L4 |
+| rock | 136263529375244 | Snowy Rock | cube3D (그룹) | L1 |
+| snowMound | 15353654638 | smooth mountain of snow | seG1as | L1 |
+| snowBush | 8569105130 | Snow Bush | Mehdiw8 | L1 |
+| gifts | 88236659444785 | pile of gifts | RobloxComedy4Fun | L1 |
+| lamp | 14984686584 | Street lamp | eridid2 | L2 |
+| fence | 15813914465 | Snowy fence | leonpoene | L2 |
+| firewood | 13032691488 | Prop Firewood Log Holder Shelf Logs | realOmlet | L2 빙어 쪽 |
+| sled | 87203767962342 | Snow Sled | cube3D (그룹) | L2 빙어 쪽 |
+| mountain | 15173362991 | Low Poly Mountain | ItzRoVoider | L4 설산 |
+
+`shop`은 이름에 다른 게임(Adopt Me) 이름이 들어간 팬 제작 모델이다. 걱정되면 `A` 표에서 다른 상점 모델로 바꾸거나, 스크립트의 마을 순서(`villageCycle`)에서 `shop`을 빼면 된다.
+
+### 손으로 바꾸기
+
+- 모델 하나를 바꾸려면 `A` 표의 `id`만 바꾸고 다시 실행한다. 정면이 엇나가면 `front`(`+Z`/`-Z`/`+X`/`-X`), 크기가 안 맞으면 `scale`을 고친다.
+- `game:GetObjects`가 실패한 모델은 Output에 `불러오지 못했습니다`로 나오고 건너뛴다. 그 모델은 Toolbox에서 직접 넣고 `tools/studio/clean_selection.lua`로 검수한 뒤 원하는 폴더로 옮긴다.
+- 한두 채만 옮기고 싶으면 직접 옮겨도 되지만, 다시 실행하면 원래 자리로 돌아간다.
+
+### 성능 (휴대폰)
+
+- 파트 17,503개. 메시 종류는 기존 장식까지 합쳐 59개뿐이라 같은 메시를 되풀이해 쓰고 메모리는 크지 않다.
+- 삼각형은 대략 150만 개이고 그중 약 88만 개가 소나무다. 멀리 있는 메시는 Roblox가 자동으로 낮춰 그리지만(RenderFidelity Automatic), 저사양 폰에서 끊기면 `FOREST_ROWS = 4`로 줄인다.
+- 그림자 켜진 불빛 0개, 불빛 37개(범위 18 이하).
+- 모든 파트가 고정이고 충돌이 꺼져 있어 물리 계산은 없다.
+
+---
+
+## 2-4. 하늘(낮·노을·저녁·밤)과 눈
+
+코드가 정하므로 Studio에서 따로 만들 것은 없다.
+
+- 하늘은 **낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮**을 계속 왔다갔다한다. 저녁이 가장 길다. 머무는 시간은 `Config.luau`의 `SKY_DAY_SECONDS`·`SKY_SUNSET_SECONDS`·`SKY_EVENING_SECONDS`·`SKY_NIGHT_SECONDS`, 넘어가는 시간은 `SKY_CHANGE_SECONDS`.
+- 단계별 색(시각, 햇빛 세기, 그늘 색, Atmosphere 색)은 `src/client/Weather.luau`의 `SKY_LOOKS`에서 고친다. 밤에는 `MapLamps`·`MapDecor`·`IceFishingZone` 안 불빛이 `lamp` 배수만큼 밝아진다.
+- 눈은 서버가 정한 때에 모두의 화면에서 같이 내린다. 간격은 `SNOW_CLEAR_SECONDS`, 내리는 시간은 `SNOW_FALL_SECONDS`, 양은 `SNOW_RATE`. 눈송이는 각자 카메라 위에서만 만들어져 맵 크기와 상관없다(지붕 아래에도 내린다).
+- Studio의 `Lighting`을 직접 맞추며 보고 싶으면 `SKY_CYCLE_ENABLED = false`로 잠시 끈다(눈은 `SNOW_ENABLED`). 켜져 있으면 Lighting의 시각·밝기·그늘 색·Atmosphere 값은 Play 중에 코드가 덮어쓴다. Sky(하늘 그림)·Bloom·SunRays는 건드리지 않으므로 Creator Store 하늘 그림을 `Lighting`에 넣어도 그대로 쓰인다.
+
+---
+
+## 2-5. 투명벽 안쪽 가로등 · 꼬마전구 · 별 기둥 불빛 (Command Bar)
+
+맵이 어두울 때 쓴다. `tools/studio/wall_lamps.lua`를 Command Bar에 붙여 넣고 실행한다. 투명벽(`walls_round`)과 빙어 체험 존(`ice_fishing_zone`)을 만든 다음에 돌린다.
+
+- `Workspace.MapLamps.LampPost1`(맵에 있는 가로등)을 복사해 **투명벽 안쪽 둘레**에 40스터드 간격으로 세운다. 큰 원 28자리, 빙어 체험 존 원 11자리이고, 두 원이 만나는 목(입구 길)은 비운다(지금 맵에서 36개).
+- 길·트리 자리·빙어 체험 존 물건·가운데 꾸밈·기존 가로등과 겹치면 둘레를 따라 조금 비켜 세우고, 자리가 없으면 건너뛴다.
+- 이웃한 가로등끼리 **꼬마전구 줄**(전선 + 흰색 Neon 전구)로 잇는다. 목을 가로지르는 줄은 만들지 않는다.
+- 가운데 `StarPole`의 별(`_GlowGold`)과 금색 띠(`_Gold`)를 Neon으로 빛나게 하고 불빛(`StarGlow`, PointLight)을 단다. 나머지는 색 그림(텍스처)이 있으므로 건드리지 않는다.
+- 결과는 `Workspace.MapDecor.WallLamps`에 모인다. 다시 실행하면 이 폴더를 지우고 새로 만든다(별 기둥 불빛도 하나만 남는다). `MapDecor` 안이라 밤에는 `Weather`가 불빛을 더 밝게 한다.
+- 간격·벽에서 들어오는 거리·전구 색은 스크립트 위쪽 설정(`SPACING`, `INSET`, `BULB_COLORS`)에서, 별 밝기는 `STAR_LIGHT_RANGE`·`STAR_LIGHT_BRIGHTNESS`에서 고친다.
+- 파트 약 1,100개, 불빛 36개(가로등마다 원래 있던 SurfaceLight). 모두 고정이고 충돌이 꺼져 있다.
+
+## 2-6. 광장 마켓 부스 (Blender, 세 종류 18개)
+
+광장 둘레 세 갈래 길 사이 눈밭에 크리스마스 마켓 부스를 세운다(2026-12-17, 룰렛 부스는 12-18에 안을 슬롯머신으로 바꿈, 12-18에 광장 돌바닥에서 눈밭으로 옮기고 18개로 늘림). 시안은 "크리스마스 마켓 부스 리디자인" 컨셉보드다: 눈 쌓인 둥근 지붕, 물결 자락 줄무늬 차양, 가랜드 + 전구, 기둥 등불, 계산대 걸개, 입체 간판. **룰렛 부스는 계산대(앞 판자·걸개·가랜드)가 없어 앞이 열려 있고, 안에 슬롯머신이 있어 들어가서 돌릴 수 있다.**
 
 | 부스 | 색 | 안에 놓인 것 |
 | --- | --- | --- |
@@ -1313,7 +1463,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 | --- | --- |
 | 모델 만드는 스크립트 | `tools/blender/make_market_booths.py` (치수·색·부스별 글자·소품을 고친다) |
 | 모델 파일·미리보기 | `assets/models/map/BoothRoulette.fbx`·`BoothPotion.fbx`·`BoothUpgrade.fbx`, `MarketBooths.blend`, `Booth*_preview.png`, `MarketBooths_preview.png`, 간판 가까이 `MarketBooths_sign.png`(물약 부스), 색 표 `MarketBooths_colors.json` |
-| 맵에 넣는 스크립트 | `tools/deploy/place_market_booths.luau` (자리 `BOOTHS`·`DIST`를 맨 위에서 고친다) |
+| 맵에 넣는 스크립트 | `tools/deploy/place_market_booths.luau` (자리 `SECTORS`·`STEP`·`DIST`·`SCALE`을 맨 위에서 고친다) |
 | 올린 모델 에셋 | 룰렛 `140434326558675`, 물약 `86455433357073`, 업그레이드 `127161240060103` |
 
 **모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다)

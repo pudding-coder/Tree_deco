@@ -1,8 +1,8 @@
 --!strict
--- 가운데 광장에 Blender로 만든 크리스마스 마켓 부스 세 개(룰렛·물약·업그레이드)를 세운다.
+-- 광장 둘레 세 갈래 길 사이 눈밭에 Blender로 만든 크리스마스 마켓 부스(룰렛·물약·업그레이드)를 세운다.
 -- 룰렛 부스는 계산대 없이 앞이 열려 있고 안에 슬롯머신이 있다. 물약·업그레이드 부스는 계산대가 있다.
--- 자리마다 같은 부스 두 개를 등을 맞대고 세워(0.8배), 광장 쪽과 트리 쪽 어디서나 부스 앞면이 보인다.
--- 부스는 별 기둥을 바라보고, 광장의 세 갈래 길 사이에 하나씩 선다.
+-- 눈밭 한 칸마다 물약·룰렛·업그레이드 순서로 세 자리를 나란히 두고, 자리마다 같은 부스 두 개를
+-- 등을 맞대고 세워 광장 쪽과 바깥(트리 자리) 쪽 어디서나 부스 앞면이 보인다. 모두 3칸 x 3자리 x 2개 = 18개.
 --
 -- 사용법: lune run tools/deploy/place_market_booths.luau <플레이스.rbxl> <결과.rbxl> <모델 폴더> <색 표.json>
 --   <모델 폴더>: tools/deploy/upload_models.py로 올리고 받은 BoothRoulette.rbxm·BoothPotion.rbxm·BoothUpgrade.rbxm이 든 폴더
@@ -21,21 +21,34 @@ local CFrame = roblox.CFrame
 local Color3 = roblox.Color3
 local Enum = roblox.Enum
 
--- 자리: 별 기둥에서 본 방향(도, atan2(z, x))과 거리. 세 갈래 길은 약 2도·122도·-117도에 있다.
-local BOOTHS = {
-	{ name = "BoothRoulette", label = "룰렛 부스", angle = 188 },
-	{ name = "BoothPotion", label = "물약 부스", angle = 62 },
-	{ name = "BoothUpgrade", label = "업그레이드 부스", angle = -57 },
+-- 자리: 별 기둥에서 본 방향(도, atan2(z, x))과 거리. 세 갈래 길은 약 2도·122도·-117도에 있고,
+-- 그 사이 눈밭이 세 칸이다. 별 기둥에서 가로등(거리 85, 18도부터 30도마다)으로 늘어진 전구 줄 밑을 피해
+-- 줄과 줄 사이 각도(33도부터 30도마다)에 세운다. 한 칸 안에서 물약·룰렛·업그레이드 순서(각도가 커지는 쪽)다.
+local KINDS = {
+	{ name = "BoothPotion", label = "물약 부스" },
+	{ name = "BoothRoulette", label = "룰렛 부스" },
+	{ name = "BoothUpgrade", label = "업그레이드 부스" },
 }
+local SECTORS = { -- 칸마다 첫 자리 각도 (칸 가운데 자리는 +30, 마지막 자리는 +60)
+	{ id = "S1", first = 33 }, -- 2도 길 ~ 122도 길
+	{ id = "S2", first = 153 }, -- 122도 길 ~ 243도 길 (150~167도 거리 31~50의 장식 탁자·트리 바깥)
+	{ id = "S3", first = -87 }, -- -117도 길 ~ 2도 길
+}
+local STEP = 30 -- 한 칸 안 자리 사이 각도
+local BOOTHS = {}
+for _, sec in SECTORS do
+	for i, kind in KINDS do
+		table.insert(BOOTHS, { name = kind.name, label = kind.label, sector = sec.id, angle = sec.first + (i - 1) * STEP })
+	end
+end
 -- 자리마다 부스 두 개를 등을 맞대고 세운다: 하나는 별 기둥(광장)을, 하나는 바깥(트리 자리)을 본다.
-local DIST = 22 -- 별 기둥 가운데에서 두 부스가 맞댄 뒷벽까지
-local SCALE = 0.8 -- 부스 크기 배율 (두 개를 맞대어 광장 반지름 30 안에 들어가게)
+local DIST = 64 -- 별 기둥 가운데에서 두 부스가 맞댄 뒷벽까지 (눈밭: 광장 끝 30 ~ 가로등 85·둘레 길 87)
+local SCALE = 1.0 -- 부스 크기 배율
 local BACK_OFF = 3.8 -- 부스 가운데에서 뒷벽 바깥면까지 (Blender BACK_Y + 판 두께), SCALE 곱하기 전
 local SIDES = {
 	{ suffix = "Plaza", outward = false }, -- 광장(별 기둥)을 본다
 	{ suffix = "Tree", outward = true }, -- 바깥 트리 자리 쪽을 본다
 }
-local PAVE_TOP = 0.4 -- 광장 보도블럭 윗면 (tools/studio/ground_paving.lua의 PAVE_TOP)
 
 -- Blender 치수 (make_market_booths.py). Roblox 쪽 좌표: x = -Blender x, y = Blender z, z = Blender y (정면 -Z)
 -- 충돌 상자: { 가운데, 크기 } (부스 기준 좌표). 메시는 닿지 않고 이 투명 파트가 막는다.
@@ -95,14 +108,14 @@ for _, d in pole:GetDescendants() do
 end
 local center = (lo + hi) / 2
 
--- 바닥 높이: Baseplate 윗면 + 보도블럭
+-- 바닥 높이: Baseplate 윗면 (눈밭이라 보도블럭이 없다)
 local floorY = 0
 local baseFolder = ws:FindFirstChild("Baseplate")
 local basePart = baseFolder and (if baseFolder:IsA("BasePart") then baseFolder else baseFolder:FindFirstChild("Baseplate"))
 if basePart and basePart:IsA("BasePart") then
 	floorY = basePart.CFrame.Position.Y + basePart.Size.Y / 2
 end
-local groundY = floorY + PAVE_TOP
+local groundY = floorY
 
 -- 1. 옛 부스 지우기
 local old = decor:FindFirstChild("MarketBooths")
@@ -206,10 +219,11 @@ for _, info in BOOTHS do
 		end
 
 		local model = Instance.new("Model")
-		model.Name = info.name .. side.suffix
+		model.Name = info.name .. info.sector .. side.suffix -- 예: BoothPotionS1Plaza (BoothPrompts는 앞의 Booth<종류>만 본다)
 		model:SetAttribute("BlenderModel", true)
 		model:SetAttribute("Label", info.label)
 		model:SetAttribute("Facing", if side.outward then "Tree" else "Plaza")
+		model:SetAttribute("Sector", info.sector)
 		model:SetAttribute("Scale", SCALE) -- src/client/BoothPrompts.luau가 버튼 자리를 맞출 때 쓴다
 		for _, m in meshes do
 			local key = string.match(m.Name, "^Booth%a+_(%w+)$")

@@ -15,7 +15,7 @@ local BoothPrompts = {}
 local PROMPT_DISTANCE = 9 -- 버튼이 뜨는 거리
 local CLOSE_DISTANCE = 20 -- 버튼 자리에서 이만큼 멀어지면 부스로 연 창을 닫는다
 
--- 부스 종류: 모델 이름(Booth<종류><Plaza|Tree>)으로 정한다
+-- 부스 종류: 모델 이름(Booth<종류><칸><Plaza|Tree>, 예: BoothPotionS1Plaza)으로 정한다
 local KINDS = {
 	Roulette = { kind = "roulette", action = "룰렛 열기", object = "룰렛 부스" },
 	Potion = { kind = "potion", action = "물약 열기", object = "물약 부스" },
