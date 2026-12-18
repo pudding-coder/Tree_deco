@@ -210,6 +210,7 @@ for _, info in BOOTHS do
 		model:SetAttribute("BlenderModel", true)
 		model:SetAttribute("Label", info.label)
 		model:SetAttribute("Facing", if side.outward then "Tree" else "Plaza")
+		model:SetAttribute("Scale", SCALE) -- src/client/BoothPrompts.luau가 버튼 자리를 맞출 때 쓴다
 		for _, m in meshes do
 			local key = string.match(m.Name, "^Booth%a+_(%w+)$")
 			local rgb = key and palette.colors[key]
@@ -252,6 +253,20 @@ for _, info in BOOTHS do
 			light(model, "LanternLight", at(sx * 8.5, 7.3, -3.6), warm, 12, 1.1)
 		end
 		light(model, "CounterLight", at(0, 9.5, -1.8), warm, 16, 1.2)
+
+		-- 부스 앞 버튼 자리 (src/client/BoothPrompts.luau가 여기에 ProximityPrompt를 단다)
+		local spot = Instance.new("Part")
+		spot.Name = "PromptSpot"
+		spot.Anchored = true
+		spot.Size = Vector3.new(0.5, 0.5, 0.5)
+		spot.CFrame = at(0, 3, if info.name == "BoothRoulette" then -1.2 else -4.3) -- 룰렛: 슬롯머신 앞, 나머지: 계산대 앞
+		spot.Transparency = 1
+		spot.CanCollide = false
+		spot.CanTouch = false
+		spot.CanQuery = false
+		spot.CastShadow = false
+		spot.Locked = true
+		spot.Parent = model
 
 		model.WorldPivot = pivot
 		model.Parent = folder

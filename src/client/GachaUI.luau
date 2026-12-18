@@ -3508,4 +3508,38 @@ function GachaUI.Start()
 	end)
 end
 
+-- 광장 부스 앞 버튼(BoothPrompts)이 부른다. kind: "roulette" | "potion" | "upgrade"
+-- 물약은 업그레이드 창 안에 있으므로 물약 부스도 업그레이드 창을 연다
+function GachaUI.OpenBoothWindow(kind: string)
+	if not ui.slot then
+		return
+	end
+	if kind == "roulette" then
+		setRouletteOpen(true)
+	else
+		setUpgradeOpen(true)
+	end
+end
+
+-- 부스에서 멀어지면 BoothPrompts가 부른다. 룰렛이 돌아가는 중이면 닫지 않는다
+function GachaUI.CloseBoothWindow(kind: string)
+	if not ui.slot then
+		return
+	end
+	if kind == "roulette" then
+		if not spinning then
+			setRouletteOpen(false)
+		end
+	else
+		setUpgradeOpen(false)
+	end
+end
+
+function GachaUI.IsBoothWindowOpen(kind: string): boolean
+	if not ui.slot then
+		return false
+	end
+	return if kind == "roulette" then ui.slot.Visible else ui.upgradeWindow.Visible
+end
+
 return GachaUI

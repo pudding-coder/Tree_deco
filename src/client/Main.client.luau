@@ -5,6 +5,7 @@ local IceSlide = require(script.Parent.IceSlide)
 local VotePrompts = require(script.Parent.VotePrompts)
 local Weather = require(script.Parent.Weather)
 local Music = require(script.Parent.Music)
+local BoothPrompts = require(script.Parent.BoothPrompts)
 
 Music.Start()
 TraitAnimator.Start()
@@ -13,6 +14,7 @@ Footsteps.Start()
 IceSlide.Start()
 Weather.Start()
 task.spawn(VotePrompts.Start) -- 서버가 Plots 폴더를 만들 때까지 기다린다
+task.spawn(BoothPrompts.Start) -- 광장 부스 앞 버튼 (룰렛·물약·업그레이드 창 열기)
 
 -- 아래 도구 칸(Backpack)을 숨긴다. 이 게임의 도구는 트리 장식을 잡을 때 생기는 보이지 않는 사본뿐이라
 -- 칸이 보이면 눌러서 내려놓거나 다시 들 수 있어 헷갈린다. 나중에 들고 다니는 도구를 넣으면 이 줄을 지운다
