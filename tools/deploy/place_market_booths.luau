@@ -1,6 +1,6 @@
 --!strict
 -- 가운데 광장에 Blender로 만든 크리스마스 마켓 부스 세 개(룰렛·물약·업그레이드)를 세운다.
--- 룰렛 부스는 가판대 없이 슬롯머신만, 물약·업그레이드 부스는 가판대다.
+-- 룰렛 부스는 계산대 없이 앞이 열려 있고 안에 슬롯머신이 있다. 물약·업그레이드 부스는 계산대가 있다.
 -- 부스는 별 기둥을 바라보고, 광장의 세 갈래 길 사이에 하나씩 선다.
 --
 -- 사용법: lune run tools/deploy/place_market_booths.luau <플레이스.rbxl> <결과.rbxl> <모델 폴더> <색 표.json>
@@ -35,10 +35,20 @@ local PAVE_TOP = 0.4 -- 광장 보도블럭 윗면 (tools/studio/ground_paving.l
 local STALL_BOXES = {
 	{ name = "Body", center = Vector3.new(0, 6.1, -0.1), size = Vector3.new(15.5, 12.2, 7.7) },
 }
--- 룰렛 부스: 가판대 없이 슬롯머신만 (make_slot_machine.py 치수 x 1.5배). 아래 몸통 + 위 몸통
+-- 룰렛 부스: 계산대 없이 앞이 열려 있어 안에 들어가 슬롯머신 앞에 선다. 마루·뒷벽·옆벽(뒤쪽 절반)·앞 기둥·
+-- 슬롯머신(make_market_booths.py의 SLOT_SCALE 0.97, SLOT_Y 1.45)·선물만 막는다
 local SLOT_BOXES = {
-	{ name = "Base", center = Vector3.new(0, 3.3, -0.1), size = Vector3.new(9.8, 6.6, 5.8) },
-	{ name = "Top", center = Vector3.new(0, 11.1, 0), size = Vector3.new(8.6, 9.0, 4.2) },
+	{ name = "Floor", center = Vector3.new(0, 0.125, -0.2), size = Vector3.new(14.8, 0.25, 7.8) },
+	{ name = "BackWall", center = Vector3.new(0, 6.1, 3.45), size = Vector3.new(15.5, 12.2, 0.7) },
+	{ name = "SideWallL", center = Vector3.new(-7.4, 6.1, 1.6), size = Vector3.new(0.7, 12.2, 4.1) },
+	{ name = "SideWallR", center = Vector3.new(7.4, 6.1, 1.6), size = Vector3.new(0.7, 12.2, 4.1) },
+	{ name = "PostL", center = Vector3.new(-7.4, 4.7, -3.6), size = Vector3.new(0.8, 9.4, 0.8) },
+	{ name = "PostR", center = Vector3.new(7.4, 4.7, -3.6), size = Vector3.new(0.8, 9.4, 0.8) },
+	{ name = "SlotBase", center = Vector3.new(0, 2.4, 1.38), size = Vector3.new(6.9, 4.3, 3.8) },
+	{ name = "SlotTop", center = Vector3.new(0, 7.6, 1.45), size = Vector3.new(5.8, 6.2, 2.8) },
+	{ name = "GiftsInL", center = Vector3.new(5.4, 1.1, 1.6), size = Vector3.new(1.8, 2.2, 1.6) },
+	{ name = "GiftsInR", center = Vector3.new(-5.4, 0.7, 1.0), size = Vector3.new(1.8, 1.4, 2.8) },
+	{ name = "GiftsOut", center = Vector3.new(7.9, 1.1, -4.8), size = Vector3.new(2.6, 2.2, 2.0) },
 }
 local BOX_SETS = { BoothRoulette = SLOT_BOXES, BoothPotion = STALL_BOXES, BoothUpgrade = STALL_BOXES }
 local FOOT_TOP = 18 -- 겹침 검사 높이
@@ -215,14 +225,10 @@ for _, info in BOOTHS do
 
 	-- 불빛 (밤에 Weather.luau가 MapDecor 불빛을 밝힌다)
 	local warm = Color3.fromRGB(255, 204, 128)
-	if info.name == "BoothRoulette" then
-		light(model, "FrontLight", pivot * CFrame.new(0, 10, -4.5), warm, 16, 1.2)
-	else
-		for _, sx in { -1, 1 } do
-			light(model, "LanternLight", pivot * CFrame.new(sx * 8.5, 7.3, -3.6), warm, 12, 1.1)
-		end
-		light(model, "CounterLight", pivot * CFrame.new(0, 9.5, -1.8), warm, 16, 1.2)
+	for _, sx in { -1, 1 } do
+		light(model, "LanternLight", pivot * CFrame.new(sx * 8.5, 7.3, -3.6), warm, 12, 1.1)
 	end
+	light(model, "CounterLight", pivot * CFrame.new(0, 9.5, -1.8), warm, 16, 1.2)
 
 	model.WorldPivot = pivot
 	model.Parent = folder

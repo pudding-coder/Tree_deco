@@ -9,9 +9,9 @@
 - 시안: 크리스마스 마켓 부스 리디자인 컨셉보드(눈 쌓인 지붕, 줄무늬 차양, 가랜드+전구, 등불, 입체 간판).
 - 간판 글자는 SurfaceGui·텍스처가 아니라 두께가 있는 3D 메시다. 글꼴은 assets/fonts/BlackHanSans-Regular.ttf (OFL).
   글자 앞면(크림색)과 그보다 조금 굵은 테두리 층(진한 색)을 겹쳐 시안처럼 테두리 있는 글자로 보이게 한다.
-- 룰렛 부스는 가판대 없이 크리스마스 슬롯머신 하나만 세운다. 슬롯머신은 tools/blender/make_slot_machine.py가 만든
-  assets/models/map/SlotMachine.blend를 그대로 가져와(색 그림 칸 -> 색마다 메시) 1.5배로 키운 것이다.
-  물약·업그레이드 부스만 가판대(차양·계산대·입체 간판)가 있다.
+- 룰렛 부스는 계산대(앞 판자·걸개·가랜드)가 없어 앞이 열려 있고, 손님이 안에 들어가 슬롯머신 앞에 선다.
+  슬롯머신은 tools/blender/make_slot_machine.py가 만든 assets/models/map/SlotMachine.blend를 그대로 가져와
+  (색 그림 칸 -> 색마다 메시) 뒷벽 앞에 세운 것이다.
 - 단위는 스터드 (1 Blender 단위 = 1 스터드). 바닥 가운데가 원점, 정면(손님 쪽)이 -Y, 위가 +Z.
 - 색마다 물체 하나: Booth<종류>_<색 이름>. 색·Roblox 재질은 MarketBooths_colors.json
   (tools/deploy/place_market_booths.luau가 칠한다). 텍스처 없이 색·재질만 쓴다(나뭇결은 Roblox Wood 재질).
@@ -42,6 +42,7 @@ BACK_Y = 3.6  # 뒷벽 y
 POST = 0.7  # 기둥 굵기
 COUNTER_TOP = 3.6  # 계산대 윗면 높이 (캐릭터 가슴 높이)
 COUNTER_FRONT = -3.5  # 계산대 앞판 y
+FLOOR_TOP = 0.25  # 부스 마루 윗면
 AWN_X = 8.3  # 차양 반쪽 폭
 AWN_BACK = (-0.6, 11.6)  # 차양 뒤 끝 (y, z) - 지붕 밑
 AWN_FRONT = (-5.6, 9.7)  # 차양 앞 끝 (y, z)
@@ -118,6 +119,11 @@ MATERIAL = {  # Roblox 재질 (place_market_booths.luau가 쓴다). 없으면 Sm
 TRANSPARENCY = {"Glass": 0.45}
 
 KINDS = {
+    "Roulette": {  # 계산대(앞 판자·걸개·가랜드) 없이 앞이 열려 있고, 안에 슬롯머신이 있다
+        "text": "룰렛 부스", "sign_w": 10.6, "counter": False,
+        "awning": ("Red", "White"), "plank": "RedPlank", "panel": "Red", "panel_edge": "RedDark",
+        "outline": "RedDark", "banner": "Red", "icon": "star",
+    },
     "Potion": {
         "text": "물약 부스", "sign_w": 10.0,
         "awning": ("Green", "White"), "plank": "GreenPlank", "panel": "GreenDark", "panel_edge": "Gold",
@@ -683,8 +689,9 @@ def awning_z(y):
 
 
 def frame(b, k):
-    # 바닥 판·뒷벽·옆벽
-    b.box("WoodDark", (-HW, COUNTER_FRONT, 0), (HW, BACK_Y, 0.25))
+    counter = k.get("counter", True)
+    # 바닥 판·뒷벽·옆벽 (계산대 없는 부스는 앞 기둥 앞까지 마루를 깐다: 들어가서 설 자리)
+    b.box("WoodDark", (-HW, COUNTER_FRONT if counter else FRONT_Y - 0.5, 0), (HW, BACK_Y, FLOOR_TOP))
     n = 16
     for i in range(n):  # 뒷벽 세로 판자
         x0 = -HW + 2 * HW * i / n
@@ -696,7 +703,7 @@ def frame(b, k):
         row = 0
         while z < ROOF_Z[0] - 0.1:
             z1 = min(z + 0.85, ROOF_Z[0])
-            y0 = COUNTER_FRONT if z < COUNTER_TOP else -0.4
+            y0 = COUNTER_FRONT if (counter and z < COUNTER_TOP) else -0.4
             color = "Wood" if row % 2 == 0 else "WoodLight"
             b.box(color, (sx * HW - 0.17, y0, z), (sx * HW + 0.17, BACK_Y, z1 - 0.05))
             z = z1
@@ -714,6 +721,12 @@ def frame(b, k):
     # 차양 밑 가로 보 (앞 기둥 사이)
     b.box("WoodDark", (-HW, FRONT_Y - 0.25, top_front - 0.55), (HW, FRONT_Y + 0.25, top_front - 0.1))
 
+    if counter:
+        counter_front(b, k)
+    roof_awning(b, k)
+
+
+def counter_front(b, k):
     # 계산대: 몸통 + 앞판 세로 판자 + 윗판 + 아래 띠
     b.box("WoodDark", (-HW + 0.2, COUNTER_FRONT + 0.15, 0), (HW - 0.2, -0.8, COUNTER_TOP - 0.3))
     plank = k["plank"]
@@ -739,7 +752,12 @@ def frame(b, k):
 
     # 계산대 앞 가랜드 + 전구 + 방울
     garland_run(b, sag(-HW - 0.2, HW + 0.2, COUNTER_FRONT - 0.55, COUNTER_TOP - 0.25, 0.35, 16), seed=11)
+    # 계산대 위 양 끝 눈
+    for x in (-HW + 0.6, HW - 0.6):
+        b.sphere("Snow", (x, (COUNTER_FRONT - 0.45 - 0.5) / 2 - 0.2, COUNTER_TOP), 0.45, seg=8, rings=5, scale=(1.4, 1.0, 0.4))
 
+
+def roof_awning(b, k):
     # 지붕 판 + 눈
     b.box("WoodDeep", (-ROOF_X, ROOF_Y[0], ROOF_Z[0]), (ROOF_X, ROOF_Y[1], ROOF_Z[1]))
     b.box("RedDark" if k["banner"] == "Red" else "GreenDark", (-ROOF_X - 0.05, ROOF_Y[0] - 0.05, ROOF_Z[0] + 0.15), (ROOF_X + 0.05, ROOF_Y[0] + 0.1, ROOF_Z[1] - 0.1))
@@ -806,8 +824,6 @@ def frame(b, k):
     # 땅의 눈 무더기
     for i, (x, y) in enumerate(((-HW - 0.6, FRONT_Y - 0.4), (HW + 0.6, FRONT_Y - 0.4), (-HW - 0.5, BACK_Y), (HW + 0.5, BACK_Y))):
         snow_pile(b, (x, y, 0.05), 0.9, seed=40 + i)
-    for x in (-HW + 0.6, HW - 0.6):
-        b.sphere("Snow", (x, (COUNTER_FRONT - 0.45 - 0.5) / 2 - 0.2, COUNTER_TOP), 0.45, seg=8, rings=5, scale=(1.4, 1.0, 0.4))
 
 
 def icon(b, kind, cx, cz, front_y, s):
@@ -1013,14 +1029,15 @@ def props_upgrade(b):
         wreath(b, (sx * HW, FRONT_Y - 0.5, 5.2), 0.6, seed=520 + sx)
 
 
-PROPS = {"Potion": props_potion, "Upgrade": props_upgrade}
 
 
-# ---------------------------------------------------------------- 룰렛 부스 = 슬롯머신만
-# 룰렛 부스는 가판대 없이 슬롯머신(tools/blender/make_slot_machine.py로 만든 SlotMachine.blend) 하나만 세운다.
+# ---------------------------------------------------------------- 룰렛 부스 안 슬롯머신
+# 룰렛 부스는 계산대 없이 앞이 열려 있고, 안(뒷벽 앞)에 슬롯머신(tools/blender/make_slot_machine.py로 만든
+# SlotMachine.blend)이 있다. 손님이 부스 안에 들어가 슬롯머신 앞에 선다.
 # 슬롯머신은 색을 작은 그림(4x4 팔레트)으로 구워 두었으므로, 면마다 UV가 가리키는 칸의 색으로 나눠
-# 다른 부스처럼 색마다 메시 하나(BoothRoulette_Slot<색>)로 만든다. 모양은 그대로, 크기만 SLOT_SCALE배.
-SLOT_SCALE = 1.5  # 원래 높이 약 11 -> 약 16 (다른 부스 높이와 비슷하게)
+# 다른 부스처럼 색마다 메시 하나(BoothRoulette_Slot<색>)로 만든다. 모양은 그대로.
+SLOT_SCALE = 0.97  # 원래 높이 약 11.4 -> 지붕(밑면 ROOF_Z[0]) 밑에 들어가게
+SLOT_Y = 1.45  # 슬롯머신 원점(바닥 가운데)의 y: 뒤가 뒷벽에 닿기 직전
 SLOT_CELLS = 4
 SLOT_MATERIAL = {"Chrome": "Metal", "ChromeDark": "Metal", "Bulb": "Neon"}
 
@@ -1042,18 +1059,20 @@ for _n, _rgb in SLOT_PALETTE.items():
         MATERIAL["Slot" + _n] = SLOT_MATERIAL[_n]
 
 
-def make_slot_booth():
-    b = Builder("BoothRoulette")
+def slot_machine(b, offset, scale):
     names = list(SLOT_PALETTE)
     with bpy.data.libraries.load(SLOT_BLEND, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("SlotMachine_")]
+    move = T(*offset) @ S(scale)
     counts = {}
+    top = 0.0
     for o in dst.objects:
         if o.type != "MESH":
             continue
         bm = bmesh.new()
         bm.from_mesh(o.data)
-        bm.transform(S(SLOT_SCALE) @ o.matrix_basis)  # 라이브러리로 읽은 물체는 matrix_world가 비어 있다 (부모 없음)
+        bm.transform(move @ o.matrix_basis)  # 라이브러리로 읽은 물체는 matrix_world가 비어 있다 (부모 없음)
+        top = max([top] + [v.co.z for v in bm.verts])
         uv = bm.loops.layers.uv.active
         by_color = {}
         for f in bm.faces:
@@ -1071,18 +1090,42 @@ def make_slot_booth():
         bm.free()
     for o in list(dst.objects):
         bpy.data.objects.remove(o)
-    print("  [룰렛] 슬롯머신 면 " + ", ".join(f"{k[4:]} {v}" for k, v in sorted(counts.items())))
-    return b.finish()
+    assert top < ROOF_Z[0] - 0.05, f"슬롯머신 꼭대기 {top:.2f}가 지붕 밑면 {ROOF_Z[0]}에 닿는다"
+    print(f"  [룰렛] 슬롯머신 면 {sum(counts.values())}개, 꼭대기 높이 {top:.2f}")
+
+
+def props_roulette(b):
+    slot_machine(b, (0.0, SLOT_Y, FLOOR_TOP), SLOT_SCALE)
+    # 슬롯머신 양옆 바닥 선물
+    gift(b, (-5.4, 1.6, FLOOR_TOP), (1.6, 1.4, 1.2), "Red", "Gold", 0.15)
+    gift(b, (-5.3, 1.7, FLOOR_TOP + 1.2), (1.0, 0.9, 0.8), "Gold", "Red", -0.2)
+    gift(b, (5.3, 1.6, FLOOR_TOP), (1.6, 1.3, 1.0), "Red", "Gold", -0.12)
+    gift(b, (5.6, 0.0, FLOOR_TOP), (0.9, 0.9, 0.8), "GreenDark", "Gold", 0.3)
+    # 땅의 선물 더미 (앞 왼쪽, 부스 밖)
+    gift(b, (-8.6, -4.6, 0), (1.7, 1.6, 1.4), "Red", "Gold", 0.2)
+    gift(b, (-8.5, -4.6, 1.4), (1.1, 1.0, 0.9), "Gold", "Red", -0.25)
+    gift(b, (-7.1, -5.2, 0), (1.0, 1.0, 0.8), "GreenDark", "Red", 0.5)
+    # 매단 장식: 진저브레드, 빨간 방울, 하트 쿠키 (사람 머리보다 위)
+    z_hang = awning_z(-2.2) - AWN_THICK - 0.05
+    hang(b, -5.2, -2.2, z_hang, 9.0)
+    gingerbread(b, (-5.2, -2.2, 8.3), 1.25)
+    hang(b, -3.2, -2.0, z_hang, 9.3)
+    bauble(b, (-3.2, -2.0, 8.95), 0.4, "Red")
+    hang(b, 4.4, -2.2, z_hang, 9.1)
+    heart_cookie(b, (4.4, -2.2, 8.6), 1.1)
+    hang(b, 2.8, -2.0, z_hang, 9.6)
+    bauble(b, (2.8, -2.0, 9.25), 0.32, "Gold")
+    # 뒷벽 화환 (슬롯머신 양옆)
+    wreath(b, (-5.0, BACK_Y - 0.5, 7.4), 1.0, seed=301)
+    wreath(b, (5.0, BACK_Y - 0.5, 7.4), 1.0, seed=311)
 
 
 def make_booth(kind):
-    if kind == "Roulette":
-        return make_slot_booth()
     k = KINDS[kind]
     b = Builder("Booth" + kind)
     frame(b, k)
     sign(b, k)
-    PROPS[kind](b)
+    {"Roulette": props_roulette, "Potion": props_potion, "Upgrade": props_upgrade}[kind](b)
     return b.finish()
 
 

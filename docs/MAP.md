@@ -1291,20 +1291,20 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 
 ## 2-6. 광장 마켓 부스 세 개 (Blender)
 
-가운데 광장에 크리스마스 마켓 부스 세 개를 세운다(2026-12-17, 룰렛 부스는 12-18에 슬롯머신으로 바꿈). 시안은 "크리스마스 마켓 부스 리디자인" 컨셉보드다: 눈 쌓인 둥근 지붕, 물결 자락 줄무늬 차양, 가랜드 + 전구, 기둥 등불, 계산대 걸개, 입체 간판. **룰렛 부스는 가판대 없이 슬롯머신 하나만** 선다.
+가운데 광장에 크리스마스 마켓 부스 세 개를 세운다(2026-12-17, 룰렛 부스는 12-18에 안을 슬롯머신으로 바꿈). 시안은 "크리스마스 마켓 부스 리디자인" 컨셉보드다: 눈 쌓인 둥근 지붕, 물결 자락 줄무늬 차양, 가랜드 + 전구, 기둥 등불, 계산대 걸개, 입체 간판. **룰렛 부스는 계산대(앞 판자·걸개·가랜드)가 없어 앞이 열려 있고, 안에 슬롯머신이 있어 들어가서 돌릴 수 있다.**
 
 | 부스 | 색 | 안에 놓인 것 |
 | --- | --- | --- |
-| 룰렛 부스 `BoothRoulette` | 빨간 슬롯머신 | 가판대 없음. 크리스마스 슬롯머신(`SlotMachine.blend`, `tools/blender/make_slot_machine.py`)을 1.5배(높이 약 17)로 그대로 세움: JACKPOT 간판, 릴 3개, 레버, 아치 가랜드·전구, MERRY CHRISTMAS 배너 |
+| 룰렛 부스 `BoothRoulette` | 빨강·하양 차양, 계산대 없음 | 뒷벽 앞에 크리스마스 슬롯머신(`SlotMachine.blend`, `tools/blender/make_slot_machine.py`, 0.97배로 지붕 밑에 맞춤). 양옆 바닥 선물, 부스 밖 선물 더미, 진저브레드·하트 쿠키·방울, 뒷벽 화환 |
 | 물약 부스 `BoothPotion` | 초록·하양 차양, 초록 판자 | 뒷벽 선반 두 단의 물약병(빛나는 물약 + 유리 + 코르크), 병이 든 나무 상자 둘, 가운데 큰 병, 자루, 매단 별·눈송이 |
 | 업그레이드 부스 `BoothUpgrade` | 초록·하양·빨강 차양, 나무 판자 | 책·톱니바퀴·금 별 선반, 두루마리, 보물상자, 액자 별, 책 더미, 망치, 매단 별 |
 
-- **물약·업그레이드 간판 글자는 3D 메시다** (SurfaceGui·BillboardGui·TextLabel·텍스처를 쓰지 않는다). Blender 글자 물체를 두께 있게 밀어낸 뒤 메시로 바꿨다. 크림색 앞면 아래에 조금 더 굵은 진한 색 테두리 층을 깔아 시안처럼 테두리 있는 글자로 보인다. 글꼴은 `assets/fonts/BlackHanSans-Regular.ttf` (SIL OFL, 라이선스 `assets/fonts/BlackHanSans-OFL.txt`).
+- **간판 글자는 3D 메시다** (SurfaceGui·BillboardGui·TextLabel·텍스처를 쓰지 않는다). Blender 글자 물체를 두께 있게 밀어낸 뒤 메시로 바꿨다. 크림색 앞면 아래에 조금 더 굵은 진한 색 테두리 층을 깔아 시안처럼 테두리 있는 글자로 보인다. 글꼴은 `assets/fonts/BlackHanSans-Regular.ttf` (SIL OFL, 라이선스 `assets/fonts/BlackHanSans-OFL.txt`).
 - 자리: 별 기둥에서 22.5 떨어진 곳, 세 갈래 길(약 2도·122도·-117도) 사이에 하나씩. 룰렛 188도, 물약 62도, 업그레이드 -57도. 모두 별 기둥을 바라본다. 뒷벽까지 광장(반지름 30) 안에 들고, 별 기둥 받침과 계산대 사이에 약 8스터드 걸어 다닐 틈이 있다.
-- 높이는 간판 꼭대기까지 약 19 (슬롯머신 약 17). 별 기둥에서 뻗은 전구 줄(이 자리에서 높이 23 넘음)에 닿지 않는다.
-- 메시는 모두 닿지 않는다(`CanCollide`·`CanQuery` 끔). 대신 `Collision`의 투명 파트가 막는다: 가판대는 계산대·벽·지붕 한 덩어리, 슬롯머신은 아래 몸통·위 몸통 둘.
+- 높이는 간판 꼭대기까지 약 19. 별 기둥에서 뻗은 전구 줄(이 자리에서 높이 23 넘음)에 닿지 않는다.
+- 메시는 모두 닿지 않는다(`CanCollide`·`CanQuery` 끔). 대신 `Collision`의 투명 파트가 막는다: 물약·업그레이드는 계산대·벽·지붕 한 덩어리, 룰렛은 들어갈 수 있게 마루·뒷벽·옆벽(뒤쪽)·앞 기둥·슬롯머신·선물만.
 - 슬롯머신은 색 그림(팔레트 칸)을 쓰는 모델이라, `make_market_booths.py`가 면마다 칸 색을 읽어 색마다 메시(`BoothRoulette_Slot<색>`)로 나눈다. 슬롯머신 모양을 고치면 `make_slot_machine.py`로 `SlotMachine.blend`를 다시 만든 뒤 부스 스크립트를 돌린다. 지금은 릴·레버가 색 메시에 합쳐져 있어 돌아가지 않는다.
-- 불빛: 가판대는 등불 둘(`LanternLight`)과 차양 밑(`CounterLight`), 슬롯머신은 앞 위(`FrontLight`). `MapDecor` 안이라 밤에 `Weather.luau`가 밝힌다.
+- 불빛: 등불 둘(`LanternLight`), 차양 밑(`CounterLight`). `MapDecor` 안이라 밤에 `Weather.luau`가 밝힌다.
 - 지금은 꾸미기만 있다. 부스에 다가가 룰렛·물약·업그레이드 창을 여는 기능은 없다.
 
 | 무엇 | 어디 |
@@ -1312,7 +1312,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 | 모델 만드는 스크립트 | `tools/blender/make_market_booths.py` (치수·색·부스별 글자·소품을 고친다) |
 | 모델 파일·미리보기 | `assets/models/map/BoothRoulette.fbx`·`BoothPotion.fbx`·`BoothUpgrade.fbx`, `MarketBooths.blend`, `Booth*_preview.png`, `MarketBooths_preview.png`, 간판 가까이 `MarketBooths_sign.png`(물약 부스), 색 표 `MarketBooths_colors.json` |
 | 맵에 넣는 스크립트 | `tools/deploy/place_market_booths.luau` (자리 `BOOTHS`·`DIST`를 맨 위에서 고친다) |
-| 올린 모델 에셋 | 룰렛(슬롯머신) `114267236746300`, 물약 `86455433357073`, 업그레이드 `127161240060103` |
+| 올린 모델 에셋 | 룰렛 `140434326558675`, 물약 `86455433357073`, 업그레이드 `127161240060103` |
 
 **모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다)
 
@@ -1362,7 +1362,7 @@ MARKET_BOOTHS=build/models tools/deploy/deploy.sh --publish
 | 각자의 트리 자리 받침 | `PlotBase.fbx` |
 | 리더보드 판 | `Leaderboard.fbx` |
 | 숲 · 눈 언덕 | `PineTree.fbx` · `SnowHill.fbx` |
-| 크리스마스 슬롯머신(뽑기 자리) | `SlotMachine.fbx` (색 그림 포함: 불러오기만 하면 색이 보인다. 높이 약 11스터드. 릴 `SlotMachine_Reel1~3`은 각자 X축으로 돌리면 돌아가고, 레버 `SlotMachine_Lever`는 Pivot을 아래 축으로 옮겨서 돌린다. 전구 `SlotMachine_Lights`는 Material을 Neon으로. 미리보기 `SlotMachine_preview.png`, 만드는 스크립트 `tools/blender/make_slot_machine.py`). 지금 맵의 룰렛 부스는 이것을 1.5배로 쓴다(위 2-6) |
+| 크리스마스 슬롯머신(뽑기 자리) | `SlotMachine.fbx` (색 그림 포함: 불러오기만 하면 색이 보인다. 높이 약 11스터드. 릴 `SlotMachine_Reel1~3`은 각자 X축으로 돌리면 돌아가고, 레버 `SlotMachine_Lever`는 Pivot을 아래 축으로 옮겨서 돌린다. 전구 `SlotMachine_Lights`는 Material을 Neon으로. 미리보기 `SlotMachine_preview.png`, 만드는 스크립트 `tools/blender/make_slot_machine.py`). 지금 맵의 룰렛 부스 안에 0.97배로 들어 있다(위 2-6) |
 
 ### 우리 FBX 색 입히기 (Command Bar)
 

@@ -295,32 +295,48 @@
  "booths": {
   "BoothRoulette": {
    "meshes": {
-    "BoothRoulette_SlotBlack": 7.95,
-    "BoothRoulette_SlotBrown": 4.41,
-    "BoothRoulette_SlotBulb": 9.6574,
-    "BoothRoulette_SlotChrome": 14.205,
-    "BoothRoulette_SlotChromeDark": 8.265,
-    "BoothRoulette_SlotCream": 11.055,
-    "BoothRoulette_SlotDeepRed": 9.1875,
-    "BoothRoulette_SlotGold": 10.575,
-    "BoothRoulette_SlotGoldDark": 9.272,
-    "BoothRoulette_SlotGreen": 11.4985,
-    "BoothRoulette_SlotGreenDark": 11.3652,
-    "BoothRoulette_SlotMaroon": 9.75,
-    "BoothRoulette_SlotPink": 5.04,
-    "BoothRoulette_SlotRed": 15.0,
-    "BoothRoulette_SlotRedBright": 12.48,
-    "BoothRoulette_SlotWhite": 6.15
+    "BoothRoulette_Cookie": 10.925,
+    "BoothRoulette_Cream": 10.768,
+    "BoothRoulette_Garland": 12.5999,
+    "BoothRoulette_GarlandLight": 12.5598,
+    "BoothRoulette_GlowWarm": 17.52,
+    "BoothRoulette_Gold": 18.06,
+    "BoothRoulette_GreenDark": 13.9414,
+    "BoothRoulette_Iron": 17.84,
+    "BoothRoulette_Red": 17.2007,
+    "BoothRoulette_RedDark": 17.1,
+    "BoothRoulette_SlotBlack": 5.141,
+    "BoothRoulette_SlotBrown": 2.8518,
+    "BoothRoulette_SlotBulb": 6.2451,
+    "BoothRoulette_SlotChrome": 9.1859,
+    "BoothRoulette_SlotChromeDark": 5.3447,
+    "BoothRoulette_SlotCream": 7.1489,
+    "BoothRoulette_SlotDeepRed": 5.9413,
+    "BoothRoulette_SlotGold": 6.8385,
+    "BoothRoulette_SlotGoldDark": 5.9959,
+    "BoothRoulette_SlotGreen": 7.4357,
+    "BoothRoulette_SlotGreenDark": 7.3495,
+    "BoothRoulette_SlotMaroon": 6.305,
+    "BoothRoulette_SlotPink": 3.2592,
+    "BoothRoulette_SlotRed": 9.7,
+    "BoothRoulette_SlotRedBright": 8.0704,
+    "BoothRoulette_SlotWhite": 3.977,
+    "BoothRoulette_Snow": 18.7726,
+    "BoothRoulette_White": 14.525,
+    "BoothRoulette_Wood": 16.4493,
+    "BoothRoulette_WoodDark": 16.5,
+    "BoothRoulette_WoodDeep": 17.0,
+    "BoothRoulette_WoodLight": 15.14
    },
    "lo": [
-    -4.9843,
-    -3.6,
-    0.0
+    -9.592,
+    -5.8785,
+    -0.3986
    ],
    "hi": [
-    5.655,
-    2.775,
-    17.115
+    9.3455,
+    4.7,
+    18.05
    ]
   },
   "BoothPotion": {
