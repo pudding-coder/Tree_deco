@@ -1,6 +1,7 @@
 --!strict
 -- 가운데 광장에 Blender로 만든 크리스마스 마켓 부스 세 개(룰렛·물약·업그레이드)를 세운다.
 -- 룰렛 부스는 계산대 없이 앞이 열려 있고 안에 슬롯머신이 있다. 물약·업그레이드 부스는 계산대가 있다.
+-- 자리마다 같은 부스 두 개를 등을 맞대고 세워(0.8배), 광장 쪽과 트리 쪽 어디서나 부스 앞면이 보인다.
 -- 부스는 별 기둥을 바라보고, 광장의 세 갈래 길 사이에 하나씩 선다.
 --
 -- 사용법: lune run tools/deploy/place_market_booths.luau <플레이스.rbxl> <결과.rbxl> <모델 폴더> <색 표.json>
@@ -26,7 +27,14 @@ local BOOTHS = {
 	{ name = "BoothPotion", label = "물약 부스", angle = 62 },
 	{ name = "BoothUpgrade", label = "업그레이드 부스", angle = -57 },
 }
-local DIST = 22.5 -- 별 기둥 가운데에서 부스 가운데까지 (광장 반지름 30 안에 뒷벽까지 들어간다)
+-- 자리마다 부스 두 개를 등을 맞대고 세운다: 하나는 별 기둥(광장)을, 하나는 바깥(트리 자리)을 본다.
+local DIST = 22 -- 별 기둥 가운데에서 두 부스가 맞댄 뒷벽까지
+local SCALE = 0.8 -- 부스 크기 배율 (두 개를 맞대어 광장 반지름 30 안에 들어가게)
+local BACK_OFF = 3.8 -- 부스 가운데에서 뒷벽 바깥면까지 (Blender BACK_Y + 판 두께), SCALE 곱하기 전
+local SIDES = {
+	{ suffix = "Plaza", outward = false }, -- 광장(별 기둥)을 본다
+	{ suffix = "Tree", outward = true }, -- 바깥 트리 자리 쪽을 본다
+}
 local PAVE_TOP = 0.4 -- 광장 보도블럭 윗면 (tools/studio/ground_paving.lua의 PAVE_TOP)
 
 -- Blender 치수 (make_market_booths.py). Roblox 쪽 좌표: x = -Blender x, y = Blender z, z = Blender y (정면 -Z)
@@ -143,7 +151,7 @@ local function light(parent: any, name: string, cf: any, color: any, range: numb
 end
 
 local footprints = {}
-for _, info in BOOTHS do
+local function loadMeshes(info: any): ({ any }, number)
 	local spec = palette.booths[info.name]
 	if not spec then
 		fail("색 표에 " .. info.name .. " 치수가 없습니다")
@@ -165,7 +173,6 @@ for _, info in BOOTHS do
 	if #meshes == 0 then
 		fail(info.name .. ".rbxm에 메시가 없습니다")
 	end
-
 	-- Roblox가 FBX를 들일 때 크기를 키운다: 메시마다 Blender에서 잰 가장 긴 변으로 배율을 되찾는다
 	local ks = {}
 	for _, m in meshes do
@@ -180,60 +187,78 @@ for _, info in BOOTHS do
 	if ks[#ks] / ks[1] > 1.02 then
 		fail(string.format("%s 메시 배율이 서로 다릅니다 (%.5f ~ %.5f)", info.name, ks[1], ks[#ks]))
 	end
+	return meshes, k
+end
 
+for _, info in BOOTHS do
 	local a = math.rad(info.angle)
-	local pos = Vector3.new(center.X + math.cos(a) * DIST, groundY, center.Z + math.sin(a) * DIST)
-	local pivot = CFrame.lookAt(pos, Vector3.new(center.X, groundY, center.Z))
-
-	local model = Instance.new("Model")
-	model.Name = info.name
-	model:SetAttribute("BlenderModel", true)
-	model:SetAttribute("Label", info.label)
-	for _, m in meshes do
-		local key = string.match(m.Name, "^Booth%a+_(%w+)$")
-		local rgb = key and palette.colors[key]
-		if not rgb then
-			fail("색 표에 없는 색: " .. m.Name)
+	local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+	for _, side in SIDES do
+		local meshes, k = loadMeshes(info)
+		k *= SCALE
+		local r = if side.outward then DIST + BACK_OFF * SCALE else DIST - BACK_OFF * SCALE
+		local pos = Vector3.new(center.X + dir.X * r, groundY, center.Z + dir.Z * r)
+		local pivot = if side.outward
+			then CFrame.lookAt(pos, pos + dir)
+			else CFrame.lookAt(pos, Vector3.new(center.X, groundY, center.Z))
+		local function at(x: number, y: number, z: number): any
+			return pivot * CFrame.new(x * SCALE, y * SCALE, z * SCALE)
 		end
-		local local_ = m.CFrame
-		m.Size = m.Size * k
-		m.CFrame = pivot * (CFrame.new(local_.Position * k) * local_.Rotation)
-		m.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
-		local mat = palette.materials[key]
-		m.Material = if mat then (Enum.Material :: any)[mat] else Enum.Material.SmoothPlastic
-		m.Transparency = palette.transparency[key] or 0
-		m.Anchored = true
-		m.CanCollide = false
-		m.CanTouch = false
-		m.CanQuery = false
-		m.CastShadow = not (mat == "Neon" or mat == "Glass")
-		m.Locked = true
-		for _, d in m:GetChildren() do
-			d:Destroy()
+
+		local model = Instance.new("Model")
+		model.Name = info.name .. side.suffix
+		model:SetAttribute("BlenderModel", true)
+		model:SetAttribute("Label", info.label)
+		model:SetAttribute("Facing", if side.outward then "Tree" else "Plaza")
+		for _, m in meshes do
+			local key = string.match(m.Name, "^Booth%a+_(%w+)$")
+			local rgb = key and palette.colors[key]
+			if not rgb then
+				fail("색 표에 없는 색: " .. m.Name)
+			end
+			local local_ = m.CFrame
+			m.Size = m.Size * k
+			m.CFrame = pivot * (CFrame.new(local_.Position * k) * local_.Rotation)
+			m.Color = Color3.fromRGB(rgb[1], rgb[2], rgb[3])
+			local mat = palette.materials[key]
+			m.Material = if mat then (Enum.Material :: any)[mat] else Enum.Material.SmoothPlastic
+			m.Transparency = palette.transparency[key] or 0
+			m.Anchored = true
+			m.CanCollide = false
+			m.CanTouch = false
+			m.CanQuery = false
+			m.CastShadow = not (mat == "Neon" or mat == "Glass")
+			m.Locked = true
+			for _, d in m:GetChildren() do
+				d:Destroy()
+			end
+			m.Parent = model
 		end
-		m.Parent = model
-	end
 
-	-- 충돌: 투명 파트 (메시는 닿지 않는다)
-	local collision = Instance.new("Folder")
-	collision.Name = "Collision"
-	collision.Parent = model
-	local boxes = BOX_SETS[info.name]
-	for _, bx in boxes do
-		invisibleBlock(collision, bx.name, pivot * CFrame.new(bx.center), bx.size)
-	end
+		-- 충돌: 투명 파트 (메시는 닿지 않는다)
+		local collision = Instance.new("Folder")
+		collision.Name = "Collision"
+		collision.Parent = model
+		local boxes = {}
+		for _, bx in BOX_SETS[info.name] do
+			local c, sz = bx.center * SCALE, bx.size * SCALE
+			table.insert(boxes, { center = c, size = sz })
+			invisibleBlock(collision, bx.name, pivot * CFrame.new(c), sz)
+		end
 
-	-- 불빛 (밤에 Weather.luau가 MapDecor 불빛을 밝힌다)
-	local warm = Color3.fromRGB(255, 204, 128)
-	for _, sx in { -1, 1 } do
-		light(model, "LanternLight", pivot * CFrame.new(sx * 8.5, 7.3, -3.6), warm, 12, 1.1)
-	end
-	light(model, "CounterLight", pivot * CFrame.new(0, 9.5, -1.8), warm, 16, 1.2)
+		-- 불빛 (밤에 Weather.luau가 MapDecor 불빛을 밝힌다)
+		local warm = Color3.fromRGB(255, 204, 128)
+		for _, sx in { -1, 1 } do
+			light(model, "LanternLight", at(sx * 8.5, 7.3, -3.6), warm, 12, 1.1)
+		end
+		light(model, "CounterLight", at(0, 9.5, -1.8), warm, 16, 1.2)
 
-	model.WorldPivot = pivot
-	model.Parent = folder
-	table.insert(footprints, { inv = pivot:Inverse(), name = info.name, boxes = boxes })
-	print(string.format("[%s] 메시 %d개, 배율 %.5f, 자리 (%.1f, %.1f, %.1f), %d도", info.name, #meshes, k, pos.X, pos.Y, pos.Z, info.angle))
+		model.WorldPivot = pivot
+		model.Parent = folder
+		table.insert(footprints, { inv = pivot:Inverse(), name = model.Name, boxes = boxes })
+		print(string.format("[%s] 메시 %d개, 배율 %.5f, 자리 (%.1f, %.1f, %.1f), %d도, 거리 %.1f, %s 쪽을 봄", model.Name, #meshes, k, pos.X, pos.Y, pos.Z,
+			info.angle, r, if side.outward then "트리" else "광장"))
+	end
 end
 folder.Parent = decor
 
