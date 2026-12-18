@@ -9,8 +9,9 @@
 - 시안: 크리스마스 마켓 부스 리디자인 컨셉보드(눈 쌓인 지붕, 줄무늬 차양, 가랜드+전구, 등불, 입체 간판).
 - 간판 글자는 SurfaceGui·텍스처가 아니라 두께가 있는 3D 메시다. 글꼴은 assets/fonts/BlackHanSans-Regular.ttf (OFL).
   글자 앞면(크림색)과 그보다 조금 굵은 테두리 층(진한 색)을 겹쳐 시안처럼 테두리 있는 글자로 보이게 한다.
-- 룰렛 부스 안의 룰렛은 예전에 Blender로 만든 룰렛(assets/models/map/MapAssets.blend의 StallRoulette 위 바퀴)을
-  그대로 떼어 와 받침대에 올린 것이다.
+- 룰렛 부스는 가판대 없이 크리스마스 슬롯머신 하나만 세운다. 슬롯머신은 tools/blender/make_slot_machine.py가 만든
+  assets/models/map/SlotMachine.blend를 그대로 가져와(색 그림 칸 -> 색마다 메시) 1.5배로 키운 것이다.
+  물약·업그레이드 부스만 가판대(차양·계산대·입체 간판)가 있다.
 - 단위는 스터드 (1 Blender 단위 = 1 스터드). 바닥 가운데가 원점, 정면(손님 쪽)이 -Y, 위가 +Z.
 - 색마다 물체 하나: Booth<종류>_<색 이름>. 색·Roblox 재질은 MarketBooths_colors.json
   (tools/deploy/place_market_booths.luau가 칠한다). 텍스처 없이 색·재질만 쓴다(나뭇결은 Roblox Wood 재질).
@@ -31,7 +32,8 @@ RENDER = "--render" in argv
 os.makedirs(OUT_DIR, exist_ok=True)
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 FONT_PATH = os.path.join(ROOT, "assets", "fonts", "BlackHanSans-Regular.ttf")
-OLD_ROULETTE = os.path.join(ROOT, "assets", "models", "map", "MapAssets.blend")
+SLOT_BLEND = os.path.join(ROOT, "assets", "models", "map", "SlotMachine.blend")
+SLOT_SCRIPT = os.path.join(ROOT, "tools", "blender", "make_slot_machine.py")
 
 # ---------------------------------------------------------------- 크기 (스터드)
 HW = 7.4  # 기둥 중심 반쪽 폭 (x: -7.4 ~ 7.4)
@@ -116,11 +118,6 @@ MATERIAL = {  # Roblox 재질 (place_market_booths.luau가 쓴다). 없으면 Sm
 TRANSPARENCY = {"Glass": 0.45}
 
 KINDS = {
-    "Roulette": {
-        "text": "룰렛 부스", "sign_w": 10.6,
-        "awning": ("Red", "White"), "plank": "RedPlank", "panel": "Red", "panel_edge": "RedDark",
-        "outline": "RedDark", "banner": "Red", "icon": "star",
-    },
     "Potion": {
         "text": "물약 부스", "sign_w": 10.0,
         "awning": ("Green", "White"), "plank": "GreenPlank", "panel": "GreenDark", "panel_edge": "Gold",
@@ -191,7 +188,8 @@ class Builder:
             vmap[v.index] = bm.verts.new(m @ v.co)
         for f in src.faces:
             try:
-                bm.faces.new([vmap[v.index] for v in f.verts])
+                nf = bm.faces.new([vmap[v.index] for v in f.verts])
+                nf.smooth = f.smooth
             except ValueError:
                 pass
 
@@ -678,46 +676,6 @@ def wreath(b, c, r, seed, facing=0.0):
     b.sphere("Red", tuple(p + Vector((r * 0.22, 0, 0))), r * 0.2, seg=8, rings=5, scale=(1.3, 0.6, 0.9))
 
 
-# ---------------------------------------------------------------- 예전 룰렛
-WHEEL_OLD_CENTER = Vector((0.0, -3.45, 14.6))  # StallRoulette 기준: 바퀴 앞면 가운데
-WHEEL_SCALE = 1.3  # 예전 룰렛 크기의 몇 배로 놓을지 (차양 밑에 들어가게)
-WHEEL_KEEP = {"Gold", "GlowBlue", "GlowGreen", "GlowRed", "Iron", "Red"}
-
-
-def old_wheel(b, center, scale):
-    """MapAssets.blend의 StallRoulette 위 룰렛 바퀴만 떼어 와 center(바퀴 앞면 가운데)에 놓는다."""
-    with bpy.data.libraries.load(OLD_ROULETTE, link=False) as (src, dst):
-        dst.objects = [n for n in src.objects if n.startswith("StallRoulette")]
-    emp = next(o for o in dst.objects if o.name == "StallRoulette")
-    base = emp.matrix_world.translation.copy()
-    move = T(*center) @ S(scale) @ T(*(-WHEEL_OLD_CENTER))
-    count = 0
-    for o in dst.objects:
-        if o.type != "MESH":
-            continue
-        color = o.name.split("_", 1)[1]
-        if color not in WHEEL_KEEP:
-            continue
-        mw = emp.matrix_world @ o.matrix_parent_inverse @ o.matrix_basis if o.parent else o.matrix_world
-        src_bm = bmesh.new()
-        src_bm.from_mesh(o.data)
-        src_bm.transform(T(*(-base)) @ mw)
-        keep = []
-        for f in src_bm.faces:
-            pc = f.calc_center_median()
-            if pc.z > 12.75 and abs(pc.x) < 3 and pc.y < -0.6:
-                keep.append(f)
-        drop = [f for f in src_bm.faces if f not in set(keep)]
-        bmesh.ops.delete(src_bm, geom=drop, context="FACES")
-        bmesh.ops.delete(src_bm, geom=[v for v in src_bm.verts if not v.link_faces], context="VERTS")
-        count += len(src_bm.faces)
-        b.merge(color, src_bm, move)
-        src_bm.free()
-    for o in list(dst.objects):
-        bpy.data.objects.remove(o)
-    print(f"  [룰렛] 예전 룰렛 바퀴 면 {count}개를 가져옴")
-
-
 # ---------------------------------------------------------------- 부스 공통 뼈대
 def awning_z(y):
     t = (y - AWN_BACK[0]) / (AWN_FRONT[0] - AWN_BACK[0])
@@ -932,45 +890,6 @@ def sign(b, k):
 
 
 # ---------------------------------------------------------------- 부스별 소품
-def props_roulette(b):
-    # 받침대 (빨간 상자 + 금테) 위에 예전 룰렛
-    b.box("RedDark", (-2.0, -1.4, COUNTER_TOP), (2.0, 0.9, COUNTER_TOP + 0.55))
-    b.box("Gold", (-2.1, -1.5, COUNTER_TOP + 0.5), (2.1, 1.0, COUNTER_TOP + 0.65))
-    b.box("Red", (-1.4, -1.2, COUNTER_TOP + 0.65), (1.4, 0.7, COUNTER_TOP + 1.25))
-    b.box("Gold", (-1.5, -1.3, COUNTER_TOP + 1.2), (1.5, 0.8, COUNTER_TOP + 1.32))
-    star3d(b, (0, -1.25, COUNTER_TOP + 0.95), 0.32, 0.08, "Gold")
-    wheel_c = (0.0, -0.55, COUNTER_TOP + 1.35 + 0.15 + 1.77 * WHEEL_SCALE)
-    b.box("Red", (-0.3, -0.2, COUNTER_TOP + 1.3), (0.3, 0.5, wheel_c[2]))
-    b.box("Gold", (-0.36, -0.26, COUNTER_TOP + 1.3), (0.36, 0.56, COUNTER_TOP + 1.42))
-    old_wheel(b, wheel_c, WHEEL_SCALE)
-    # 손잡이 (슬롯머신 레버)
-    b.cylinder("Iron", (2.15, -0.2, COUNTER_TOP + 0.6), (2.6, -0.2, COUNTER_TOP + 0.6), 0.14, seg=8)
-    b.cylinder("Gold", (2.55, -0.2, COUNTER_TOP + 0.6), (2.75, -0.35, COUNTER_TOP + 2.6), 0.08, seg=8)
-    b.sphere("GlowRed", (2.77, -0.37, COUNTER_TOP + 2.75), 0.28, seg=10, rings=7)
-    # 계산대 위 선물
-    gift(b, (-5.6, -2.0, COUNTER_TOP), (1.5, 1.3, 1.1), "Red", "Gold", 0.15)
-    gift(b, (-5.4, -1.9, COUNTER_TOP + 1.1), (0.9, 0.8, 0.7), "Gold", "Red", -0.2)
-    gift(b, (5.3, -2.0, COUNTER_TOP), (1.6, 1.2, 0.9), "Red", "Gold", -0.12)
-    gift(b, (4.1, -2.4, COUNTER_TOP), (0.8, 0.8, 0.7), "GreenDark", "Gold", 0.3)
-    # 땅의 선물 더미 (앞 왼쪽)
-    gift(b, (-8.6, -4.6, 0), (1.7, 1.6, 1.4), "Red", "Gold", 0.2)
-    gift(b, (-8.5, -4.6, 1.4), (1.1, 1.0, 0.9), "Gold", "Red", -0.25)
-    gift(b, (-7.1, -5.2, 0), (1.0, 1.0, 0.8), "GreenDark", "Red", 0.5)
-    # 매단 장식: 진저브레드, 빨간 방울, 하트 쿠키
-    z_hang = awning_z(-2.2) - AWN_THICK - 0.05
-    hang(b, -5.2, -2.2, z_hang, 9.0)
-    gingerbread(b, (-5.2, -2.2, 8.3), 1.25)
-    hang(b, -3.2, -2.0, z_hang, 9.3)
-    bauble(b, (-3.2, -2.0, 8.95), 0.4, "Red")
-    hang(b, 4.4, -2.2, z_hang, 9.1)
-    heart_cookie(b, (4.4, -2.2, 8.6), 1.1)
-    hang(b, 2.8, -2.0, z_hang, 9.6)
-    bauble(b, (2.8, -2.0, 9.25), 0.32, "Gold")
-    # 뒷벽 화환
-    wreath(b, (-4.6, BACK_Y - 0.5, 7.4), 1.0, seed=301)
-    wreath(b, (4.6, BACK_Y - 0.5, 7.4), 1.0, seed=311)
-
-
 def shelf(b, z, x0=-HW + 0.3, x1=HW - 0.3, depth=1.2):
     b.box("WoodLight", (x0, BACK_Y - 0.3 - depth, z - 0.15), (x1, BACK_Y - 0.3, z))
     b.box("WoodDark", (x0, BACK_Y - 0.3 - depth, z - 0.35), (x1, BACK_Y - 0.3 - depth + 0.12, z - 0.15))
@@ -1094,10 +1013,71 @@ def props_upgrade(b):
         wreath(b, (sx * HW, FRONT_Y - 0.5, 5.2), 0.6, seed=520 + sx)
 
 
-PROPS = {"Roulette": props_roulette, "Potion": props_potion, "Upgrade": props_upgrade}
+PROPS = {"Potion": props_potion, "Upgrade": props_upgrade}
+
+
+# ---------------------------------------------------------------- 룰렛 부스 = 슬롯머신만
+# 룰렛 부스는 가판대 없이 슬롯머신(tools/blender/make_slot_machine.py로 만든 SlotMachine.blend) 하나만 세운다.
+# 슬롯머신은 색을 작은 그림(4x4 팔레트)으로 구워 두었으므로, 면마다 UV가 가리키는 칸의 색으로 나눠
+# 다른 부스처럼 색마다 메시 하나(BoothRoulette_Slot<색>)로 만든다. 모양은 그대로, 크기만 SLOT_SCALE배.
+SLOT_SCALE = 1.5  # 원래 높이 약 11 -> 약 16 (다른 부스 높이와 비슷하게)
+SLOT_CELLS = 4
+SLOT_MATERIAL = {"Chrome": "Metal", "ChromeDark": "Metal", "Bulb": "Neon"}
+
+
+def slot_palette():
+    """make_slot_machine.py의 PALETTE를 순서 그대로 읽는다 (팔레트 칸 순서 = 이 순서)."""
+    import ast
+    src = open(SLOT_SCRIPT, encoding="utf-8").read()
+    for node in ast.parse(src).body:
+        if isinstance(node, ast.Assign) and getattr(node.targets[0], "id", "") == "PALETTE":
+            return ast.literal_eval(node.value)
+    raise SystemExit("make_slot_machine.py에서 PALETTE를 찾지 못했습니다")
+
+
+SLOT_PALETTE = slot_palette()
+for _n, _rgb in SLOT_PALETTE.items():
+    COLORS["Slot" + _n] = tuple(_rgb)
+    if _n in SLOT_MATERIAL:
+        MATERIAL["Slot" + _n] = SLOT_MATERIAL[_n]
+
+
+def make_slot_booth():
+    b = Builder("BoothRoulette")
+    names = list(SLOT_PALETTE)
+    with bpy.data.libraries.load(SLOT_BLEND, link=False) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("SlotMachine_")]
+    counts = {}
+    for o in dst.objects:
+        if o.type != "MESH":
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.transform(S(SLOT_SCALE) @ o.matrix_basis)  # 라이브러리로 읽은 물체는 matrix_world가 비어 있다 (부모 없음)
+        uv = bm.loops.layers.uv.active
+        by_color = {}
+        for f in bm.faces:
+            u, v = f.loops[0][uv].uv
+            i = min(SLOT_CELLS - 1, int(u * SLOT_CELLS)) + SLOT_CELLS * min(SLOT_CELLS - 1, int(v * SLOT_CELLS))
+            by_color.setdefault("Slot" + names[i], []).append(f)
+        for color, faces in by_color.items():
+            part = bm.copy()
+            keep = {f.index for f in faces}
+            part.faces.ensure_lookup_table()
+            bmesh.ops.delete(part, geom=[f for f in part.faces if f.index not in keep], context="FACES")
+            b.merge(color, part)
+            part.free()
+            counts[color] = counts.get(color, 0) + len(faces)
+        bm.free()
+    for o in list(dst.objects):
+        bpy.data.objects.remove(o)
+    print("  [룰렛] 슬롯머신 면 " + ", ".join(f"{k[4:]} {v}" for k, v in sorted(counts.items())))
+    return b.finish()
 
 
 def make_booth(kind):
+    if kind == "Roulette":
+        return make_slot_booth()
     k = KINDS[kind]
     b = Builder("Booth" + kind)
     frame(b, k)
@@ -1211,7 +1191,7 @@ def render(groups):
                 for o in objs2:
                     o.hide_render = True
         shoot(os.path.join(OUT_DIR, f"{name}_preview.png"), off + Vector((-9, -27, 9.5)), off + Vector((0, 0, 8.2)))
-        if name == "BoothRoulette":  # 간판 글자 두께가 보이게 비스듬히 가까이
+        if name == "BoothPotion":  # 간판 글자 두께가 보이게 비스듬히 가까이
             shoot(os.path.join(OUT_DIR, "MarketBooths_sign.png"), off + Vector((-7.5, -9.5, 15.2)), off + Vector((-0.5, -1.4, 13.9)),
                   res=(960, 640))
     for o in bpy.context.scene.objects:

@@ -1,5 +1,6 @@
 --!strict
 -- 가운데 광장에 Blender로 만든 크리스마스 마켓 부스 세 개(룰렛·물약·업그레이드)를 세운다.
+-- 룰렛 부스는 가판대 없이 슬롯머신만, 물약·업그레이드 부스는 가판대다.
 -- 부스는 별 기둥을 바라보고, 광장의 세 갈래 길 사이에 하나씩 선다.
 --
 -- 사용법: lune run tools/deploy/place_market_booths.luau <플레이스.rbxl> <결과.rbxl> <모델 폴더> <색 표.json>
@@ -29,11 +30,18 @@ local DIST = 22.5 -- 별 기둥 가운데에서 부스 가운데까지 (광장 �
 local PAVE_TOP = 0.4 -- 광장 보도블럭 윗면 (tools/studio/ground_paving.lua의 PAVE_TOP)
 
 -- Blender 치수 (make_market_booths.py). Roblox 쪽 좌표: x = -Blender x, y = Blender z, z = Blender y (정면 -Z)
-local FOOT_X = 7.75 -- 계산대·옆벽 반쪽 폭
-local FOOT_FRONT = -3.95 -- 계산대 앞 끝
-local FOOT_BACK = 3.75 -- 뒷벽
-local ROOF_TOP = 12.2
-local COUNTER_TOP = 3.6
+-- 충돌 상자: { 가운데, 크기 } (부스 기준 좌표). 메시는 닿지 않고 이 투명 파트가 막는다.
+-- 가판대 부스(물약·업그레이드): 계산대·벽·지붕 한 덩어리
+local STALL_BOXES = {
+	{ name = "Body", center = Vector3.new(0, 6.1, -0.1), size = Vector3.new(15.5, 12.2, 7.7) },
+}
+-- 룰렛 부스: 가판대 없이 슬롯머신만 (make_slot_machine.py 치수 x 1.5배). 아래 몸통 + 위 몸통
+local SLOT_BOXES = {
+	{ name = "Base", center = Vector3.new(0, 3.3, -0.1), size = Vector3.new(9.8, 6.6, 5.8) },
+	{ name = "Top", center = Vector3.new(0, 11.1, 0), size = Vector3.new(8.6, 9.0, 4.2) },
+}
+local BOX_SETS = { BoothRoulette = SLOT_BOXES, BoothPotion = STALL_BOXES, BoothUpgrade = STALL_BOXES }
+local FOOT_TOP = 18 -- 겹침 검사 높이
 
 local basePath, outPath, modelDir, colorsPath = process.args[1], process.args[2], process.args[3], process.args[4]
 if not (basePath and outPath and modelDir and colorsPath) then
@@ -196,26 +204,29 @@ for _, info in BOOTHS do
 		m.Parent = model
 	end
 
-	-- 충돌: 계산대·벽·지붕을 하나로 막는다 (메시는 닿지 않는다). 룰렛 부스 앞 왼쪽 선물 더미도 막는다
+	-- 충돌: 투명 파트 (메시는 닿지 않는다)
 	local collision = Instance.new("Folder")
 	collision.Name = "Collision"
 	collision.Parent = model
-	invisibleBlock(collision, "Body", pivot * CFrame.new(0, ROOF_TOP / 2, (FOOT_FRONT + FOOT_BACK) / 2),
-		Vector3.new(FOOT_X * 2, ROOF_TOP, FOOT_BACK - FOOT_FRONT))
-	if info.name == "BoothRoulette" then
-		invisibleBlock(collision, "Gifts", pivot * CFrame.new(7.9, 1.1, -4.8), Vector3.new(2.6, 2.2, 2.0))
+	local boxes = BOX_SETS[info.name]
+	for _, bx in boxes do
+		invisibleBlock(collision, bx.name, pivot * CFrame.new(bx.center), bx.size)
 	end
 
-	-- 불빛: 등불 둘, 차양 밑 (밤에 Weather.luau가 MapDecor 불빛을 밝힌다)
+	-- 불빛 (밤에 Weather.luau가 MapDecor 불빛을 밝힌다)
 	local warm = Color3.fromRGB(255, 204, 128)
-	for _, sx in { -1, 1 } do
-		light(model, "LanternLight", pivot * CFrame.new(sx * 8.5, 7.3, -3.6), warm, 12, 1.1)
+	if info.name == "BoothRoulette" then
+		light(model, "FrontLight", pivot * CFrame.new(0, 10, -4.5), warm, 16, 1.2)
+	else
+		for _, sx in { -1, 1 } do
+			light(model, "LanternLight", pivot * CFrame.new(sx * 8.5, 7.3, -3.6), warm, 12, 1.1)
+		end
+		light(model, "CounterLight", pivot * CFrame.new(0, 9.5, -1.8), warm, 16, 1.2)
 	end
-	light(model, "CounterLight", pivot * CFrame.new(0, 9.5, -1.8), warm, 16, 1.2)
 
 	model.WorldPivot = pivot
 	model.Parent = folder
-	table.insert(footprints, { pivot = pivot, inv = pivot:Inverse(), name = info.name })
+	table.insert(footprints, { inv = pivot:Inverse(), name = info.name, boxes = boxes })
 	print(string.format("[%s] 메시 %d개, 배율 %.5f, 자리 (%.1f, %.1f, %.1f), %d도", info.name, #meshes, k, pos.X, pos.Y, pos.Z, info.angle))
 end
 folder.Parent = decor
@@ -224,8 +235,11 @@ folder.Parent = decor
 local function inside(q: any, margin: number): string?
 	for _, f in footprints do
 		local l = f.inv * q
-		if math.abs(l.X) < FOOT_X + margin and l.Z > FOOT_FRONT - margin and l.Z < FOOT_BACK + margin then
-			return f.name
+		for _, bx in f.boxes do
+			local d = l - bx.center
+			if math.abs(d.X) < bx.size.X / 2 + margin and math.abs(d.Z) < bx.size.Z / 2 + margin then
+				return f.name
+			end
 		end
 	end
 	return nil
@@ -266,7 +280,7 @@ for _, d in ws:GetDescendants() do
 		if not skip then
 			local q = d.CFrame.Position
 			local booth = inside(q, 0)
-			if booth and q.Y < groundY + ROOF_TOP + 6 then
+			if booth and q.Y < groundY + FOOT_TOP then
 				local top = d
 				while top.Parent and top.Parent ~= ws and top.Parent ~= decor and not top.Parent:IsA("Folder") do
 					top = top.Parent
