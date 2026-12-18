@@ -1154,7 +1154,7 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 | 모델 만드는 스크립트 | `tools/blender/make_log_cabin.py` (치수·색을 맨 위에서 고친다) |
 | 모델 파일·미리보기 | `assets/models/map/LogCabin.fbx`·`.blend`, `LogCabin_preview.png`, `LogCabin_inside.png`, 색 표 `LogCabin_colors.json` |
 | 맵에 넣는 스크립트 | `tools/deploy/place_log_cabin.luau` (옛 `Hut` 지우기, 산장 놓기, 울타리 뚫기, 입구 기둥·길, 산장을 가로지르는 전구 줄 빼기) |
-| 올린 모델 에셋 | `98370306215207` |
+| 올린 모델 에셋 | `89489179922717` (2026-12-18 벽 맨 윗줄 빠진 틈 고침. 처음 올린 것은 `98370306215207`) |
 
 - 메시는 모두 닿지 않는다(`CanCollide` 끔). 대신 `LogCabin.Collision`의 투명 파트가 바닥·벽(문 구멍은 비움)·벽난로·탁자·의자·장작을 막는다.
 - 불빛: `CeilingLamp`, `FireLight`, `DoorLight` (밤에 `Weather.luau`가 밝힌다).

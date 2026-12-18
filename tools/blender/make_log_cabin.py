@@ -194,16 +194,17 @@ def make_cabin():
         z_front = z_side + LOG_STEP / 2
         for sx in (-1, 1):
             b.cylinder("Log", (sx * hx, -hy - END_OUT, z_side), (sx * hx, hy + END_OUT, z_side), LOG_R, cap="LogEnd")
-        if z_front > WALL_H:
+        if z_front > WALL_H + 0.1:  # 소수점 오차로 맨 윗줄(9.62)이 빠지지 않게
             continue
+        out = END_OUT if k < ROWS - 1 else 0.3  # 맨 윗줄은 끝이 지붕을 뚫고 나오지 않게 짧게
         # 뒷벽
-        b.cylinder("Log", (-hx - END_OUT, hy, z_front), (hx + END_OUT, hy, z_front), LOG_R, cap="LogEnd")
+        b.cylinder("Log", (-hx - out, hy, z_front), (hx + out, hy, z_front), LOG_R, cap="LogEnd")
         # 앞벽: 문 구멍 높이까지는 양쪽으로 나눈다
         if z_front < DOOR_H:
             for sx in (-1, 1):
                 b.cylinder("Log", (sx * (hx + END_OUT), -hy, z_front), (sx * DOOR_HALF, -hy, z_front), LOG_R, cap="LogEnd")
         else:
-            b.cylinder("Log", (-hx - END_OUT, -hy, z_front), (hx + END_OUT, -hy, z_front), LOG_R, cap="LogEnd")
+            b.cylinder("Log", (-hx - out, -hy, z_front), (hx + out, -hy, z_front), LOG_R, cap="LogEnd")
     # 맨 아래 앞뒤 벽 틈을 막는 반쪽 통나무(땅에 묻힌 것처럼)
     for y in (-hy, hy):
         for sx in (-1, 1):
