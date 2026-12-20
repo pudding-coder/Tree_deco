@@ -9,6 +9,9 @@
 --      공중에 매달린 장식(줄 조명, 간판)은 그대로 둔다.
 --   4. 길을 새로 깐다(MapPaths): 줄눈 바닥 + 돌 한 장씩(색 4가지 섞음) + 길 가장자리 경계 블럭.
 --      길 모양(둘레길·광장·세 갈래 길)은 예전 길 스크립트와 같은 계산이라 자리는 그대로다.
+--      빙어 체험 존 길(둘레길 -> 문 -> 얼음 가장자리)과 산장 길(얼음 가장자리 -> 산장 문)도 같은 돌로 깐다.
+--      그 자리에 있던 갈색 돌길(IceFishingZone.Path·CabinPath)은 지우지 않고 안 보이게·안 부딪히게만 해 둔다
+--      (다시 실행할 때 길 자리를 거기서 읽는다).
 --   5. 입체 눈을 놓는다(MapSnow): Creator Store "smooth mountain of snow"(15353654638) 메시를 늘리고 줄여서
 --      길 가장자리엔 낮고 완만하게(돌 가장자리를 살짝 덮게), 트리 자리 뒤·가로등 밑·부스 둘레엔 중간,
 --      투명벽 밖엔 크고 높게. 눈은 부딪히지 않고(CanCollide) 광선에도 안 걸린다(CanQuery).
@@ -286,7 +289,7 @@ collectLamps(workspace:FindFirstChild("WallLamps", true))
 
 -- 2-4. 빙어 체험 존: 통째로. 얼음 윗면이 바닥 + 0.3이 되게
 local ice = workspace:FindFirstChild("IceFishingZone")
-local icePath
+local icePath, cabinPath
 if ice then
 	local pond = ice:FindFirstChild("Pond")
 	local iceTop = pond and pond:FindFirstChild("Ice")
@@ -301,6 +304,7 @@ if ice then
 	end
 	handled[ice] = true
 	icePath = ice:FindFirstChild("Path")
+	cabinPath = ice:FindFirstChild("CabinPath")
 end
 
 -- 2-5. 나머지(부스·장식·벽 밖 마을): 옛 눈 위에 서 있던 것만 내린다
@@ -453,6 +457,21 @@ end
 basePart.Material = Enum.Material.Snow
 basePart.Color = GROUND_COLOR
 basePart.CanCollide = true
+-- 빙어 체험 존의 갈색 돌길: 새 보도블럭 밑에 숨긴다 (자리만 남긴다)
+for _, old in { icePath, cabinPath } do
+	if old then
+		for _, d in (if old:IsA("BasePart") then { old } else old:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Transparency = 1
+				d.CanCollide = false
+				d.CanQuery = false
+				d.CanTouch = false
+				d.CastShadow = false
+				d:SetAttribute("PavedOver", true)
+			end
+		end
+	end
+end
 
 -- 5. 길 ---------------------------------------------------------------------------------
 local paths = Instance.new("Folder")
@@ -506,7 +525,20 @@ for k = 0, 2 do
 		cap = k == 0, -- 끝에 경계 블럭
 	})
 end
--- 빙어 체험 존 얼음길과 둘레길 사이 잇기
+-- 빙어 체험 존 얼음(둘레 눈 테두리 포함): 길 끝을 여기에 닿게 하고, 눈·경계 블럭은 이 위에 놓지 않는다
+local pondC, pondR
+do
+	local pond = ice and ice:FindFirstChild("Pond")
+	local rim = pond and (pond:FindFirstChild("SnowRim") or pond:FindFirstChild("Ice"))
+	if rim and rim:IsA("BasePart") then
+		pondC = Vector3.new(rim.CFrame.Position.X, 0, rim.CFrame.Position.Z)
+		pondR = math.max(rim.Size.Y, rim.Size.Z) / 2 -- 옆으로 누운 원통
+	end
+end
+local function onPond(p, margin)
+	return pondC ~= nil and (Vector3.new(p.X, 0, p.Z) - pondC).Magnitude < pondR + margin
+end
+-- 빙어 체험 존 길: 둘레길에서 문을 지나 얼음 가장자리까지 한 줄로
 if icePath then
 	local lo, hi = bounds(icePath)
 	if lo then
@@ -514,21 +546,45 @@ if icePath then
 		local mid = Vector3.new((lo.X + hi.X) / 2, 0, (lo.Z + hi.Z) / 2) - center
 		local d = if alongX then Vector3.new(if mid.X >= 0 then 1 else -1, 0, 0) else Vector3.new(0, 0, if mid.Z >= 0 then 1 else -1)
 		local side = Vector3.new(-d.Z, 0, d.X)
-		local nearT = math.min(
-			(Vector3.new(lo.X, 0, lo.Z) - center):Dot(d),
-			(Vector3.new(hi.X, 0, hi.Z) - center):Dot(d)
-		)
+		local off = mid:Dot(side)
 		local farT = math.max(
 			(Vector3.new(lo.X, 0, lo.Z) - center):Dot(d),
 			(Vector3.new(hi.X, 0, hi.Z) - center):Dot(d)
 		)
+		local t1 = farT
+		if pondC then
+			-- 길 가운데 줄이 얼음 테두리 원에 닿는 곳 + 0.5 (양옆 귀퉁이도 테두리에 닿는다)
+			local v = center + side * off - pondC
+			local b = v:Dot(d)
+			local disc = b * b - (v:Dot(v) - pondR * pondR)
+			if disc > 0 then
+				t1 = math.max(t1, -b - math.sqrt(disc) + 0.5)
+			end
+		end
 		local w = if alongX then hi.Z - lo.Z else hi.X - lo.X
 		table.insert(straights, {
-			name = "IceLink", d = d, off = mid:Dot(side), w = w, t0 = ringRadius, t1 = nearT, link = true,
+			name = "IcePath", d = d, off = off, w = w, t0 = ringRadius, t1 = t1, link = true,
 		})
-		-- 얼음길 자체: 돌은 깔지 않고, 눈이 길 위로 올라가지 않게 길로만 친다 (가장자리 눈은 놓는다)
+	end
+end
+-- 산장 길: 얼음 가장자리에서 산장 문까지 (길쭉한 판마다 한 줄)
+if cabinPath then
+	for _, tile in (if cabinPath:IsA("BasePart") then { cabinPath } else cabinPath:GetDescendants()) do
+		if not tile:IsA("BasePart") then
+			continue
+		end
+		local cf, size = tile.CFrame, tile.Size
+		local axis = if size.Z >= size.X then cf.LookVector else cf.RightVector
+		local d = Vector3.new(axis.X, 0, axis.Z).Unit
+		local mid = Vector3.new(cf.Position.X, 0, cf.Position.Z) - center
+		if mid:Dot(d) < 0 then
+			d = -d
+		end
+		local side = Vector3.new(-d.Z, 0, d.X)
+		local len = math.max(size.X, size.Z)
 		table.insert(straights, {
-			name = "IcePath", d = d, off = mid:Dot(side), w = w, t0 = nearT, t1 = farT, link = true, external = true,
+			name = "CabinPath", d = d, off = mid:Dot(side), w = math.min(size.X, size.Z),
+			t0 = mid:Dot(d) - len / 2, t1 = mid:Dot(d) + len / 2, link = true,
 		})
 	end
 end
@@ -558,7 +614,13 @@ local obstacles = {}
 local function addObstacle(root, kind)
 	local lo, hi = bounds(root)
 	if lo and hi.Y > FLOOR_Y + 0.2 and lo.Y < FLOOR_Y + 3 then
-		table.insert(obstacles, { lo = lo, hi = hi, kind = kind })
+		local o = { lo = lo, hi = hi, kind = kind }
+		if kind == "ice" and root:IsA("BasePart") then
+			-- 돌려 놓인 파트(산장 통나무 메시, 비스듬한 울타리)는 돌린 상자 그대로 본다
+			o.inv = root.CFrame:Inverse()
+			o.half = root.Size / 2
+		end
+		table.insert(obstacles, o)
 	end
 end
 for _, group in lampGroups do
@@ -573,8 +635,20 @@ if spawn then
 	addObstacle(spawn, "decor")
 end
 if ice then
+	-- 길과 얼음은 피할 것이 아니다. 문·울타리·산장은 파트마다 따로 (모델 통째 상자는 길까지 덮는다)
 	for _, c in ice:GetChildren() do
-		addObstacle(c, "ice")
+		if c == icePath or c == cabinPath or c.Name == "Pond" then
+			continue
+		end
+		if c:IsA("BasePart") then
+			addObstacle(c, "ice")
+		else
+			for _, d in c:GetDescendants() do
+				if d:IsA("BasePart") then
+					addObstacle(d, "ice")
+				end
+			end
+		end
 	end
 end
 local decor = workspace:FindFirstChild("MapDecor")
@@ -599,7 +673,13 @@ local function hitsObstacle(p, radius, ignoreLamps)
 			continue
 		end
 		if p.X > o.lo.X - radius and p.X < o.hi.X + radius and p.Z > o.lo.Z - radius and p.Z < o.hi.Z + radius then
-			return true
+			if not o.inv then
+				return true
+			end
+			local lp = o.inv * Vector3.new(p.X, (o.lo.Y + o.hi.Y) / 2, p.Z)
+			if math.abs(lp.X) < o.half.X + radius and math.abs(lp.Z) < o.half.Z + radius then
+				return true
+			end
 		end
 	end
 	return false
@@ -630,9 +710,6 @@ do
 		box("RingJoint", joints, center + dirOf(a) * ringRadius, Vector3.new(math.cos(a), 0, math.sin(a)), RING_WIDTH + 0.4, len, JOINT_TOP - 0.01, JOINT_COLOR, Enum.Material.SmoothPlastic)
 	end
 	for _, s in straights do
-		if s.external then
-			continue
-		end
 		local from = if s.link then s.t0 else PLAZA_RADIUS - 1
 		local mid = center + s.d * ((from + s.t1) / 2) + Vector3.new(-s.d.Z, 0, s.d.X) * s.off
 		box(s.name .. "Joint", joints, mid, s.d, s.w + 0.4, s.t1 - from, JOINT_TOP - 0.02, JOINT_COLOR, Enum.Material.SmoothPlastic)
@@ -717,9 +794,6 @@ local function allowed(s, l0, l1, keepOut)
 	return list
 end
 for _, s in straights do
-	if s.external then
-		continue
-	end
 	local side = Vector3.new(-s.d.Z, 0, s.d.X)
 	local rows = math.max(1, math.floor(s.w / STONE + 0.5))
 	local rowW = s.w / rows
@@ -784,20 +858,17 @@ curbRing(PLAZA_RADIUS, PLAZA_RADIUS + CURB_WIDTH)
 curbRing(rIn - CURB_WIDTH, rIn)
 curbRing(rOut, rOut + CURB_WIDTH)
 for _, s in straights do
-	if s.link then
-		continue
-	end
 	local side = Vector3.new(-s.d.Z, 0, s.d.X)
 	for _, sign in { -1, 1 } do
 		local l0 = if sign > 0 then s.w / 2 else -s.w / 2 - CURB_WIDTH
 		local l1 = l0 + CURB_WIDTH
 		local lc = (l0 + l1) / 2
-		for _, span in allowed(s, l0, l1, { plaza = CURB_WIDTH, ring = CURB_WIDTH }) do
+		for _, span in allowed(s, s.off + l0, s.off + l1, { plaza = CURB_WIDTH, ring = CURB_WIDTH }) do
 			local t = span[1]
 			while t < span[2] - 0.3 do
 				local t2 = math.min(t + STONE, span[2])
 				local mid = center + s.d * ((t + t2) / 2) + side * (s.off + lc)
-				if not hitsObstacle(mid, 0.2) and not onPad(mid, 0.5) then
+				if curbOk(mid, s) and not onPond(mid, CURB_WIDTH / 2) then
 					box("Curb", curbs, mid, s.d, CURB_WIDTH, t2 - t - 0.08, CURB_TOP, CURB_COLOR, STONE_MATERIAL)
 					curbCount += 1
 				end
@@ -888,7 +959,7 @@ local function edgeDrift(p, along, out)
 	if paved(c + out * 0.5, 0) or paved(tip1 + out * 0.6, 0) or paved(tip2 + out * 0.6, 0) then
 		return
 	end
-	if onPad(c, width / 2) or hitsObstacle(c, width / 2 - 0.5, true) then
+	if onPad(c, width / 2) or hitsObstacle(c, width / 2 - 0.5, true) or onPond(c, width / 2) then
 		return
 	end
 	drift("edge", edgeFolder, c, along, length, width, height)
@@ -906,9 +977,6 @@ edgeCircle(PLAZA_RADIUS, 1) -- 광장 가장자리(밖으로)
 edgeCircle(rIn, -1) -- 둘레길 안쪽(광장 쪽으로)
 edgeCircle(rOut, 1) -- 둘레길 바깥(트리 쪽으로)
 for _, s in straights do
-	if s.link and not s.external then
-		continue
-	end
 	local side = Vector3.new(-s.d.Z, 0, s.d.X)
 	for _, sign in { -1, 1 } do
 		local t = s.t0 + rand(0, EDGE_SPACING)
