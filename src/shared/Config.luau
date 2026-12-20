@@ -145,7 +145,7 @@ Config.GLOBAL_ANNOUNCE_MIN_RARITY = 6 -- 이 등급 이상: 모든 서버 공지
 ----------------------------------------------------------------
 Config.BAG_BASE_SLOTS = 50 -- 기본 가방 칸 수 (종류·특성 확정 후 재검토)
 Config.BAG_MAX_SLOTS = 500 -- 확장 포함 최대 칸 수 (저장 데이터 크기 제한, 미검증)
-Config.BAG_EXPAND_SLOTS = 25 -- [미구현] 확장 1회당 늘어나는 칸 수
+Config.BAG_EXPAND_SLOTS = 25 -- 확장 1회당 늘어나는 칸 수 (로벅스 가방 확장. 코인 확장은 아직 없음)
 Config.BAG_EXPAND_COST_BASE = 5_000 -- [미구현] 첫 코인 확장 비용 (미검증)
 Config.BAG_EXPAND_COST_GROWTH = 3 -- [미구현] 확장할 때마다 비용에 곱하는 배수 (미검증)
 Config.SELL_RATE = 0.25 -- 판매 가격 = 장식 가치 × SELL_RATE (소수점 버림, 최소 1)
@@ -221,18 +221,35 @@ Config.POTION_SPEED_MULT = 0.85 -- 물약 속도 배수 (시간에 곱함)
 -- 게임패스·개발자 상품마다 정하므로, 가격을 바꿀 때는 대시보드와 이 파일을 같이 고친다.
 -- 원화는 400 R$ ≈ $4.99, $1 ≈ ₩1,350 기준 (1 R$ ≈ ₩17)
 ----------------------------------------------------------------
-Config.ROBUX_SPIN_DAILY_LIMIT = 300 -- [미구현] 로벅스 룰렛 하루 구매 상한(회). 상한까지 사면 첫 시크릿까지 약 11일
-Config.GAMEPASS_LUCK_MULT = 1.5 -- [미구현] 행운 게임패스 행운 배수 (BOOST_LUCK_CAP 적용)
-Config.GAMEPASS_SPEED_MULT = 0.85 -- [미구현] 속도 게임패스 속도 배수 (물약과 같이 쓰면 ×0.72)
+-- 상품 id: 크리에이터 대시보드(Monetization → Passes / Developer Products)에서 만든 뒤 숫자를 적는다.
+-- 0이면 그 상품은 '준비 중'으로 보이고 살 수 없다. 서버 결제 처리는 src/server/PurchaseService.luau
+Config.GAMEPASS_IDS = {
+	Luck = 0, -- 행운 게임패스
+	Speed = 0, -- 속도 게임패스
+	Auto = 0, -- 자동 돌리기 게임패스
+}
+Config.PRODUCT_IDS = {
+	Spin50 = 0, -- 룰렛 50회
+	Spin300 = 0, -- 룰렛 300회
+	Potion1 = 0, -- 물약 1개
+	Potion5 = 0, -- 물약 5개
+	BagExpand = 0, -- 가방 확장
+}
+Config.ROBUX_SPIN_PACK = { Spin50 = 50, Spin300 = 300 } -- 개발자 상품 하나로 받는 룰렛 횟수
+Config.ROBUX_POTION_PACK = { Potion1 = 1, Potion5 = 5 } -- 개발자 상품 하나로 받는 물약 수 (바로 마신다: 지속 시간 × 개수)
 
-Config.GAMEPASS_LUCK_PRICE = 199 -- [미구현] 행운 게임패스 (약 ₩3,350)
-Config.GAMEPASS_SPEED_PRICE = 99 -- [미구현] 속도 게임패스 (약 ₩1,670)
-Config.GAMEPASS_AUTO_PRICE = 149 -- [미구현] 자동 돌리기 게임패스 (약 ₩2,510)
-Config.ROBUX_SPIN_50_PRICE = 49 -- [미구현] 룰렛 50회 (약 ₩830)
-Config.ROBUX_SPIN_300_PRICE = 249 -- [미구현] 룰렛 300회, 50회 6번보다 약 15% 저렴 (약 ₩4,190)
-Config.ROBUX_POTION_1_PRICE = 39 -- [미구현] 물약 1개 (약 ₩660)
-Config.ROBUX_POTION_5_PRICE = 149 -- [미구현] 물약 5개, 1개씩보다 약 25% 저렴 (약 ₩2,510)
-Config.ROBUX_BAG_EXPAND_PRICE = 49 -- [미구현] 가방 확장 1회 (약 ₩830)
+Config.ROBUX_SPIN_DAILY_LIMIT = 300 -- 로벅스 룰렛 하루 구매 상한(회). 상한까지 사면 첫 시크릿까지 약 11일. 날짜는 투표권과 같이 UTC VOTE_RESET_HOUR_UTC시에 바뀐다
+Config.GAMEPASS_LUCK_MULT = 1.5 -- 행운 게임패스 행운 배수 (BOOST_LUCK_CAP 적용)
+Config.GAMEPASS_SPEED_MULT = 0.85 -- 속도 게임패스 속도 배수 (물약과 같이 쓰면 ×0.72)
+
+Config.GAMEPASS_LUCK_PRICE = 199 -- 행운 게임패스 (약 ₩3,350)
+Config.GAMEPASS_SPEED_PRICE = 99 -- 속도 게임패스 (약 ₩1,670)
+Config.GAMEPASS_AUTO_PRICE = 149 -- 자동 돌리기 게임패스 (약 ₩2,510)
+Config.ROBUX_SPIN_50_PRICE = 49 -- 룰렛 50회 (약 ₩830)
+Config.ROBUX_SPIN_300_PRICE = 249 -- 룰렛 300회, 50회 6번보다 약 15% 저렴 (약 ₩4,190)
+Config.ROBUX_POTION_1_PRICE = 39 -- 물약 1개 (약 ₩660)
+Config.ROBUX_POTION_5_PRICE = 149 -- 물약 5개, 1개씩보다 약 25% 저렴 (약 ₩2,510)
+Config.ROBUX_BAG_EXPAND_PRICE = 49 -- 가방 확장 1회 (약 ₩830)
 
 ----------------------------------------------------------------
 -- 값 확인 (표 길이가 안 맞으면 게임 시작 때 바로 알려준다)

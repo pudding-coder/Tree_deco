@@ -22,7 +22,9 @@
         "ReleaseHold": { "$className": "RemoteEvent" },
         "VoteResult": { "$className": "RemoteEvent" },
         "VoteReceived": { "$className": "RemoteEvent" },
-        "GetLeaderboard": { "$className": "RemoteFunction" }
+        "GetLeaderboard": { "$className": "RemoteFunction" },
+        "Purchase": { "$className": "RemoteFunction" },
+        "PurchaseGranted": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": {

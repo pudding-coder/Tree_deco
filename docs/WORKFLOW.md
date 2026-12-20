@@ -193,3 +193,30 @@ tools/deploy/deploy.sh --publish  # 실제로 올림
 - **새 장식 모델(Blender) 같이 넣기**: `python3 tools/deploy/upload_models.py assets/models/decorations build/models <id> ...`로 FBX를 올리고 `.rbxm`을 받은 뒤, `INSERT_MODELS="<id>=build/models/<id>.rbxm ..." tools/deploy/deploy.sh --publish`로 배포하면 지금 게임의 `DecorationModels`에 넣어서 올린다. API 키에 **Assets API Read·Write** 권한이 있어야 한다. 한 번 넣어 올린 모델은 다음 배포부터 그대로 남는다.
 - **빙어 체험 존 통나무 산장 넣기·바꾸기**: `LOG_CABIN=build/models/LogCabin.rbxm tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `IceFishingZone`에 산장을 놓고(있으면 새로) 울타리 입구·길을 맞춘다. 자세한 것은 [MAP.md](MAP.md) 2-2의 "통나무 산장".
 - 처음 쓰는 컴퓨터에서 직접 돌릴 때는 `rokit install`로 rojo·lune을 받고 `ROBLOX_API_KEY`에 키를 넣는다.
+
+---
+
+## 로벅스 상품 등록
+
+결제 코드는 `src/server/PurchaseService.luau`에 있고, 상품 id가 0인 동안은 게임에서 '준비 중'으로 보인다. 상품을 대시보드에서 만들고 id를 `src/shared/Config.luau`에 적은 뒤 배포하면 팔기 시작한다.
+
+1. [Creator Dashboard](https://create.roblox.com/dashboard/creations) → 크리스마스 트리 뽑기 → **Monetization**.
+2. **Passes**에서 게임패스 3개를 만들고, 각각 **Sales**에서 판매를 켜고 가격을 넣는다.
+3. **Developer Products**에서 개발자 상품 5개를 만들고 가격을 넣는다.
+4. 만든 상품마다 id(숫자)를 복사해 `Config.luau`에 적는다.
+
+| 종류 | 이름(예시) | 가격(R$) | Config에 적을 곳 |
+| --- | --- | --- | --- |
+| 게임패스 | 행운 게임패스 | 199 | `GAMEPASS_IDS.Luck` |
+| 게임패스 | 속도 게임패스 | 99 | `GAMEPASS_IDS.Speed` |
+| 게임패스 | 자동 돌리기 | 149 | `GAMEPASS_IDS.Auto` |
+| 개발자 상품 | 룰렛 50회 | 49 | `PRODUCT_IDS.Spin50` |
+| 개발자 상품 | 룰렛 300회 | 249 | `PRODUCT_IDS.Spin300` |
+| 개발자 상품 | 물약 1개 | 39 | `PRODUCT_IDS.Potion1` |
+| 개발자 상품 | 물약 5개 | 149 | `PRODUCT_IDS.Potion5` |
+| 개발자 상품 | 가방 확장 | 49 | `PRODUCT_IDS.BagExpand` |
+
+- 가격은 대시보드 값으로 결제된다. 대시보드 가격을 바꾸면 `Config.luau`의 `*_PRICE`(화면 표시용)도 같이 고친다.
+- id는 Claude에게 붙여 넣어 주면 `Config.luau`에 적고 배포까지 한다.
+- Studio에서 사 보면 실제 로벅스가 나가지 않는 테스트 구매다. 결제 흐름은 Studio **Play**로 먼저 확인한다.
+- Claude가 Open Cloud로 상품을 직접 만들려면 API 키에 게임패스·개발자 상품 쓰기 권한이 있어야 한다(지금 키 `클로드`에는 없다).

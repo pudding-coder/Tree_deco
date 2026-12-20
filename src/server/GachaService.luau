@@ -27,22 +27,36 @@ local function isPotionActive(profile): boolean
 	return profile.potionEndsAt > now()
 end
 
--- 행운 부스트 = 물약 × (게임패스는 로벅스 작업 때 추가). 상한은 Gacha.GetLuckMultiplier에서 적용
+-- 행운 부스트 = 물약 × 행운 게임패스. 상한(BOOST_LUCK_CAP)은 Gacha.GetLuckMultiplier에서 적용
 local function getLuckBoost(player: Player): number
 	local profile = PlayerData.Get(player)
-	if profile and isPotionActive(profile) then
-		return Config.POTION_LUCK_MULT
+	if not profile then
+		return 1
 	end
-	return 1
+	local boost = 1
+	if isPotionActive(profile) then
+		boost *= Config.POTION_LUCK_MULT
+	end
+	if profile.passes.Luck then
+		boost *= Config.GAMEPASS_LUCK_MULT
+	end
+	return boost
 end
 
--- 속도 부스트 (시간에 곱함)
+-- 속도 부스트 (시간에 곱함) = 물약 × 속도 게임패스
 local function getSpeedBoost(player: Player): number
 	local profile = PlayerData.Get(player)
-	if profile and isPotionActive(profile) then
-		return Config.POTION_SPEED_MULT
+	if not profile then
+		return 1
 	end
-	return 1
+	local boost = 1
+	if isPotionActive(profile) then
+		boost *= Config.POTION_SPEED_MULT
+	end
+	if profile.passes.Speed then
+		boost *= Config.GAMEPASS_SPEED_MULT
+	end
+	return boost
 end
 
 -- 초당 전시 수익 (코인 룰렛·물약 가격이 여기에 비례한다)
@@ -122,6 +136,13 @@ function GachaService.BuildState(player: Player)
 		ownedEffects = PlayerData.OwnedEffectList(profile.ownedEffects),
 		effect = profile.effect,
 		floor = table.clone(profile.floor),
+
+		-- 로벅스 결제
+		robuxSpins = profile.robuxSpins,
+		robuxSpinDay = profile.robuxSpinDay,
+		robuxSpinBought = profile.robuxSpinBought,
+		passes = table.clone(profile.passes),
+		paidRandomRestricted = profile.paidRandomRestricted,
 	}
 end
 
@@ -181,7 +202,7 @@ local function fail(reason: string)
 end
 
 local function onSpin(player: Player, kind: any)
-	if kind ~= "free" and kind ~= "coin" then
+	if kind ~= "free" and kind ~= "coin" and kind ~= "robux" then
 		return fail("잘못된 요청입니다")
 	end
 
@@ -206,6 +227,12 @@ local function onSpin(player: Player, kind: any)
 			return fail("무료 룰렛을 기다리는 중입니다")
 		end
 		profile.nextFreeSpinAt = t + Gacha.GetFreeCooldown(profile.speedLevel, speedBoost)
+	elseif kind == "robux" then
+		-- 로벅스로 사 둔 룰렛 횟수를 하나 쓴다
+		if profile.robuxSpins <= 0 then
+			return fail("남은 룰렛 횟수가 없습니다")
+		end
+		profile.robuxSpins -= 1
 	else
 		local cost = Gacha.GetCoinSpinCost(getCostLuck(player, profile), getIncomePerSec(player))
 		if profile.coins < cost then

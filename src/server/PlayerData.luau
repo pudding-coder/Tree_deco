@@ -24,6 +24,8 @@ local STORE_NAME = "PlayerData_v1"
 local DATA_VERSION = 2 -- 2: 가방이 등급별 개수에서 장식·특성 칸 목록으로 바뀜
 local AUTOSAVE_INTERVAL = 60 -- 초
 local MAX_RETRIES = 3
+local RECEIPT_KEEP = 100 -- 저장해 둘 최근 영수증 수
+PlayerData.RECEIPT_KEEP = RECEIPT_KEEP
 local SHUTDOWN_SAVE_TIMEOUT = 25 -- 서버가 꺼질 때 저장을 기다리는 최대 시간(초)
 
 local IS_STUDIO = RunService:IsStudio()
@@ -72,12 +74,19 @@ local function newProfile()
 		ownedEffects = {}, -- [id] = true
 		effect = nil, -- 켠 트리 효과 id (하나) 또는 nil
 		floor = {}, -- 켠 바닥 아이템 id 목록 (Config.MAX_FLOOR_ITEMS개까지, 순서 = 바닥 자리 순서)
+		-- 로벅스 결제 (PurchaseService)
+		robuxSpins = 0, -- 로벅스로 사 두고 아직 안 돌린 룰렛 횟수
+		robuxSpinDay = 0, -- 로벅스 룰렛을 산 날짜 번호 (Gacha.GetVoteDay)
+		robuxSpinBought = 0, -- 그날 산 로벅스 룰렛 횟수 (ROBUX_SPIN_DAILY_LIMIT)
+		receipts = {}, -- 이미 지급한 개발자 상품 영수증 id (최근 RECEIPT_KEEP개). 같은 영수증을 두 번 주지 않는다
 
 		-- 아래는 저장하지 않는 값
 		displayStartedAt = workspace:GetServerTimeNow(), -- 이번 접속에서 전시를 시작한 서버 시각 (전시 시간 보너스)
 		coinCarry = 0, -- 초당 수입의 소수점 부분을 모아 두는 곳
 		nextFreeSpinAt = 0, -- 서버 시각(workspace:GetServerTimeNow())
 		busyUntil = 0, -- 룰렛 연출이 끝나는 서버 시각
+		passes = {}, -- 가진 게임패스: [Luck/Speed/Auto] = true (접속할 때 PurchaseService가 확인)
+		paidRandomRestricted = false, -- 이 플레이어 지역에서 유료 랜덤 상품(로벅스 룰렛)을 팔 수 없는지
 		canSave = true,
 	}
 end
@@ -137,6 +146,10 @@ local function serialize(profile)
 		ownedEffects = ownedList(profile.ownedEffects),
 		effect = profile.effect,
 		floor = table.clone(profile.floor),
+		robuxSpins = profile.robuxSpins,
+		robuxSpinDay = profile.robuxSpinDay,
+		robuxSpinBought = profile.robuxSpinBought,
+		receipts = table.clone(profile.receipts),
 	}
 end
 
@@ -232,7 +245,17 @@ local function reconcile(saved)
 		end
 	end
 
-	local potionRemaining = readInt(saved.potionRemaining, 0, 7 * 24 * 3600, 0)
+	profile.robuxSpins = readInt(saved.robuxSpins, 0, math.huge, 0)
+	profile.robuxSpinDay = readInt(saved.robuxSpinDay, 0, math.huge, 0)
+	profile.robuxSpinBought = readInt(saved.robuxSpinBought, 0, math.huge, 0)
+	if type(saved.receipts) == "table" then
+		for _, id in saved.receipts do
+			if type(id) == "string" and #profile.receipts < RECEIPT_KEEP then
+				table.insert(profile.receipts, id)
+			end
+		end
+	end
+	local potionRemaining = readInt(saved.potionRemaining, 0, 30 * 24 * 3600, 0)
 	if potionRemaining > 0 then
 		profile.potionEndsAt = workspace:GetServerTimeNow() + potionRemaining
 	end
@@ -399,6 +422,18 @@ function PlayerData.RemoveEmptyStacks(profile)
 		end
 	end
 	profile.stacks = kept
+end
+
+-- 지금 바로 저장한다 (결제 지급 직후). 저장할 수 없는 테스트(Studio)면 true
+function PlayerData.SaveNow(player: Player): boolean
+	local profile = profiles[player]
+	if not profile then
+		return false
+	end
+	pendingSaves += 1
+	local ok = saveData(player.UserId, profile)
+	pendingSaves -= 1
+	return ok
 end
 
 function PlayerData.AddCoins(player: Player, amount: number)
