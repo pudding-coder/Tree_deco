@@ -1,3 +1,7 @@
+-- 폰에서 늘 가로 화면으로 시작한다. 플레이스 파일의 StarterGui.ScreenOrientation 값과 상관없이 여기서 정한다
+-- (LandscapeSensor: 가로로 고정하고, 폰을 뒤집으면 반대쪽 가로로 돈다)
+game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
+
 local GachaUI = require(script.Parent.GachaUI)
 local TraitAnimator = require(script.Parent.TraitAnimator)
 local Footsteps = require(script.Parent.Footsteps)
