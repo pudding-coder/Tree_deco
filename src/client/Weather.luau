@@ -4,6 +4,7 @@
 --   단계별 모양은 아래 SKY_LOOKS. 시각(ClockTime)·밝기·빛 색·Atmosphere 색을 단계 사이에서 부드럽게 섞는다
 --   밤에는 맵 가로등 불빛(LAMP_FOLDERS 안의 Light)을 lamp 배수만큼 밝게 한다
 -- 눈: Workspace 속성 Snowing이 true면 내 카메라 위에서 눈송이가 떨어진다. 그치고 내릴 때 Config.SNOW_FADE_SECONDS 동안 서서히 바뀐다
+--   통나무 산장 같은 실내(아래 SHELTER_*)에 들어가 있으면 눈이 내리지 않는다
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -58,6 +59,12 @@ local LAMP_FOLDERS = { "MapLamps", "MapDecor", "IceFishingZone" }
 local LAMP_UPDATE_INTERVAL = 0.5 -- 불빛 밝기를 고치는 간격(초)
 
 local SNOW_HEIGHT = 45 -- 카메라 위 몇 스터드에서 눈이 시작되는지
+
+-- 눈이 안 들어오는 실내: 내 캐릭터나 카메라가 이 상자 안에 있으면 눈을 멈추고 떨어지던 눈송이도 지운다
+--   빙어 체험 존 통나무 산장(IceFishingZone.LogCabin): 충돌 파트(바닥·벽)를 감싼 상자 + 지붕 높이
+--   그 밖에 속성 NoSnow = true인 모델·파트: 그 상자 그대로
+local SHELTER_ROOF_EXTRA = 8 -- 산장 벽 위로 지붕까지 더 올리는 높이(스터드)
+local SHELTER_REFRESH = 2 -- 실내 상자를 다시 찾는 간격(초). 맵이 늦게 들어와도 잡힌다
 
 local function smooth(a: number): number
 	return a * a * (3 - 2 * a)
@@ -178,6 +185,66 @@ local function makeSnow(): (BasePart, ParticleEmitter)
 	return part, e
 end
 
+type Shelter = { cf: CFrame, half: Vector3 }
+
+-- 산장 충돌 파트(Collision 폴더)를 바닥 파트 기준으로 감싼 상자 (문 앞 매트·문 위 등불은 빠진다)
+local function cabinShelter(cabin: Instance): Shelter?
+	local collision = cabin:FindFirstChild("Collision")
+	local floor = collision and collision:FindFirstChild("Floor")
+	if not (floor and floor:IsA("BasePart")) then
+		return nil
+	end
+	local frame = floor.CFrame
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = -lo
+	for _, p in (collision :: Instance):GetChildren() do
+		if p:IsA("BasePart") then
+			local h = p.Size / 2
+			for _, c in { Vector3.new(-1, -1, -1), Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, -1),
+				Vector3.new(1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1) } do
+				local v = frame:PointToObjectSpace((p.CFrame * CFrame.new(h * c)).Position)
+				lo = lo:Min(v)
+				hi = hi:Max(v)
+			end
+		end
+	end
+	hi += Vector3.new(0, SHELTER_ROOF_EXTRA, 0)
+	return { cf = frame * CFrame.new((lo + hi) / 2), half = (hi - lo) / 2 }
+end
+
+local function findShelters(): { Shelter }
+	local list = {}
+	local zone = workspace:FindFirstChild("IceFishingZone")
+	local cabin = zone and zone:FindFirstChild("LogCabin")
+	if cabin then
+		local s = cabinShelter(cabin)
+		if s then
+			table.insert(list, s)
+		end
+	end
+	for _, d in workspace:GetDescendants() do
+		if d:GetAttribute("NoSnow") == true then
+			if d:IsA("Model") then
+				local cf, size = d:GetBoundingBox()
+				table.insert(list, { cf = cf, half = size / 2 })
+			elseif d:IsA("BasePart") then
+				table.insert(list, { cf = d.CFrame, half = d.Size / 2 })
+			end
+		end
+	end
+	return list
+end
+
+local function insideAny(shelters: { Shelter }, pos: Vector3): boolean
+	for _, s in shelters do
+		local v = s.cf:PointToObjectSpace(pos)
+		if math.abs(v.X) <= s.half.X and math.abs(v.Y) <= s.half.Y and math.abs(v.Z) <= s.half.Z then
+			return true
+		end
+	end
+	return false
+end
+
 function Weather.Start()
 	local steps, total = buildSteps()
 	local atmo = findAtmosphere()
@@ -191,6 +258,10 @@ function Weather.Start()
 	end
 	local snowAmount = 0 -- 0 = 안 옴, 1 = 가장 많이
 	local lampTimer = 0
+	local shelters: { Shelter } = {}
+	local shelterTimer = SHELTER_REFRESH -- 처음 프레임에 바로 찾는다
+	local wasInside = false
+	local player = game:GetService("Players").LocalPlayer
 
 	RunService.RenderStepped:Connect(function(dt)
 		-- 눈
@@ -202,8 +273,20 @@ function Weather.Start()
 			snowAmount = math.max(0, snowAmount - fadeStep)
 		end
 		if snowPart and snowEmitter then
-			snowEmitter.Rate = Config.SNOW_RATE * snowAmount
+			shelterTimer += dt
+			if shelterTimer >= SHELTER_REFRESH then
+				shelterTimer = 0
+				shelters = findShelters()
+			end
 			local cam = workspace.CurrentCamera
+			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+			local inside = (cam ~= nil and insideAny(shelters, cam.CFrame.Position))
+				or (root ~= nil and root:IsA("BasePart") and insideAny(shelters, root.Position))
+			if inside and not wasInside then
+				snowEmitter:Clear() -- 지붕을 뚫고 떨어지던 눈송이를 지운다
+			end
+			wasInside = inside
+			snowEmitter.Rate = if inside then 0 else Config.SNOW_RATE * snowAmount
 			if cam then
 				snowPart.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, SNOW_HEIGHT, 0))
 			end

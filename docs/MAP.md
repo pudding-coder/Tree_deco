@@ -1160,6 +1160,7 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 - 불빛: `CeilingLamp`, `FireLight`, `DoorLight` (밤에 `Weather.luau`가 밝힌다).
 - `ice_fishing_zone.lua`를 다시 돌려도 `LogCabin`은 지우지 않고 그대로 옮겨 담는다. 산장 쪽 울타리 입구와 길도 같이 만든다.
 - `wall_lamps.lua`는 산장을 가로지르는 전구 줄을 걸지 않는다.
+- 산장 안에 들어가면 눈이 내리지 않는다(`src/client/Weather.luau`가 `Collision` 파트로 벽 안쪽을 잡는다. 아래 2-4).
 
 **모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다)
 
@@ -1273,7 +1274,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 
 - 하늘은 **낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮**을 계속 왔다갔다한다. 저녁이 가장 길다. 머무는 시간은 `Config.luau`의 `SKY_DAY_SECONDS`·`SKY_SUNSET_SECONDS`·`SKY_EVENING_SECONDS`·`SKY_NIGHT_SECONDS`, 넘어가는 시간은 `SKY_CHANGE_SECONDS`.
 - 단계별 색(시각, 햇빛 세기, 그늘 색, Atmosphere 색)은 `src/client/Weather.luau`의 `SKY_LOOKS`에서 고친다. 밤에는 `MapLamps`·`MapDecor`·`IceFishingZone` 안 불빛이 `lamp` 배수만큼 밝아진다.
-- 눈은 서버가 정한 때에 모두의 화면에서 같이 내린다. 간격은 `SNOW_CLEAR_SECONDS`, 내리는 시간은 `SNOW_FALL_SECONDS`, 양은 `SNOW_RATE`. 눈송이는 각자 카메라 위에서만 만들어져 맵 크기와 상관없다(지붕 아래에도 내린다).
+- 눈은 서버가 정한 때에 모두의 화면에서 같이 내린다. 간격은 `SNOW_CLEAR_SECONDS`, 내리는 시간은 `SNOW_FALL_SECONDS`, 양은 `SNOW_RATE`. 눈송이는 각자 카메라 위에서만 만들어져 맵 크기와 상관없다. 그래서 지붕을 뚫고 내리므로, 내 캐릭터나 카메라가 빙어 체험 존 통나무 산장(`IceFishingZone.LogCabin`의 벽 안쪽, 지붕까지) 안에 있으면 눈을 멈추고 떨어지던 눈송이도 지운다(`src/client/Weather.luau`의 `SHELTER_*`). 다른 건물도 막고 싶으면 그 모델이나 투명 파트에 속성 `NoSnow` = true를 붙인다(그 상자 안에서 눈이 멈춘다).
 - Studio의 `Lighting`을 직접 맞추며 보고 싶으면 `SKY_CYCLE_ENABLED = false`로 잠시 끈다(눈은 `SNOW_ENABLED`). 켜져 있으면 Lighting의 시각·밝기·그늘 색·Atmosphere 값은 Play 중에 코드가 덮어쓴다. Sky(하늘 그림)·Bloom·SunRays는 건드리지 않으므로 Creator Store 하늘 그림을 `Lighting`에 넣어도 그대로 쓰인다.
 
 ---
@@ -1310,6 +1311,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 - 불빛: `CeilingLamp`, `FireLight`, `DoorLight` (밤에 `Weather.luau`가 밝힌다).
 - `ice_fishing_zone.lua`를 다시 돌려도 `LogCabin`은 지우지 않고 그대로 옮겨 담는다. 산장 쪽 울타리 입구와 길도 같이 만든다.
 - `wall_lamps.lua`는 산장을 가로지르는 전구 줄을 걸지 않는다.
+- 산장 안에 들어가면 눈이 내리지 않는다(`src/client/Weather.luau`가 `Collision` 파트로 벽 안쪽을 잡는다. 아래 2-4).
 
 **모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다)
 
@@ -1423,7 +1425,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 
 - 하늘은 **낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮**을 계속 왔다갔다한다. 저녁이 가장 길다. 머무는 시간은 `Config.luau`의 `SKY_DAY_SECONDS`·`SKY_SUNSET_SECONDS`·`SKY_EVENING_SECONDS`·`SKY_NIGHT_SECONDS`, 넘어가는 시간은 `SKY_CHANGE_SECONDS`.
 - 단계별 색(시각, 햇빛 세기, 그늘 색, Atmosphere 색)은 `src/client/Weather.luau`의 `SKY_LOOKS`에서 고친다. 밤에는 `MapLamps`·`MapDecor`·`IceFishingZone` 안 불빛이 `lamp` 배수만큼 밝아진다.
-- 눈은 서버가 정한 때에 모두의 화면에서 같이 내린다. 간격은 `SNOW_CLEAR_SECONDS`, 내리는 시간은 `SNOW_FALL_SECONDS`, 양은 `SNOW_RATE`. 눈송이는 각자 카메라 위에서만 만들어져 맵 크기와 상관없다(지붕 아래에도 내린다).
+- 눈은 서버가 정한 때에 모두의 화면에서 같이 내린다. 간격은 `SNOW_CLEAR_SECONDS`, 내리는 시간은 `SNOW_FALL_SECONDS`, 양은 `SNOW_RATE`. 눈송이는 각자 카메라 위에서만 만들어져 맵 크기와 상관없다. 그래서 지붕을 뚫고 내리므로, 내 캐릭터나 카메라가 빙어 체험 존 통나무 산장(`IceFishingZone.LogCabin`의 벽 안쪽, 지붕까지) 안에 있으면 눈을 멈추고 떨어지던 눈송이도 지운다(`src/client/Weather.luau`의 `SHELTER_*`). 다른 건물도 막고 싶으면 그 모델이나 투명 파트에 속성 `NoSnow` = true를 붙인다(그 상자 안에서 눈이 멈춘다).
 - Studio의 `Lighting`을 직접 맞추며 보고 싶으면 `SKY_CYCLE_ENABLED = false`로 잠시 끈다(눈은 `SNOW_ENABLED`). 켜져 있으면 Lighting의 시각·밝기·그늘 색·Atmosphere 값은 Play 중에 코드가 덮어쓴다. Sky(하늘 그림)·Bloom·SunRays는 건드리지 않으므로 Creator Store 하늘 그림을 `Lighting`에 넣어도 그대로 쓰인다.
 
 ---
