@@ -14,9 +14,9 @@
 
 | 등급 | id | 이름 | 모양 | 올린 모델 에셋 |
 | --- | --- | --- | --- | --- |
-| Common | `FishSmelt` | 일반 빙어 | 작고 은빛, 큰 눈, 분홍 볼 | 아직 안 올림 |
+| Common | `FishSmelt` | 일반 빙어 | 실제 빙어처럼 가늘고 긴 몸, 올리브색 등·은색 옆·푸른 옆줄 | 아직 안 올림 |
 | Common | `FishOldBoot` | 썩은 장화 | 낡은 갈색 장화, 끈·이끼·물방울 | 아직 안 올림 |
-| Rare | `FishSantaSmelt` | 산타 빙어 | 빙어 + 산타 모자 | 아직 안 올림 |
+| Rare | `FishSantaSmelt` | 산타 빙어 | 일반 빙어 + 작은 산타 모자 | 아직 안 올림 |
 | Legendary | `FishGoldenSmelt` | 황금 빙어 | 금속 금색 몸 (게임 안에서 금빛 반짝이) | 아직 안 올림 |
 | Mystic | `FishTralalero` | 트랄랄레로 | 기존 `TralaleroKeyring` 모델을 쓴다(`model = "TralaleroKeyring"`) | 기존 것 |
 | Secret | `FishGalaxySmelt` | 은하수 빙어 | 보라·파랑 몸, 네온 별 (게임 안에서 별 파티클) | 아직 안 올림 |

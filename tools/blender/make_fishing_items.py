@@ -1,12 +1,12 @@
 """빙어 낚시 아이템 5개를 만들어 .blend / .fbx / 미리보기 그림으로 저장한다. (트랄랄레로는 TralaleroKeyring 모델을 쓴다)
 
-  FishSmelt        일반 빙어      작고 은빛. 큰 눈, 등은 푸른 회색, 배는 흰색
+  FishSmelt        일반 빙어      실제 빙어처럼 가늘고 긴 몸. 등은 올리브색, 옆은 은색에 푸른 옆줄, 배는 흰색
   FishOldBoot      썩은 장화      낡은 갈색 장화. 구멍·끈·이끼, 밑창에서 물방울이 떨어진다
   FishSantaSmelt   산타 빙어      빙어가 산타 모자를 썼다
   FishGoldenSmelt  황금 빙어      금속 금색 빙어 (반짝이 파티클은 게임 안에서 붙인다)
   FishGalaxySmelt  은하수 빙어    보라·파랑 은하수 몸에 노란 별이 박혀 있다 (별 파티클은 게임 안에서 붙인다)
 
-모양 기준: 기존 장식처럼 귀엽고 과장된 모양 (사실적인 물고기가 아님). 몸은 눈이 큰 통통한 물고기.
+모양 기준: 빙어 네 가지는 실제 빙어 그림처럼 가늘고 긴 몸(길이 : 높이 = 약 7 : 1)이다. 장화는 귀엽게 과장한 모양.
 색은 색마다 물체를 따로 나눠 둔다(물체 이름 = <id>_<색 이름>). Roblox에 올린 뒤 tools/deploy/insert_models.luau가
 이름 끝의 색 이름으로 색을 칠한다. 색 이름이 Metal로 끝나면 금속 재질, Neon으로 끝나면 네온 재질이 된다.
 색 표는 <폴더>/fishing_items_colors.json 으로 저장한다.
@@ -30,16 +30,17 @@ from mathutils import Matrix, Vector
 
 # ---------------------------------------------------------------- 색 (R, G, B) 0~255
 COLORS = {
-    # 빙어
-    "Silver": (214, 224, 234),       # 몸 옆
-    "Back": (128, 158, 190),         # 등
-    "Belly": (248, 250, 253),        # 배
-    "Stripe": (176, 196, 220),       # 옆줄
-    "Fin": (186, 208, 230),          # 지느러미
-    "EyeWhite": (255, 255, 255),
-    "EyeBlack": (22, 24, 34),
-    "Blush": (250, 160, 175),        # 볼
-    "Mouth": (90, 50, 60),
+    # 빙어 (실제 빙어 색)
+    "Silver": (196, 204, 210),       # 몸 옆 (은색)
+    "Back": (104, 108, 62),          # 등 (올리브)
+    "Belly": (244, 245, 238),        # 배
+    "Stripe": (150, 172, 214),       # 옆줄 (푸른 은빛 띠)
+    "Gill": (160, 176, 194),         # 머리·아가미 덮개 (푸른 회색)
+    "Fin": (206, 210, 196),          # 지느러미 (옅은 회백색)
+    "FinRay": (150, 156, 140),       # 지느러미 결
+    "EyeWhite": (236, 234, 214),
+    "EyeBlack": (22, 24, 30),
+    "Mouth": (98, 108, 116),         # 입선·아가미 선
     # 산타 모자
     "HatRed": (214, 36, 44),
     "HatWhite": (250, 250, 248),
@@ -305,79 +306,122 @@ def smooth_sections(prof, steps=4):
 
 
 # ================================================================ 빙어 몸 (네 가지 빙어가 같이 쓴다)
-# 몸 단면: (x, 옆 반지름, 위아래 반지름, 가운데 높이). 왼쪽(-X)이 머리. 머리가 크고 통통한 귀여운 비율
+# 실제 빙어처럼 가늘고 긴 몸 (길이 : 높이 = 약 7 : 1). 뾰족한 주둥이, 아래턱이 조금 나오고,
+# 등은 올리브색, 옆은 은색에 푸른 옆줄, 배는 흰색. 등지느러미는 몸 가운데, 꼬리 앞에 작은 기름지느러미.
+# 몸 단면: (x, 옆 반지름, 위아래 반지름, 가운데 높이). 왼쪽(-X)이 머리
 SMELT_PROFILE = [
-    (-1.30, 0.05, 0.05, 0.00), (-1.22, 0.24, 0.28, 0.02), (-1.02, 0.36, 0.42, 0.04), (-0.70, 0.42, 0.50, 0.05),
-    (-0.30, 0.41, 0.48, 0.04), (0.15, 0.34, 0.40, 0.02), (0.60, 0.22, 0.26, 0.01), (0.95, 0.11, 0.13, 0.0),
-    (1.10, 0.07, 0.08, 0.0),
+    (-1.52, 0.015, 0.02, -0.03), (-1.44, 0.05, 0.065, -0.02), (-1.28, 0.09, 0.12, -0.005), (-1.05, 0.12, 0.170, 0.005),
+    (-0.70, 0.14, 0.210, 0.015), (-0.25, 0.145, 0.225, 0.02), (0.20, 0.13, 0.200, 0.015), (0.60, 0.10, 0.150, 0.005),
+    (0.95, 0.06, 0.090, 0.0), (1.15, 0.04, 0.060, 0.0), (1.22, 0.035, 0.070, 0.0),
 ]
+HEAD_END = -1.0   # 이 앞이 머리(아가미 덮개까지)
 
 
-def smelt(m, body, back, belly, fin, stripe=None, eye=True, blush=True, mouth=True):
-    """빙어 한 마리. 색 이름을 바꿔 산타·황금·은하수 빙어도 만든다. 돌아온 값: 머리 꼭대기 근처 점"""
+def smelt_ry(x):
+    """x 자리의 몸 옆 반지름(몸 표면 Y)"""
+    for (x0, ry0, _, _), (x1, ry1, _, _) in zip(SMELT_PROFILE, SMELT_PROFILE[1:]):
+        if x0 <= x <= x1:
+            return ry0 + (ry1 - ry0) * (x - x0) / (x1 - x0)
+    return None
+
+
+def smelt(m, body, back, belly, fin, stripe=None, head=None, eye=True):
+    """빙어 한 마리. 색 이름을 바꿔 산타·황금·은하수 빙어도 만든다. 돌아온 값: 머리 꼭대기 점"""
+    head = head or body
+
     def color_of(x, th):
         s = math.sin(th)
-        if s > 0.55:
+        if s > 0.5:
             return back
+        if x < HEAD_END:
+            return head
         if s < -0.45:
             return belly
-        if stripe and abs(s - 0.18) < 0.07 and -0.9 < x < 0.85:
+        if stripe and -0.05 < s < 0.22 and x < 1.0:
             return stripe
         return body
-    for color, o in loft(smooth_sections(SMELT_PROFILE), color_of).items():
+    for color, o in loft(smooth_sections(SMELT_PROFILE, steps=4), color_of, segs=28).items():
         m.add(o, color)
-    # 갈라진 꼬리 (둥글게 부풀린 지느러미)
-    m.add(slab([(1.02, 0.0), (1.30, 0.40), (1.52, 0.46), (1.44, 0.18), (1.36, 0.0), (1.44, -0.18), (1.52, -0.46),
-                (1.30, -0.40)], 0.07, bevel=0.03), fin)
-    # 등지느러미·배지느러미·가슴지느러미
-    m.add(slab([(-0.25, 0.46), (0.05, 0.72), (0.30, 0.66), (0.35, 0.36)], 0.06, bevel=0.025), fin)
-    m.add(slab([(0.55, 0.22), (0.72, 0.38), (0.80, 0.16)], 0.05, bevel=0.02), fin)
-    m.add(slab([(0.15, -0.36), (0.40, -0.52), (0.52, -0.28)], 0.05, bevel=0.02), fin)
+    t = 0.022   # 지느러미 두께 (얇은 판)
+
+    def fin_part(outline, base, edge, n, place=None):
+        """지느러미 판 + 결(가는 줄). base: 몸에 붙는 두 점, edge: 바깥 가장자리 두 점. 결은 base에서 edge로 n개"""
+        objs = [slab(outline, t, bevel=0.006)]
+        for k in range(n):
+            u = (k + 0.5) / n
+            a = Vector(base[0]).lerp(Vector(base[1]), u)
+            b = Vector(edge[0]).lerp(Vector(edge[1]), u)
+            b = a.lerp(b, 0.94)
+            for side in (-1, 1):
+                objs.append(tube([(a.x, side * (t / 2 + 0.002), a.y), (b.x, side * (t / 2 + 0.002), b.y)], 0.0045, res=1))
+        if place:
+            for o in objs:
+                o.data.transform(place)
+        m.add(objs[0], fin)
+        for o in objs[1:]:
+            m.add(o, ray)
+    ray = "FinRay" if fin == "Fin" else fin
+    # 갈라진 꼬리: 위아래 갈래를 따로 (결이 갈래 끝으로 퍼진다)
+    fin_part([(1.17, 0.0), (1.27, 0.07), (1.56, 0.34), (1.63, 0.31), (1.47, 0.02), (1.17, 0.0)][:-1],
+             ((1.19, 0.01), (1.20, 0.07)), ((1.47, 0.03), (1.60, 0.32)), 7)
+    fin_part([(1.17, 0.0), (1.47, -0.02), (1.63, -0.31), (1.56, -0.34), (1.27, -0.07)],
+             ((1.20, -0.07), (1.19, -0.01)), ((1.60, -0.32), (1.47, -0.03)), 7)
+    # 등지느러미(몸 가운데, 뒤로 누운 부채꼴)
+    fin_part([(-0.18, 0.21), (0.03, 0.46), (0.12, 0.49), (0.19, 0.44), (0.27, 0.20)],
+             ((-0.16, 0.21), (0.25, 0.20)), ((0.04, 0.46), (0.21, 0.43)), 9)
+    # 기름지느러미 (결 없음)
+    m.add(slab([(0.74, 0.12), (0.84, 0.19), (0.92, 0.10)], t, bevel=0.006), fin)
+    # 배지느러미·뒷지느러미
+    fin_part([(-0.02, -0.19), (0.10, -0.40), (0.20, -0.38), (0.24, -0.17)],
+             ((0.0, -0.19), (0.22, -0.17)), ((0.10, -0.39), (0.20, -0.37)), 6)
+    fin_part([(0.52, -0.13), (0.60, -0.29), (0.95, -0.21), (0.93, -0.08)],
+             ((0.55, -0.13), (0.92, -0.09)), ((0.61, -0.28), (0.94, -0.20)), 9)
+    # 가슴지느러미 (아가미 뒤, 옆으로 살짝 벌어짐)
     for side in (-1, 1):
-        f = slab([(-0.55, -0.10), (-0.25, -0.02), (-0.18, -0.26), (-0.42, -0.28)], 0.05, bevel=0.02)
-        f.location = (0, side * 0.36, 0)
-        f.rotation_euler = rad(side * 18, 0, 0)
-        m.add(f, fin)
+        place = Matrix.Translation((0, side * 0.125, 0)) @ Matrix.Rotation(math.radians(side * 14), 4, "X")
+        fin_part([(-0.96, -0.07), (-0.60, -0.15), (-0.58, -0.21), (-0.93, -0.14)],
+                 ((-0.955, -0.075), (-0.935, -0.135)), ((-0.61, -0.155), (-0.59, -0.205)), 4, place)
+    # 아래턱 (주둥이 아래로 조금 나온다)과 입선
+    m.add(sphere(1.0, (-1.40, 0, -0.065), scale=(0.15, 0.045, 0.026), seg=16, rings=8), head)
+    for side in (-1, 1):
+        pts = [(-1.53 + 0.035 * k, side * (0.022 + 0.0125 * k), -0.04 - 0.004 * k) for k in range(7)]
+        m.add(tube(pts, 0.007, res=2), "Mouth")
+        # 아가미 덮개 선
+        pts = [(HEAD_END - 0.02 - 0.035 * math.sin(a), side * (smelt_ry(HEAD_END) + 0.004), 0.11 * math.cos(a) - 0.01)
+               for a in [math.pi * (k / 8 - 0.5) for k in range(9)]]
+        m.add(tube(pts, 0.006, res=2), "Mouth")
     if eye:
         for side in (-1, 1):
-            y = side * 0.33
-            m.add(sphere(0.20, (-0.86, y, 0.14), scale=(1, 0.55, 1)), "EyeWhite")
-            m.add(sphere(0.12, (-0.89, y + side * 0.07, 0.13), scale=(1, 0.5, 1)), "EyeBlack")
-            m.add(sphere(0.045, (-0.93, y + side * 0.115, 0.19), scale=(1, 0.5, 1)), "EyeWhite")
-    if blush:
-        for side in (-1, 1):
-            m.add(sphere(0.09, (-0.70, side * 0.40, -0.12), scale=(1.4, 0.3, 0.8)), "Blush")
-    if mouth:
-        for side in (-1, 1):
-            pts = [(-1.24 + 0.05 * math.sin(t / 6 * math.pi), side * (0.17 + 0.05 * t / 6), -0.08 - 0.03 * math.sin(t / 6 * math.pi))
-                   for t in range(7)]
-            m.add(tube(pts, 0.022), "Mouth")
-    return Vector((-0.75, 0, 0.52))
+            y = side * 0.085
+            m.add(sphere(0.050, (-1.27, y, 0.03), scale=(1, 0.45, 1), seg=16, rings=8), "EyeWhite")
+            m.add(sphere(0.030, (-1.27, y + side * 0.012, 0.03), scale=(1, 0.45, 1), seg=16, rings=8), "EyeBlack")
+            m.add(sphere(0.009, (-1.285, y + side * 0.022, 0.042), seg=8, rings=4), "EyeWhite")
+    return Vector((-1.12, 0, 0.15))
 
 
 # ================================================================ 1. 일반 빙어
 def make_smelt():
     m = Model("FishSmelt")
-    smelt(m, "Silver", "Back", "Belly", "Fin", stripe="Stripe")
+    smelt(m, "Silver", "Back", "Belly", "Fin", stripe="Stripe", head="Gill")
     return m
 
 
 # ================================================================ 2. 산타 빙어
 def make_santa_smelt():
     m = Model("FishSantaSmelt")
-    top = smelt(m, "Silver", "Back", "Belly", "Fin", stripe="Stripe")
-    # 산타 모자: 머리에 비스듬히 얹고 끝이 뒤로 처진다
-    base = top + Vector((0.02, 0, -0.06))
-    m.add(torus(0.34, 0.11, base, rot=(0, -14, 0), major=32, minor=12), "HatWhite")
-    pts = []
-    for k in range(9):
-        t = k / 8
-        pts.append((base.x + 0.55 * t * t + 0.05 * t, 0, base.z + 0.75 * t - 0.35 * t * t * t))
-    # 원뿔을 구부린 모양: 고리마다 반지름을 줄인다
+    top = smelt(m, "Silver", "Back", "Belly", "Fin", stripe="Stripe", head="Gill")
+    # 산타 모자: 머리에 작게 얹고 끝이 뒤로 처진다. 원점에서 만든 뒤 머리로 옮긴다
+    S = 0.42
+    tilt = Matrix.Rotation(math.radians(-18), 4, "Y")
+    move = Matrix.Translation(top + Vector((0, 0, -0.035)))
+    brim = torus(0.34 * S, 0.11 * S, (0, 0, 0), major=32, minor=12)
+    brim.data.transform(move @ tilt)
+    m.add(brim, "HatWhite")
+    pts = [(S * (0.55 * (k / 8) ** 2 + 0.05 * k / 8), 0, S * (0.75 * k / 8 - 0.35 * (k / 8) ** 3)) for k in range(9)]
     bm = bmesh.new()
     rings = []
     for k, (x, y, z) in enumerate(pts):
-        r = 0.33 * (1 - k / 8) + 0.03
+        r = S * (0.33 * (1 - k / 8) + 0.03)
         rings.append([bm.verts.new((x + r * math.cos(2 * math.pi * i / 20) * 0.9, r * math.sin(2 * math.pi * i / 20), z))
                       for i in range(20)])
     for a, b in zip(rings, rings[1:]):
@@ -387,22 +431,21 @@ def make_santa_smelt():
     bm.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     hat = from_bmesh(bm, "hat")
-    hat.rotation_euler = rad(0, -14, 0)
-    hat.location = (0, 0, 0)
+    hat.data.transform(move @ tilt)
     m.add(hat, "HatRed")
-    tip = Vector(pts[-1])
-    m.add(sphere(0.13, (tip.x + 0.04, 0, tip.z - 0.02)), "HatWhite")
+    tip = move @ tilt @ Vector((pts[-1][0] + 0.04 * S, 0, pts[-1][2] - 0.02 * S))
+    m.add(sphere(0.13 * S, tuple(tip)), "HatWhite")
     return m
 
 
 # ================================================================ 3. 황금 빙어
 def make_golden_smelt():
     m = Model("FishGoldenSmelt")
-    smelt(m, "GoldMetal", "GoldDarkMetal", "GoldLight", "GoldDarkMetal", stripe="GoldLight", blush=False)
+    smelt(m, "GoldMetal", "GoldDarkMetal", "GoldLight", "GoldDarkMetal", stripe="GoldLight")
     # 비늘 반짝임: 몸 옆에 작은 마름모 점
     for side in (-1, 1):
-        for x, z in ((-0.35, 0.18), (-0.05, 0.05), (0.25, 0.16), (0.05, -0.18), (-0.30, -0.14)):
-            o = sphere(0.055, (x, side * 0.40 * (1 - abs(x) * 0.25), z), scale=(1.4, 0.3, 1.4), rot=(0, 45, 0), seg=8, rings=4)
+        for x, z in ((-0.70, 0.08), (-0.40, -0.06), (-0.15, 0.10), (0.15, -0.05), (0.45, 0.06), (0.75, -0.02)):
+            o = sphere(0.022, (x, side * smelt_ry(x) * 0.97, z), scale=(1.4, 0.3, 1.4), rot=(0, 45, 0), seg=8, rings=4)
             m.add(o, "GoldLight", smooth=False)
     return m
 
@@ -410,7 +453,8 @@ def make_golden_smelt():
 # ================================================================ 4. 은하수 빙어
 def make_galaxy_smelt():
     m = Model("FishGalaxySmelt")
-    smelt(m, "GalaxyBlue", "GalaxyDeep", "GalaxyPink", "GalaxyPink", stripe="GalaxyPink", blush=False)
+    smelt(m, "GalaxyBlue", "GalaxyDeep", "GalaxyPink", "GalaxyPink", stripe="GalaxyPink", head="GalaxyDeep")
+
     # 몸에 박힌 별 (작은 4꼭짓점 별 판)
     def star(cx, cz, s, y):
         pts = []
@@ -418,24 +462,18 @@ def make_galaxy_smelt():
             r = s if k % 2 == 0 else s * 0.38
             a = math.pi / 2 + k * math.pi / 4
             pts.append((cx + r * math.cos(a), cz + r * math.sin(a)))
-        return slab(pts, 0.04, y=y)
+        return slab(pts, 0.012, y=y)
     import random
     rnd = random.Random(5)
     for side in (-1, 1):
-        for _ in range(9):
-            x = rnd.uniform(-0.55, 0.75)
-            z = rnd.uniform(-0.28, 0.32) * (1 - max(0, x) * 0.6)
-            ry = None
-            for (x0, ry0, rz0, z0), (x1, ry1, rz1, z1) in zip(SMELT_PROFILE, SMELT_PROFILE[1:]):
-                if x0 <= x <= x1:
-                    t = (x - x0) / (x1 - x0)
-                    ry = ry0 + (ry1 - ry0) * t
-            if ry is None:
-                continue
-            m.add(star(x, z, rnd.uniform(0.05, 0.09), side * (ry * 0.92)), "StarNeon", smooth=False)
-    # 꼬리 끝에 큰 별
+        for _ in range(10):
+            x = rnd.uniform(-0.9, 0.9)
+            z = rnd.uniform(-0.12, 0.13) * (1 - max(0, x) * 0.6)
+            m.add(star(x, z, rnd.uniform(0.025, 0.04), side * smelt_ry(x) * 0.95), "StarNeon", smooth=False)
+    # 꼬리에 별
     for side in (-1, 1):
-        m.add(star(1.42, 0.0, 0.12, side * 0.05), "StarNeon", smooth=False)
+        m.add(star(1.52, 0.18, 0.045, side * 0.014), "StarNeon", smooth=False)
+        m.add(star(1.52, -0.18, 0.045, side * 0.014), "StarNeon", smooth=False)
     return m
 
 
