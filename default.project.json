@@ -25,7 +25,8 @@
         "GetLeaderboard": { "$className": "RemoteFunction" },
         "Fishing": { "$className": "RemoteFunction" },
         "FishingEvent": { "$className": "RemoteEvent" },
-        "Cook": { "$className": "RemoteFunction" }
+        "Cook": { "$className": "RemoteFunction" },
+        "FoodEvent": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": {

@@ -38,7 +38,11 @@ local VENDOR_LOOK = {
 	skin = Color3.fromRGB(238, 196, 160),
 	glove = Color3.fromRGB(226, 62, 82), -- 빨간 고무장갑
 	idleAnim = "rbxassetid://507766388", -- Roblox 기본 R15 서 있기 동작
+	face = "rbxasset://textures/face.png", -- Roblox 기본 웃는 얼굴 (눈 두 개와 웃는 입). 아바타 설명만으로는 얼굴이 비는 일이 있어 머리에 직접 붙인다
 }
+
+local VENDOR_HAIR_LIFT = 0.18 -- 머리카락을 올리는 높이(스터드). 앞머리가 눈을 가려 얼굴이 입만 보이던 것을 고친다
+local VENDOR_HAIR_BACK = 0.06 -- 머리카락을 뒤로 미는 거리(스터드, +Z가 뒤)
 
 local function vendorNpcSpot(): BasePart?
 	local decor = workspace:FindFirstChild("MapDecor")
@@ -118,6 +122,33 @@ local function spawnVendor()
 		end
 	end
 	addGloves(npc)
+	-- 얼굴: 있던 얼굴(움직이는 머리 포함)을 지우고 웃는 얼굴 데칼을 머리 앞에 붙인다
+	local head = npc:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		for _, d in head:GetChildren() do
+			if (d:IsA("Decal") and d.Name == "face") or d:IsA("FaceControls") then
+				d:Destroy()
+			end
+		end
+		-- 파마머리 앞머리가 눈을 덮지 않게 머리카락을 조금 올리고 뒤로 민다
+		for _, acc in npc:GetChildren() do
+			local handle = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
+			local weld = handle and handle:FindFirstChild("AccessoryWeld")
+			if handle and handle:FindFirstChild("HairAttachment") and weld and weld:IsA("Weld") then
+				local lift = CFrame.new(0, VENDOR_HAIR_LIFT, VENDOR_HAIR_BACK)
+				if weld.Part1 == head then
+					weld.C1 = weld.C1 * lift
+				elseif weld.Part0 == head then
+					weld.C0 = weld.C0 * lift
+				end
+			end
+		end
+		local face = Instance.new("Decal")
+		face.Name = "face"
+		face.Face = Enum.NormalId.Front
+		face.Texture = VENDOR_LOOK.face
+		face.Parent = head
+	end
 	local humanoid = npc:FindFirstChildOfClass("Humanoid")
 	local root = npc:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not (humanoid and root) then
@@ -155,6 +186,8 @@ end
 
 local FRIED = Color3.fromRGB(214, 150, 60)
 local plates = {} -- [Plate Attachment] = 접시 Model
+local foodEvent = Remotes:WaitForChild("FoodEvent") :: RemoteEvent
+local EAT_MOUTH_AT = 0.55 -- 한 입 시간 중 조각이 입에 닿는 때 (EatAnim.luau의 MOUTH_AT과 같게)
 local eating = {} -- [Player] = 먹는 중 표시(table)
 
 local function foodPart(model: Model, name: string, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?): Part
@@ -176,8 +209,8 @@ local function foodPart(model: Model, name: string, size: Vector3, cf: CFrame, c
 	return p
 end
 
--- 요리 모양. 돌아온 값: 접시 Model, 한 입씩 없앨 조각들
-local function buildFood(foodId: string, base: CFrame): (Model, { BasePart })
+-- 요리 모델이 없을 때(Studio 테스트 등) 쓰는 단순한 모양. 돌아온 값: 접시 Model, 한 입씩 없앨 조각들
+local function buildSimpleFood(foodId: string, base: CFrame): (Model, { BasePart })
 	local model = Instance.new("Model")
 	model.Name = "FoodPlate"
 	local up = CFrame.Angles(0, 0, math.rad(90)) -- 원기둥 축(X)을 세운다
@@ -216,6 +249,32 @@ local function buildFood(foodId: string, base: CFrame): (Model, { BasePart })
 	return model, bites
 end
 
+-- 요리 모양: ReplicatedStorage.FoodModels.<요리 id>(Blender로 만들고 텍스처를 입힌 모델, tools/blender/make_smelt_dishes.py)를
+-- 복사해 놓는다. 안의 Bite1~N이 한 입마다 하나씩 없어진다. 모델이 없으면 단순한 모양으로 대신한다
+local function buildFood(foodId: string, base: CFrame): (Model, { BasePart })
+	local models = ReplicatedStorage:FindFirstChild("FoodModels")
+	local source = models and models:FindFirstChild(foodId)
+	if not (source and source:IsA("Model")) then
+		return buildSimpleFood(foodId, base)
+	end
+	local model = source:Clone()
+	model.Name = "FoodPlate"
+	-- FoodModels 안의 조각은 원점(그릇 바닥 가운데) 기준 자리에 있다: 그대로 base로 옮긴다
+	local bites = {}
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			d.CFrame = base * d.CFrame
+			if string.match(d.Name, "^Bite%d+$") then
+				table.insert(bites, d)
+			end
+		end
+	end
+	table.sort(bites, function(a, b)
+		return (tonumber(string.match(a.Name, "%d+")) or 0) < (tonumber(string.match(b.Name, "%d+")) or 0)
+	end)
+	return model, bites
+end
+
 local function foodSeatOf(humanoid: Humanoid): Seat?
 	local seat = humanoid.SeatPart
 	if seat and seat:IsA("Seat") and string.match(seat.Name, "^FoodSeat") and seat:FindFirstChild("Plate") then
@@ -241,17 +300,6 @@ local function nearestPlate(position: Vector3): Attachment?
 		end
 	end
 	return best
-end
-
--- 오른팔을 입으로 가져간다 (R15: RightUpperArm.RightShoulder, R6: Torso["Right Shoulder"])
-local function rightShoulder(character: Model): Motor6D?
-	local arm = character:FindFirstChild("RightUpperArm")
-	local joint = arm and arm:FindFirstChild("RightShoulder")
-	if not joint then
-		local torso = character:FindFirstChild("Torso")
-		joint = torso and torso:FindFirstChild("Right Shoulder")
-	end
-	return if joint and joint:IsA("Motor6D") then joint else nil
 end
 
 local function serveAndEat(player: Player, foodId: string)
@@ -280,28 +328,20 @@ local function serveAndEat(player: Player, foodId: string)
 		return eating[player] == token and model.Parent ~= nil and player.Character == character and humanoid.Health > 0
 			and (root.Position - plate.WorldPosition).Magnitude <= Config.FOOD_EAT_REACH
 	end
-	local joint = rightShoulder(character)
-	local baseC0 = joint and joint.C0
-	local isR6 = joint ~= nil and string.find(joint.Name, " ") ~= nil
+	-- 한 입: 모든 클라이언트에 "bite"를 보내 그 자리에서 먹는 동작을 그리게 한다 (src/client/EatAnim.luau:
+	-- 팔을 접시로 뻗어 조각을 집고 입으로 가져가 씹는다). 조각이 입에 닿을 때쯤 서버가 조각을 없앤다
+	local mouthAt = Config.FOOD_EAT_BITE_TIME * EAT_MOUTH_AT
 	local ate = 0
 	task.wait(0.4)
 	for _, bite in bites do
 		if not stillHere() then
 			break
 		end
-		if joint and baseC0 then
-			joint.C0 = if isR6 then baseC0 * CFrame.Angles(0, 0, math.rad(120)) else baseC0 * CFrame.Angles(math.rad(120), 0, 0)
-		end
-		task.wait(0.45)
+		foodEvent:FireAllClients({ type = "bite", character = character, piece = bite, time = Config.FOOD_EAT_BITE_TIME })
+		task.wait(mouthAt)
 		bite:Destroy()
 		ate += 1
-		if joint and baseC0 then
-			joint.C0 = baseC0
-		end
-		task.wait(math.max(0.1, Config.FOOD_EAT_BITE_TIME - 0.45))
-	end
-	if joint and baseC0 and joint.Parent then
-		joint.C0 = baseC0
+		task.wait(math.max(0.1, Config.FOOD_EAT_BITE_TIME - mouthAt))
 	end
 	if eating[player] == token then
 		eating[player] = nil

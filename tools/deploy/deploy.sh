@@ -64,6 +64,14 @@ if [[ -n "${INSERT_MODELS:-}" ]]; then
   # shellcheck disable=SC2086
   "$LUNE" run tools/deploy/insert_models.luau "$LIVE" "$BASE" "${MODEL_COLORS:-assets/models/decorations/keyring_set_colors.json}" $INSERT_MODELS
 fi
+# 포장마차 요리 모델 넣기 (선택): FOOD_MODELS="FriedSmelt=build/models/FriedSmelt.rbxm ..." (tools/deploy/insert_food_models.luau)
+#   텍스처 이미지 ID는 build/models/textures.json (tools/deploy/upload_textures.py)
+if [[ -n "${FOOD_MODELS:-}" ]]; then
+  NEXT="$OUT/withfood-$STAMP.rbxl"
+  # shellcheck disable=SC2086
+  "$LUNE" run tools/deploy/insert_food_models.luau "$BASE" "$NEXT" assets/models/food/FoodDishes_sizes.json "${FOOD_TEXTURES:-build/models/textures.json}" $FOOD_MODELS
+  BASE="$NEXT"
+fi
 # 빙어 체험 존 통나무 산장 넣기 (선택): LOG_CABIN=build/models/LogCabin.rbxm (tools/deploy/place_log_cabin.luau)
 if [[ -n "${LOG_CABIN:-}" ]]; then
   NEXT="$OUT/withcabin-$STAMP.rbxl"
@@ -79,7 +87,7 @@ fi
 # 빙어 체험 존 포장마차 트럭 넣기 (선택): FOOD_TRUCK=build/models/FoodTruck.rbxm (tools/deploy/place_food_truck.luau)
 if [[ -n "${FOOD_TRUCK:-}" ]]; then
   NEXT="$OUT/withtruck-$STAMP.rbxl"
-  "$LUNE" run tools/deploy/place_food_truck.luau "$BASE" "$NEXT" "$FOOD_TRUCK" assets/models/map/FoodTruck_colors.json
+  "$LUNE" run tools/deploy/place_food_truck.luau "$BASE" "$NEXT" "$FOOD_TRUCK" assets/models/map/FoodTruck_colors.json assets/models/store
   BASE="$NEXT"
 fi
 "$LUNE" run tools/deploy/merge.luau "$BASE" "$CODE" "$MERGED"

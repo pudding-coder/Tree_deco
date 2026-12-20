@@ -10,10 +10,95 @@
    244,
    238
   ],
-  "Cream": [
+  "SteelWall": [
+   150,
+   156,
+   164
+  ],
+  "Ceiling": [
+   64,
+   66,
+   72
+  ],
+  "Tube": [
+   232,
+   238,
+   236
+  ],
+  "MenuYellow": [
    255,
+   204,
+   40
+  ],
+  "MenuInk": [
+   36,
+   30,
+   30
+  ],
+  "Fridge": [
+   46,
+   50,
+   58
+  ],
+  "Soju": [
+   70,
+   170,
+   100
+  ],
+  "CanRed": [
+   210,
+   44,
+   44
+  ],
+  "CanBlue": [
+   44,
+   96,
+   200
+  ],
+  "CanYellow": [
    240,
-   214
+   196,
+   44
+  ],
+  "Broth": [
+   196,
+   150,
+   90
+  ],
+  "Grill": [
+   40,
+   40,
+   44
+  ],
+  "Glazed": [
+   170,
+   80,
+   30
+  ],
+  "Bucket": [
+   206,
+   34,
+   34
+  ],
+  "Sunflower": [
+   252,
+   200,
+   30
+  ],
+  "SunCenter": [
+   96,
+   58,
+   22
+  ],
+  "Stem": [
+   64,
+   130,
+   52
+  ],
+  "Napkin": [
+   248,
+   248,
+   244
   ],
   "Chassis": [
    50,
@@ -110,6 +195,11 @@
    112,
    64
   ],
+  "Tteok": [
+   240,
+   132,
+   84
+  ],
   "FishCake": [
    232,
    182,
@@ -168,10 +258,14 @@
  },
  "materials": {
   "Glass": "Glass",
-  "Bulb": "Neon",
   "Light": "Neon",
   "Steel": "Metal",
   "Hub": "Metal",
-  "Oil": "Glass"
+  "Oil": "Glass",
+  "SteelWall": "DiamondPlate",
+  "Ceiling": "Metal",
+  "Fridge": "Metal",
+  "Grill": "Metal",
+  "Soju": "Glass"
  }
 }

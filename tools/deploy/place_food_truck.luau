@@ -2,9 +2,10 @@
 -- 빙어 체험 존 옆에 "포장마차" 트럭(떡볶이·빙어튀김)(Workspace.MapDecor.FoodTruck)을 놓는다.
 -- 울타리 밖, 입구 길(0도)과 IceLamp5(-49도) 사이에 판매 창이 호수 가운데를 보게 세운다.
 --
--- 사용법: lune run tools/deploy/place_food_truck.luau <플레이스.rbxl> <결과.rbxl> <트럭.rbxm> <색 표.json>
+-- 사용법: lune run tools/deploy/place_food_truck.luau <플레이스.rbxl> <결과.rbxl> <트럭.rbxm> <색 표.json> [<소품 폴더>]
 --   <트럭.rbxm>: tools/deploy/upload_models.py로 올리고 받은 build/models/FoodTruck.rbxm
 --   <색 표.json>: assets/models/map/FoodTruck_colors.json (tools/blender/make_food_truck.py가 만든다)
+--   <소품 폴더>: Creator Store에서 받은 음식 소품 모델 assets/models/store/<에셋 ID>.rbxm (아래 PROPS)
 -- 여러 번 돌려도 같다(있던 FoodTruck을 지우고 다시 만든다).
 --
 -- 만드는 것:
@@ -15,7 +16,8 @@
 --   - FoodSeat1~3: 판매대 앞 높은 의자 위 Seat. 안의 Plate가 그 자리 앞 판매대 위 음식 놓는 곳
 --   - VendorNpcSpot: 가게 안 디딤판 위 주인 자리(발 높이, 앞 = 판매 창). 서버(FoodService)가 게임을 시작할 때
 --     여기에 Roblox NPC 주인(파마머리·앞치마·고무장갑 아주머니)을 세운다
---   - 따뜻한 노란 빛 두 개, 냄비·큰 그릇 위 김(연기 파티클, 적게)
+--   - 빛 두 개(차양 아래 따뜻한 빛, 가게 안 형광등 빛. 눈부시지 않게 약하게), 철판·어묵 통·큰 그릇 위 김(연기 파티클, 적게)
+--   - Props: Creator Store 음식 소품 (찌개 냄비, 떡볶이 그릇, 핫도그, 어묵·미트볼 꼬치). 스크립트·빛·소리는 지우고 크기를 맞춘다
 
 local fs = require("@lune/fs")
 local serde = require("@lune/serde")
@@ -37,6 +39,7 @@ local TRUCK_DIST = 60 -- 작은 원 가운데에서 트럭 가운데까지 (울�
 local CHASSIS_L = 19.6
 
 local basePath, outPath, modelPath, colorsPath = process.args[1], process.args[2], process.args[3], process.args[4]
+local propsDir = process.args[5]
 if not (basePath and outPath and modelPath and colorsPath) then
 	print("사용법: lune run tools/deploy/place_food_truck.luau <플레이스.rbxl> <결과.rbxl> <트럭.rbxm> <색 표.json>")
 	process.exit(2)
@@ -227,7 +230,7 @@ end
 
 -- 5. 따뜻한 노란 빛 (차양 아래·가게 안)
 local WARM = Color3.fromRGB(255, 200, 120)
-local function light(name: string, at: any, range: number, brightness: number)
+local function light(name: string, at: any, range: number, brightness: number, color: any)
 	local a = Instance.new("Part")
 	a.Name = name
 	a.Anchored = true
@@ -239,15 +242,15 @@ local function light(name: string, at: any, range: number, brightness: number)
 	a.CFrame = pivot * CFrame.new(at)
 	a.Locked = true
 	local l = Instance.new("PointLight")
-	l.Color = WARM
+	l.Color = color
 	l.Range = range
 	l.Brightness = brightness
 	l.Shadows = false
 	l.Parent = a
 	a.Parent = truck
 end
-light("AwningLight", Vector3.new(1, 7.4, -5.5), 22, 1.6)
-light("InsideLight", Vector3.new(1, 8.2, 0), 14, 1.2)
+light("AwningLight", Vector3.new(1, 7.6, -5.8), 16, 0.6, WARM)
+light("InsideLight", Vector3.new(1, 8.6, -0.5), 11, 0.45, Color3.fromRGB(235, 242, 255)) -- 형광등 빛 (조금 차가운 흰빛)
 
 -- 6. 김 (냄비와 큰 그릇 위. 가벼운 기기를 위해 적게)
 local function steam(name: string, at: any, rate: number, size: number)
@@ -279,9 +282,151 @@ steamBase.Transparency = 1
 steamBase.Size = Vector3.new(0.2, 0.2, 0.2)
 steamBase.CFrame = pivot
 steamBase.Locked = true
-steam("PotSteam", Vector3.new(3.4, 5.8, -2.75), 3, 0.8).Parent = steamBase -- 떡볶이 냄비 (Blender x -3.4)
+steam("PotSteam", Vector3.new(2.9, 5.5, -2.7), 2, 0.7).Parent = steamBase -- 떡볶이 철판 (Blender x -2.9)
+steam("OdengSteam", Vector3.new(0.4, 5.5, -2.7), 2, 0.6).Parent = steamBase -- 어묵 통 (Blender x -0.4)
 steam("BowlSteam", Vector3.new(0.4, 13.8, 0.9), 2, 1.6).Parent = steamBase -- 지붕 위 큰 그릇
 steamBase.Parent = truck
+
+-- 7. Creator Store 음식 소품. 자리는 트럭 기준 Roblox 좌표 (x = -Blender x, y = Blender z, z = Blender y),
+--    at = 바닥 가운데가 놓일 곳, size = 가장 긴 변(스터드), yaw·tilt = 돌림(도).
+--    Blender 트럭(make_food_truck.py)이 이 자리들을 비워 둔다. 모델 파일: assets/models/store/<id>.rbxm
+local PROPS = {
+	-- Stew (1195891917): 김이 나는 찌개 냄비 → 조리대 오른쪽 끝
+	{ id = 1195891917, at = Vector3.new(-3.8, 4.9, -2.7), size = 1.25, yaw = 20 },
+	-- 떡볶이 (10868713454, i0811i): 떡볶이 그릇 → 판매대 오른쪽 끝
+	{ id = 10868713454, at = Vector3.new(-4.3, 4.8, -4.25), size = 0.95, yaw = 160 },
+	-- Hotdog on a stick (92303189844731): 핫도그 셋 → 판매대 왼쪽 끝 통
+	{ id = 92303189844731, at = Vector3.new(6.02, 4.85, -4.5), size = 1.4, yaw = 0, tilt = -9 },
+	{ id = 92303189844731, at = Vector3.new(6.18, 4.85, -4.42), size = 1.4, yaw = 120, tilt = 8 },
+	{ id = 92303189844731, at = Vector3.new(6.1, 4.85, -4.6), size = 1.4, yaw = 240, tilt = 6 },
+	-- fish ball (5036201897): 어묵 꼬치 둘 → 어묵 통 오른쪽
+	{ id = 5036201897, at = Vector3.new(-0.05, 5.15, -2.75), size = 1.2, yaw = 90, tilt = 14 },
+	{ id = 5036201897, at = Vector3.new(-0.3, 5.15, -2.6), size = 1.2, yaw = 80, tilt = -10 },
+	-- Meatball Skewer (72922726671519): 미트볼 꼬치 둘 → 굽는 판 오른쪽 (판 위에 눕힌다)
+	{ id = 72922726671519, at = Vector3.new(-2.3, 5.22, -2.75), size = 1.3, yaw = 90 },
+	{ id = 72922726671519, at = Vector3.new(-2.7, 5.22, -2.75), size = 1.3, yaw = 90 },
+}
+
+-- 파트들의 경계 상자 (돌아간 파트도 감싼다)
+local function boundsOf(parts: { any }): (any, any)
+	local lo = Vector3.new(math.huge, math.huge, math.huge)
+	local hi = -lo
+	for _, p in parts do
+		local cf, half = p.CFrame, p.Size / 2
+		local ext = Vector3.new(
+			math.abs(cf.XVector.X) * half.X + math.abs(cf.YVector.X) * half.Y + math.abs(cf.ZVector.X) * half.Z,
+			math.abs(cf.XVector.Y) * half.X + math.abs(cf.YVector.Y) * half.Y + math.abs(cf.ZVector.Y) * half.Z,
+			math.abs(cf.XVector.Z) * half.X + math.abs(cf.YVector.Z) * half.Y + math.abs(cf.ZVector.Z) * half.Z
+		)
+		local c = cf.Position
+		lo = Vector3.new(math.min(lo.X, c.X - ext.X), math.min(lo.Y, c.Y - ext.Y), math.min(lo.Z, c.Z - ext.Z))
+		hi = Vector3.new(math.max(hi.X, c.X + ext.X), math.max(hi.Y, c.Y + ext.Y), math.max(hi.Z, c.Z + ext.Z))
+	end
+	return lo, hi
+end
+
+local KEEP = { BasePart = true, DataModelMesh = true, Decal = true, SurfaceAppearance = true, Model = true, Folder = true }
+local function keep(inst: any): boolean
+	for class in KEEP do
+		if inst:IsA(class) then
+			return true
+		end
+	end
+	return false
+end
+
+local function placeProp(entry: any, roots: { any }, index: number)
+	local prop = Instance.new("Model")
+	prop.Name = string.format("Prop%d_%d", index, entry.id)
+	local parts = {}
+	local function take(inst: any)
+		for _, d in inst:GetChildren() do
+			if not keep(d) then
+				d:Destroy() -- 스크립트·용접·빛·소리·파티클·카메라는 버린다
+			else
+				take(d)
+			end
+		end
+	end
+	for _, root in roots do
+		local r = root:Clone()
+		if not keep(r) then
+			-- Tool 같은 그릇: 안의 파트만 꺼낸다
+			for _, d in r:GetChildren() do
+				d.Parent = prop
+			end
+			r:Destroy()
+		else
+			r.Parent = prop
+		end
+	end
+	take(prop)
+	for _, d in prop:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(parts, d)
+		end
+	end
+	if #parts == 0 then
+		print(string.format("  [소품 건너뜀] %d: 파트가 없습니다", entry.id))
+		prop:Destroy()
+		return
+	end
+	local lo, hi = boundsOf(parts)
+	local center = (lo + hi) / 2
+	local ext = hi - lo
+	local s = entry.size / math.max(ext.X, ext.Y, ext.Z)
+	local bottom = Vector3.new(center.X, lo.Y, center.Z)
+	local place = pivot
+		* CFrame.new(entry.at)
+		* CFrame.Angles(0, math.rad(entry.yaw or 0), 0)
+		* CFrame.Angles(math.rad(entry.tilt or 0), 0, 0)
+	for _, p in parts do
+		local cf = p.CFrame
+		p.Size = p.Size * s
+		p.CFrame = place * (CFrame.new((cf.Position - bottom) * s) * cf.Rotation)
+		p.Anchored = true
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.CastShadow = false
+		p.Locked = true
+	end
+	for _, d in prop:GetDescendants() do
+		if d:IsA("SpecialMesh") then
+			-- 파일 메시는 Scale이 실제 크기라 같이 키우고, 기본 모양 메시는 파트 크기를 따라가므로 둔다
+			if d.MeshType == Enum.MeshType.FileMesh then
+				d.Scale = d.Scale * s
+			end
+			d.Offset = d.Offset * s
+		elseif d:IsA("DataModelMesh") then
+			d.Offset = d.Offset * s
+		elseif d:IsA("Texture") then
+			d.StudsPerTileU = d.StudsPerTileU * s
+			d.StudsPerTileV = d.StudsPerTileV * s
+		end
+	end
+	prop.Parent = truck:FindFirstChild("Props")
+end
+
+if propsDir then
+	local folder = Instance.new("Folder")
+	folder.Name = "Props"
+	folder.Parent = truck
+	local cache = {}
+	local placed = 0
+	for i, entry in PROPS do
+		local path = propsDir .. "/" .. tostring(entry.id) .. ".rbxm"
+		if not cache[entry.id] then
+			if not fs.isFile(path) then
+				fail("소품 모델이 없습니다: " .. path)
+			end
+			cache[entry.id] = roblox.deserializeModel(fs.readFile(path))
+		end
+		placeProp(entry, cache[entry.id], i)
+		placed += 1
+	end
+	print(string.format("[소품] Creator Store 소품 %d개", placed))
+end
 
 truck.PrimaryPart = chassis
 truck.Parent = decor

@@ -23,6 +23,18 @@
 
 - 2026-12-20 v280에 올려 게임에 넣었다. 다시 만들면 `upload_models.py`로 올리고 `MODEL_COLORS=assets/models/decorations/fishing_items_colors.json INSERT_MODELS=...`로 넣는다(`docs/WORKFLOW.md`의 "배포" 절).
 
+## 포장마차 요리 (Blender 4개, 텍스처)
+
+장식이 아니라 포장마차에서 요리하면 판매대 위에 나오는 모델이다. `tools/blender/make_smelt_dishes.py`로 만들고 텍스처를 구워 입혔다(2026-12-20).
+에셋 ID·다시 넣는 순서는 `docs/MAP.md` 2-2 "포장마차 요리 모델". 게임에서는 `ReplicatedStorage.FoodModels`.
+
+| id | 이름 | 모델 에셋 |
+| --- | --- | --- |
+| `FriedSmelt` | 빙어튀김 | 101377640549588 |
+| `SmeltSkewer` | 빙어꼬치 | 140023801293358 |
+| `SmeltStew` | 빙어탕 | 73599749340248 |
+| `GoldenFriedSmelt` | 황금 빙어튀김 | 79467628699063 |
+
 ## Blender로 만든 것 (8개)
 
 Creator Store에 없던 8개는 시안 그림을 보고 `tools/blender/make_keyring_set.py`로 만들었다. 파일은 `assets/models/decorations/<id>.fbx`·`.blend`, 미리보기는 `<id>_preview.png`, 8개 한꺼번에는 `keyring_set_preview.png`.

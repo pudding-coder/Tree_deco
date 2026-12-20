@@ -3,8 +3,10 @@
 모양 기준: 사용자가 준 푸드트럭 그림(빨강·흰색 트럭, 파란 기와 차양, 지붕 위 큰 국수 그릇과 젓가락, 빨간 등,
 옆 판매대와 의자)을 떡볶이 버전으로 바꿨다.
   - 지붕 위: 큰 떡볶이 그릇 (빨간 양념, 가래떡, 어묵 꼬치, 삶은 달걀, 파, 젓가락이 떡을 집고 있다) + 김
-  - 옆(판매 창): 파란 기와 차양, 빨간 등 다섯 개, 따뜻한 노란 전구 줄, "포장마차" 간판
-  - 판매대: 튀김기(기름과 빙어튀김 바구니), 김이 나는 떡볶이 냄비, 빙어 바구니
+  - 옆(판매 창): 파란 기와 차양, 빨간 등 두 개(차양 양 끝만. 앉은 손님 시야를 가리지 않게), 전구 줄, "포장마차" 간판
+  - 가게 안: 사용자가 준 분식 트럭 사진처럼 스테인리스 줄무늬 철판 벽, 형광등, 노란 메뉴 현수막·메뉴판, 음료 냉장고,
+    조리대(튀김기, 떡볶이 철판, 어묵 국물 통, 빙어꼬치 굽는 판). 눈부시지 않게 빛나는 재질은 전조등만 쓴다
+  - Creator Store 음식 소품 자리는 비워 둔다 (tools/deploy/place_food_truck.luau의 PROPS)
   - 안: 주인이 서는 디딤판 (주인은 게임이 Roblox NPC로 세운다: src/server/FoodService.luau)
   - 앞: 빨간 둥근 높은 의자 세 개 (앉으면 요리를 앞에 놓고 먹는다)
 
@@ -15,7 +17,7 @@ FBX로 들이면 Roblox x = -Blender x 가 된다 (운전석이 Roblox의 -X 쪽
 
 실행:
   python tools/blender/make_food_truck.py -- <저장할 폴더> [--render]
-출력: FoodTruck.fbx, FoodTruck.blend, FoodTruck_colors.json, (--render면) FoodTruck_preview.png, FoodTruck_counter.png
+출력: FoodTruck.fbx, FoodTruck.blend, FoodTruck_colors.json, (--render면) FoodTruck_preview.png, FoodTruck_counter.png, FoodTruck_back.png, FoodTruck_seat.png
 한글 글꼴: 간판은 마켓 부스 간판과 같은 assets/fonts/BlackHanSans-Regular.ttf (OFL)를 쓴다.
 """
 import json
@@ -48,7 +50,24 @@ STOOL_TOP = 3.4                # 의자 윗면 높이 (판매대 윗면 4.85)
 COLORS = {
     "Red": (214, 40, 44),          # 트럭 아래쪽·지붕 테두리
     "White": (246, 244, 238),      # 트럭 위쪽
-    "Cream": (255, 240, 214),      # 가게 안 벽
+    "SteelWall": (150, 156, 164),  # 가게 안 벽: 스테인리스 줄무늬 철판 (DiamondPlate)
+    "Ceiling": (64, 66, 72),       # 가게 안 천장
+    "Tube": (232, 238, 236),       # 형광등 (빛나지 않는 흰 관. 빛은 place_food_truck.luau의 InsideLight)
+    "MenuYellow": (255, 204, 40),  # 노란 메뉴 현수막·메뉴판
+    "MenuInk": (36, 30, 30),       # 메뉴 글자 (검정)
+    "Fridge": (46, 50, 58),        # 음료 냉장고 틀
+    "Soju": (70, 170, 100),        # 초록 병
+    "CanRed": (210, 44, 44),
+    "CanBlue": (44, 96, 200),
+    "CanYellow": (240, 196, 44),
+    "Broth": (196, 150, 90),       # 어묵 국물
+    "Grill": (40, 40, 44),         # 꼬치 굽는 판
+    "Glazed": (170, 80, 30),       # 양념 바른 빙어꼬치
+    "Bucket": (206, 34, 34),       # 빨간 양동이
+    "Sunflower": (252, 200, 30),
+    "SunCenter": (96, 58, 22),
+    "Stem": (64, 130, 52),
+    "Napkin": (248, 248, 244),
     "Chassis": (50, 52, 58),       # 차대
     "Tire": (34, 34, 38),
     "Hub": (190, 194, 202),
@@ -68,6 +87,7 @@ COLORS = {
     "BowlRed": (204, 40, 40),      # 그릇 무늬 띠
     "Sauce": (222, 60, 30),        # 떡볶이 양념
     "RiceCake": (242, 112, 64),    # 가래떡 (빨간 양념이 묻은 색)
+    "Tteok": (240, 132, 84),       # 철판 떡볶이 떡 (양념 바탕과 구별되게 조금 밝게)
     "FishCake": (232, 182, 110),   # 어묵
     "Skewer": (214, 180, 120),     # 꼬치 막대
     "Egg": (255, 252, 240),
@@ -80,8 +100,10 @@ COLORS = {
     "Basket": (176, 128, 72),      # 바구니
     "StoolRed": (220, 50, 50),
 }
-MATERIAL = {"Glass": "Glass", "Bulb": "Neon", "Light": "Neon", "Steel": "Metal", "Hub": "Metal", "Oil": "Glass"}
-EMIT = {"Bulb": 4.0, "Light": 2.0}
+# 가게 안이 눈부시지 않게 빛나는(Neon) 재질은 전조등만 쓴다. 전구·형광등은 색만 밝다
+MATERIAL = {"Glass": "Glass", "Light": "Neon", "Steel": "Metal", "Hub": "Metal", "Oil": "Glass",
+            "SteelWall": "DiamondPlate", "Ceiling": "Metal", "Fridge": "Metal", "Grill": "Metal", "Soju": "Glass"}
+EMIT = {"Light": 2.0}
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 RENDER = "--render" in argv
@@ -294,18 +316,52 @@ def make_truck():
     b.box("White", (BODY_X0 - 0.1, y0 - 0.1, BODY_TOP - 0.4), (BODY_X1 + 0.1, y1 + 0.1, BODY_TOP), bevel=0.08)
     b.box("Red", (BODY_X0 - 0.15, y0 - 0.15, BODY_TOP - 0.55), (BODY_X1 + 0.15, y1 + 0.15, BODY_TOP - 0.3))
     b.box("Red", (BODY_X0 - 0.05, y0 - 0.05, MID - 0.2), (BODY_X1 + 0.05, y1 + 0.05, MID + 0.05))  # 허리 띠
-    # 가게 안: 크림색 안벽과 바닥
-    b.box("Cream", (BODY_X0 + T, y1 - T - 0.05, FLOOR_Z), (BODY_X1 - T, y1 - T, BODY_TOP - 0.4))
+    # 가게 안: 스테인리스 줄무늬 철판 벽(뒤·양 끝), 어두운 천장, 나무 바닥 (레퍼런스 분식 트럭처럼)
+    IN = BODY_TOP - 0.4
+    b.box("SteelWall", (BODY_X0 + T, y1 - T - 0.05, FLOOR_Z), (BODY_X1 - T, y1 - T, IN))
+    b.box("SteelWall", (BODY_X0 + T, y0 + T, FLOOR_Z), (BODY_X0 + T + 0.05, y1 - T, IN))
+    b.box("SteelWall", (BODY_X1 - T - 0.05, y0 + T, FLOOR_Z), (BODY_X1 - T, y1 - T, IN))
+    b.box("Ceiling", (BODY_X0 + T, y0 + T, IN - 0.06), (BODY_X1 - T, y1 - T, IN))
     b.box("Wood", (BODY_X0 + T, y0 + T, FLOOR_Z), (BODY_X1 - T, y1 - T, FLOOR_Z + 0.1))
-    # 안쪽 선반과 양념통
-    b.box("Wood", (WIN_X0 + 0.5, y1 - 1.0, 6.9), (WIN_X1 - 0.5, y1 - T, 7.05))
-    for i in range(9):
-        x = WIN_X0 + 1.0 + i * 1.1
-        color = ("SignInk", "Yolk", "Onion")[i % 3]
-        b.cyl(color, 0.22, 0.7, (x, y1 - 0.6, 7.4), verts=10)
+    # 형광등 두 줄 (천장에 붙은 흰 관과 받침)
+    for ty in (-1.2, 1.4):
+        b.box("Steel", (-5.2, ty - 0.18, IN - 0.14), (3.2, ty + 0.18, IN - 0.06))
+        b.cyl("Tube", 0.09, 8.0, (-1.0, ty, IN - 0.24), rot=(0, 90, 0), verts=10)
+    # 뒤 벽: 양념 선반과 노란 메뉴판 넷
+    b.box("Steel", (-6.0, y1 - 0.9, 6.1), (1.0, y1 - T, 6.2))
+    for i in range(8):
+        x = -5.6 + i * 0.85
+        color = ("SignInk", "Yolk", "Onion", "Napkin")[i % 4]
+        b.cyl(color, 0.2, 0.6, (x, y1 - 0.55, 6.5), verts=10)
+    for i, word in enumerate(("떡볶이", "튀김", "어묵", "빙어탕")):
+        mx0 = -6.4 + i * 2.35
+        b.box("MenuYellow", (mx0, y1 - T - 0.12, 6.75), (mx0 + 2.15, y1 - T - 0.06, 7.75))
+        b.text("SignInk", word, 0.55, 0.05, (mx0 + 1.075, y1 - T - 0.14, 7.25), rot=(90, 0, 0))
+    # 음료 냉장고 (왼쪽 뒤 구석): 어두운 틀, 유리문, 선반마다 초록 병·캔
+    fx0, fx1 = BODY_X0 + T + 0.08, BODY_X0 + 2.2
+    fy0, fy1 = y1 - T - 1.6, y1 - T - 0.02
+    b.box("Fridge", (fx0, fy0, FLOOR_Z + 0.1), (fx1, fy1, 7.6), bevel=0.05)
+    b.box("Steel", (fx0 + 0.15, fy0 - 0.02, FLOOR_Z + 0.4), (fx1 - 0.15, fy0 + 0.05, 7.3))   # 안쪽 밝은 면
+    b.box("Glass", (fx0 + 0.1, fy0 - 0.1, FLOOR_Z + 0.35), (fx1 - 0.1, fy0 - 0.04, 7.35))
+    for k, z in enumerate((2.3, 3.5, 4.7, 5.9)):
+        b.box("Fridge", (fx0 + 0.15, fy0 + 0.05, z - 0.05), (fx1 - 0.15, fy1 - 0.1, z))
+        for n in range(5):
+            x = fx0 + 0.35 + n * 0.33
+            if k % 2 == 0:
+                b.cyl("Soju", 0.12, 0.6, (x, fy0 + 0.35, z + 0.3), verts=10)
+                b.cyl("Soju", 0.05, 0.25, (x, fy0 + 0.35, z + 0.72), verts=8)
+            else:
+                b.cyl(("CanRed", "CanBlue", "CanYellow")[n % 3], 0.12, 0.45, (x, fy0 + 0.35, z + 0.23), verts=10)
+    b.box("MenuYellow", (fx0 + 0.1, fy0 - 0.06, 7.0), (fx1 - 0.1, fy0 - 0.02, 7.3))
     # 안쪽 조리대 (창 아래, 가게 안)
-    b.box("Steel", (WIN_X0, y0 + T, MID - 0.15), (WIN_X1, y0 + 2.0, MID), bevel=0.03)
-    b.box("Steel", (WIN_X0, y0 + 1.8, FLOOR_Z), (WIN_X1, y0 + 2.0, MID))
+    b.box("Steel", (WIN_X0, y0 + T, MID + 0.15), (WIN_X1, y0 + 2.0, MID + 0.3), bevel=0.03)
+    b.box("Steel", (WIN_X0, y0 + 1.8, FLOOR_Z), (WIN_X1, y0 + 2.0, MID + 0.3))
+
+    # 노란 메뉴 현수막: 판매 창 위쪽 안에 가로로 건다 (주인 머리 위, 앉은 손님 눈에 보이는 높이)
+    b.box("MenuYellow", (WIN_X0 + 0.1, y0 + T + 0.02, 7.85), (WIN_X1 - 0.1, y0 + T + 0.08, 8.5))
+    for i, word in enumerate(("떡볶이", "빙어튀김", "빙어꼬치", "빙어탕", "어묵")):
+        x = WIN_X0 + 1.2 + i * 2.2
+        b.text("SignInk" if i % 2 == 0 else "MenuInk", word, 0.42, 0.04, (x, y0 + T + 0.0, 8.17), rot=(90, 0, 0))
 
     # --- 판매대 (창 밖으로 내민 나무 판) + 받침
     b.box("Wood", (WIN_X0 - 0.3, y0 - 1.5, MID - 0.05), (WIN_X1 + 0.3, y0 + T, MID + 0.2), bevel=0.05)
@@ -356,14 +412,15 @@ def make_truck():
     for x in (ax0 + 0.4, ax1 - 0.4):
         b.cyl("Wood", 0.16, z_out, (x, out_y + 0.3, z_out / 2), verts=10)
 
-    # --- 빨간 등 다섯 개 (차양 끝에 매달림). 주인 얼굴(x = 1.9) 앞은 비운다
-    for x in (-7.4, -4.8, -2.2, 0.2, 4.4):
+    # --- 빨간 등 두 개: 차양 양 끝 기둥 옆에만 짧게 단다 (의자에 앉은 손님 시야를 가리지 않게)
+    for x in (ax0 + 0.4, ax1 - 0.4):
         top = z_out - 0.1
-        b.cyl("Wire", 0.03, 0.5, (x, out_y + 0.25, top - 0.25), verts=6)
-        b.sphere("Lantern", 0.55, (x, out_y + 0.25, top - 1.05), scale=(1, 1, 0.82), seg=18, rings=10)
-        for dz in (-0.42, 0.42):
-            b.cyl("Gold", 0.28, 0.12, (x, out_y + 0.25, top - 1.05 + dz), verts=12)
-        b.cyl("Gold", 0.05, 0.35, (x, out_y + 0.25, top - 1.7), verts=6)
+        lx, ly = x, out_y + 0.75
+        b.cyl("Wire", 0.03, 0.25, (lx, ly, top - 0.12), verts=6)
+        b.sphere("Lantern", 0.45, (lx, ly, top - 0.65), scale=(1, 1, 0.82), seg=18, rings=10)
+        for dz in (-0.34, 0.34):
+            b.cyl("Gold", 0.23, 0.1, (lx, ly, top - 0.65 + dz), verts=12)
+        b.cyl("Gold", 0.05, 0.25, (lx, ly, top - 1.15), verts=6)
 
     # --- 따뜻한 노란 전구 줄 (차양 처마를 따라 늘어진다)
     pts = []
@@ -375,7 +432,7 @@ def make_truck():
     b.tube("Wire", pts, 0.03, res=1)
     for k, p in enumerate(pts):
         if k % 2 == 0:
-            b.sphere("Bulb", 0.13, (p[0], p[1], p[2] - 0.15), seg=8, rings=5)
+            b.sphere("Bulb", 0.1, (p[0], p[1], p[2] - 0.13), seg=8, rings=5)
 
     # --- 간판: 지붕 앞 끝에 서 있는 노란 판 "포장마차"
     sx0, sx1 = BODY_X0 + 0.4, BODY_X1 - 0.4
@@ -452,38 +509,92 @@ def make_truck():
         b.sphere("Steam", 0.45 + 0.1 * k, (bx + 1.6 * math.cos(a) + 0.8, by + 1.2 * math.sin(a), bz + 3.6 + k * 0.6),
                  scale=(1, 1, 0.75), seg=12, rings=6)
 
-    # --- 판매대 위 (가게 안 조리대): 튀김기 · 떡볶이 냄비 · 빙어 바구니
-    cy = y0 + 1.0
-    # 튀김기: 스테인리스 통 + 기름 + 철망 바구니에 빙어튀김
-    fx = WIN_X0 + 1.8
-    b.box("Steel", (fx - 1.2, cy - 0.7, MID), (fx + 1.2, cy + 0.7, MID + 0.9), bevel=0.05)
-    b.box("Oil", (fx - 1.05, cy - 0.55, MID + 0.8), (fx + 1.05, cy + 0.55, MID + 0.86))
-    b.box("Steel", (fx - 0.8, cy - 1.2, MID + 1.0), (fx + 0.2, cy - 0.3, MID + 1.15))  # 건져 둔 바구니 바닥
+    # --- 가게 안 조리대 (창 바로 안쪽): 튀김기 · 떡볶이 철판 · 어묵 국물 · 빙어꼬치 굽는 판
+    #     Creator Store 모델을 놓는 자리는 비워 둔다 (place_food_truck.luau의 PROPS):
+    #     조리대 오른쪽 끝(x 3.2~4.4) 찌개 냄비, 어묵 통 오른쪽 어묵 꼬치 둘, 굽는 판 오른쪽 미트볼 꼬치 둘,
+    #     판매대 오른쪽 끝 떡볶이 그릇, 왼쪽 끝 통의 핫도그 셋
+    #     김(연기)은 메시로 만들지 않는다 (시야를 가려서). place_food_truck.luau의 파티클만 쓴다
+    cy = y0 + 1.05
+    TOPZ = MID + 0.3  # 조리대를 판매대보다 조금 높여 앉은 손님에게 음식이 보이게
+    # 튀김기: 스테인리스 통 + 기름 + 건져 둔 철망 바구니의 빙어튀김
+    fx = WIN_X0 + 1.1
+    b.box("Steel", (fx - 0.85, cy - 0.65, TOPZ), (fx + 0.85, cy + 0.65, TOPZ + 0.6), bevel=0.04)
+    b.box("Oil", (fx - 0.72, cy - 0.52, TOPZ + 0.5), (fx + 0.72, cy + 0.52, TOPZ + 0.56))
+    b.box("Steel", (fx - 0.6, cy - 0.5, TOPZ + 0.62), (fx + 0.2, cy + 0.2, TOPZ + 0.7))
     for i in range(6):
-        b.sphere("Fried", 0.2, (fx - 0.65 + (i % 3) * 0.3, cy - 0.95 + (i // 3) * 0.32, MID + 1.25), scale=(2.0, 0.55, 0.5), seg=10, rings=6)
-    b.tube("Steel", [(fx + 0.2, cy - 0.75, MID + 1.1), (fx + 1.0, cy - 0.75, MID + 1.6)], 0.05, res=1)
-    # 떡볶이 냄비 (넓은 철판 냄비) + 김
-    px = (WIN_X0 + WIN_X1) / 2 - 2.4
-    b.lathe("Steel", [(1.5, 0.0), (1.6, 0.1), (1.6, 0.7), (1.7, 0.75)], (px, cy, MID), segs=28)
-    b.cyl("Sauce", 1.5, 0.12, (px, cy, MID + 0.6), verts=28)
-    for i in range(9):
-        a = rng.uniform(0, 2 * math.pi)
-        d = rng.uniform(0.2, 1.1)
-        b.cyl("RiceCake", 0.16, 0.9, (px + d * math.cos(a), cy + d * math.sin(a), MID + 0.72), rot=(0, 90, rng.uniform(0, 180)), verts=8)
-    for k in range(3):
-        b.sphere("Steam", 0.35 + 0.1 * k, (px + 0.2 * k, cy, MID + 1.3 + k * 0.55), scale=(1, 1, 0.75), seg=10, rings=6)
-    # 빙어 바구니 (판매대 밖쪽 판 위)
-    kx = WIN_X1 - 1.4
-    ky = y0 - 0.75
-    b.lathe("Basket", [(0.75, 0.0), (0.85, 0.05), (1.0, 0.5), (1.05, 0.55)], (kx, ky, MID + 0.2), segs=20)
-    b.torus("Basket", 1.02, 0.06, (kx, ky, MID + 0.75), major=20, minor=5)
+        b.sphere("Fried", 0.17, (fx - 0.45 + (i % 3) * 0.25, cy - 0.3 + (i // 3) * 0.28, TOPZ + 0.78), scale=(2.0, 0.55, 0.5), seg=10, rings=6)
+    b.tube("Steel", [(fx + 0.2, cy - 0.15, TOPZ + 0.66), (fx + 0.8, cy - 0.15, TOPZ + 1.0)], 0.04, res=1)
+    # 떡볶이 철판: 앞으로 살짝 기운 넓은 사각 철판에 빨간 떡볶이와 어묵, 국자
+    tx0, tx1 = -4.3, -1.5
+    # 뒤를 들어 손님 쪽으로 기울인다
+    tilt = Matrix.Translation((0, cy, TOPZ)) @ Matrix.Rotation(math.radians(18), 4, "X") @ Matrix.Translation((0, -cy, -TOPZ))
+    tray = [b.box("Steel", (tx0, cy - 0.75, TOPZ), (tx1, cy + 0.75, TOPZ + 0.08))]
+    for s_ in (-1, 1):
+        wall_h = 0.14 if s_ < 0 else 0.4  # 손님 쪽 턱은 낮게 (안의 떡볶이가 보이게)
+        tray.append(b.box("Steel", (tx0, cy + s_ * 0.75 - 0.05, TOPZ), (tx1, cy + s_ * 0.75 + 0.05, TOPZ + wall_h)))
+        tray.append(b.box("Steel", ((tx0 if s_ < 0 else tx1) - 0.05, cy - 0.75, TOPZ), ((tx0 if s_ < 0 else tx1) + 0.05, cy + 0.75, TOPZ + 0.4)))
+    tray.append(b.box("Sauce", (tx0 + 0.05, cy - 0.7, TOPZ + 0.08), (tx1 - 0.05, cy + 0.7, TOPZ + 0.26)))
+    for i in range(34):
+        x = rng.uniform(tx0 + 0.25, tx1 - 0.25)
+        y = rng.uniform(cy - 0.55, cy + 0.55)
+        tray.append(b.cyl("Tteok", 0.12, 0.55, (x, y, TOPZ + 0.32), rot=(0, 90, rng.uniform(0, 180)), verts=8))
     for i in range(7):
-        a = i * 2 * math.pi / 7
-        b.sphere("Smelt", 0.24, (kx + 0.45 * math.cos(a), ky + 0.45 * math.sin(a), MID + 0.7), scale=(2.0, 0.6, 0.6), seg=10, rings=6)
-    # 빙어튀김 접시 (판매대 밖)
-    b.cyl("Bowl", 0.7, 0.1, (WIN_X0 + 1.6, y0 - 0.75, MID + 0.27), verts=20)
-    for i in range(4):
-        b.sphere("Fried", 0.2, (WIN_X0 + 1.3 + i * 0.2, y0 - 0.75 + (i % 2) * 0.22, MID + 0.42), scale=(2.0, 0.55, 0.5), seg=10, rings=6)
+        x = rng.uniform(tx0 + 0.3, tx1 - 0.3)
+        y = rng.uniform(cy - 0.5, cy + 0.5)
+        tray.append(b.box("FishCake", (x - 0.28, y - 0.2, TOPZ + 0.29), (x + 0.28, y + 0.2, TOPZ + 0.33)))
+    for i in range(10):
+        tray.append(b.torus("Onion", 0.07, 0.025, (rng.uniform(tx0 + 0.3, tx1 - 0.3), rng.uniform(cy - 0.5, cy + 0.5), TOPZ + 0.38), major=8, minor=4))
+    for o in tray:
+        o.data.transform(tilt)
+    b.sphere("Steel", 0.22, (tx1 - 0.6, cy + 0.2, TOPZ + 0.42), scale=(1, 1, 0.5), seg=12, rings=6)       # 국자
+    b.tube("Steel", [(tx1 - 0.6, cy + 0.2, TOPZ + 0.45), (tx1 - 0.2, cy + 0.6, TOPZ + 1.3)], 0.035, res=1)
+    # 어묵 국물: 긴 사각 통에 꼬치 어묵이 비스듬히 꽂혀 있다
+    ox0, ox1 = -1.3, 0.5
+    b.box("Steel", (ox0, cy - 0.6, TOPZ), (ox1, cy + 0.6, TOPZ + 0.55), bevel=0.03)
+    b.box("Broth", (ox0 + 0.08, cy - 0.52, TOPZ + 0.45), (ox1 - 0.08, cy + 0.52, TOPZ + 0.5))
+    for k in range(4):  # 오른쪽 두 자리는 Creator Store 어묵 꼬치 (PROPS)
+        x = ox0 + 0.25 + k * 0.27
+        base = Vector((x, cy - 0.1 + (k % 2) * 0.2, TOPZ + 0.45))
+        top = base + Vector((0.0, 0.35, 0.9))
+        b.tube("Skewer", [tuple(base - Vector((0, 0.1, 0.25))), tuple(top + Vector((0, 0.08, 0.2)))], 0.025, res=1)
+        for n in range(3):
+            c = base.lerp(top, 0.2 + n * 0.3)
+            sheet = b.box("FishCake", (-0.12, -0.02, -0.08), (0.12, 0.02, 0.08), bevel=0.015)
+            sheet.data.transform(Matrix.Translation(c) @ Matrix.Rotation(math.radians(-20 if n % 2 else 20), 4, "Z") @ Matrix.Rotation(math.radians(-22), 4, "X"))
+    # 빙어꼬치 굽는 판: 낮은 검은 판 위 쇠살, 양념 바른 빙어꼬치가 줄지어 있다 (주인 바로 앞, 낮게)
+    gx0, gx1 = 0.8, 3.0
+    b.box("Grill", (gx0, cy - 0.6, TOPZ), (gx1, cy + 0.6, TOPZ + 0.3), bevel=0.03)
+    for k in range(9):
+        y = cy - 0.5 + k * 0.125
+        b.box("Steel", (gx0 + 0.08, y - 0.015, TOPZ + 0.3), (gx1 - 0.08, y + 0.015, TOPZ + 0.33))
+    for k in range(3):  # 오른쪽 두 자리는 Creator Store 미트볼 꼬치 (PROPS)
+        x = gx0 + 0.3 + k * 0.4
+        b.tube("Skewer", [(x, cy - 0.85, TOPZ + 0.4), (x, cy + 0.45, TOPZ + 0.4)], 0.02, res=1)
+        for n in range(3):
+            b.sphere("Glazed", 0.17, (x, cy - 0.35 + n * 0.3, TOPZ + 0.42), scale=(0.45, 1.6, 0.45), seg=10, rings=6)
+
+    # --- 판매대 위 (손님 쪽): 의자 앞 접시 자리(Blender x -4.4·-1.2·2.0)는 비우고 사이에 젓가락 통·휴지 상자
+    for x in (-2.8, 0.4):
+        b.cyl("Steel", 0.16, 0.45, (x, y0 - 1.1, MID + 0.42), verts=12)
+        for n in range(7):
+            a = n * 2 * math.pi / 7
+            b.cyl("Wood", 0.02, 0.8, (x + 0.07 * math.cos(a), y0 - 1.1 + 0.07 * math.sin(a), MID + 0.75), verts=6)
+    b.box("Napkin", (3.45, y0 - 1.4, MID + 0.2), (3.85, y0 - 1.05, MID + 0.45), bevel=0.03)
+    # 핫도그 꽂는 통 (왼쪽 끝). 핫도그는 Creator Store 모델 (PROPS)
+    b.lathe("Steel", [(0.2, 0.0), (0.22, 0.02), (0.24, 0.5), (0.25, 0.52)], (-6.1, y0 - 0.75, MID + 0.2), segs=16)
+    b.cyl("Wood", 0.22, 0.04, (-6.1, y0 - 0.75, MID + 0.6), verts=16)
+
+    # --- 빨간 양동이와 해바라기 (트럭 왼쪽 앞 땅), 엎어 쌓은 양동이 (오른쪽 운전석 옆)
+    bx_, by_ = BODY_X0 - 0.2, y0 - 1.2
+    b.lathe("Bucket", [(0.45, 0.0), (0.5, 0.05), (0.6, 0.9), (0.62, 0.95)], (bx_, by_, 0), segs=20)
+    b.cyl("Wood", 0.55, 0.05, (bx_, by_, 0.8), verts=20)
+    for k, (dx, dy, h) in enumerate(((0.0, 0.0, 3.6), (0.25, 0.15, 3.0), (-0.22, 0.1, 3.3))):
+        top = (bx_ + dx * 2, by_ + dy * 2 - 0.3, h)
+        b.tube("Stem", [(bx_ + dx, by_ + dy, 0.8), top], 0.05, res=1)
+        b.cyl("Sunflower", 0.42, 0.06, top, rot=(70, 0, 0), verts=16)
+        b.cyl("SunCenter", 0.2, 0.1, (top[0], top[1] - 0.03, top[2]), rot=(70, 0, 0), verts=12)
+    for k in range(3):
+        b.lathe("Bucket", [(0.62, 0.0), (0.6, 0.05), (0.5, 0.9), (0.45, 0.95)], (BODY_X1 + 0.6, y0 - 0.9, k * 0.22), segs=20)
 
     # --- 주인이 서는 디딤판. 주인은 Blender로 만들지 않고 게임이 Roblox NPC로 세운다
     #     (src/server/FoodService.luau, 자리 VendorNpcSpot = place_food_truck.luau)
@@ -584,6 +695,8 @@ def render(objs):
         "preview": ((-14, -30, 13), (0.5, -1, 6.5)),
         "counter": ((2, -15, 5.2), (0, 0, 6.2)),
         "back": ((18, 26, 14), (1, 0, 6)),
+        "seat": ((-1.2, -6.9, 6.1), (-1.2, 0, 5.6)),   # 가운데 의자에 앉은 손님 눈높이
+        "seat_cam": ((-2.6, -10.5, 8.6), (-2.2, 0, 5.2)),   # 앉은 손님 뒤 위의 3인칭 카메라
     }
     for shot, (loc, look) in shots.items():
         cam.location = loc

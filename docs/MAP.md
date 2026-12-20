@@ -1189,21 +1189,28 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 사용자가 준 푸드트럭 그림(빨강·흰색 트럭, 파란 기와 차양, 지붕 위 큰 국수 그릇)을 떡볶이 버전으로 바꿨다.
 
 - 지붕: 큰 떡볶이 그릇(빨간 양념, 가래떡, 어묵 꼬치, 삶은 달걀, 파, 떡을 집은 젓가락, 김), 노란 간판 `포장마차`(앞뒤)
-- 판매 창: 파란 기와 차양과 기둥, 빨간 등 다섯 개, 노란 전구, 나무 판매대
-- 판매대: 튀김기(기름, 빙어튀김), 떡볶이 냄비(김), 빙어 바구니, 빙어튀김 접시
-- 안: 주인이 서는 디딤판 / 앞: 빨간 둥근 높은 의자 세 개(`FoodSeat1~3`. 앉아서 요리하면 앞 판매대 위 `Plate` 자리에 접시가 나와 먹는다)
+- 판매 창: 파란 기와 차양과 기둥, 빨간 등 두 개(차양 양 끝 기둥 옆에만 짧게. 앉은 손님 시야를 가리지 않게), 전구 줄(빛나지 않는 재질), 나무 판매대
+- 가게 안(사용자가 준 분식 트럭 사진처럼): 스테인리스 줄무늬 철판 벽(`DiamondPlate`)과 어두운 천장, 형광등 두 줄, 창 위 노란 메뉴 현수막(`떡볶이 빙어튀김 빙어꼬치 빙어탕 어묵`), 뒤 벽 노란 메뉴판 넷과 양념 선반, 왼쪽 뒤 음료 냉장고(유리문, 초록 병·캔)
+- 조리대(창 바로 안, 판매대보다 조금 높다): 튀김기(빙어튀김), 손님 쪽으로 기운 떡볶이 철판(떡·어묵·파, 국자), 어묵 국물 통(꼬치 어묵), 빙어꼬치 굽는 판
+- 판매대: 의자 앞 접시 자리는 비우고 사이에 젓가락 통 둘·휴지 상자, 왼쪽 끝 핫도그 통 / 트럭 앞 땅: 빨간 양동이에 해바라기, 엎어 쌓은 양동이
+- Creator Store 음식 소품(`FoodTruck.Props`, 아래 표): 찌개 냄비, 떡볶이 그릇, 핫도그 셋, 어묵 꼬치 둘, 미트볼 꼬치 둘. 스크립트·빛·소리·파티클은 지우고 크기를 맞춰 놓는다
+- 안: 주인이 서는 디딤판 / 앞: 빨간 둥근 높은 의자 세 개(`FoodSeat1~3`. 앉아서 요리하면 앞 판매대 위 `Plate` 자리에 요리 모델이 나와 먹는다)
+- 빛: 차양 아래 따뜻한 빛(밝기 0.6), 가게 안 형광등 빛(0.45, 조금 차가운 흰빛). 예전에는 흰 벽에 밝은 빛(1.2·1.6)과 네온 전구라 눈부셨다
 - 주인은 Blender로 만들지 않고 **Roblox NPC**다. 서버(`src/server/FoodService.luau`의 `VENDOR_LOOK`)가 게임을 시작할 때 `VendorNpcSpot`(디딤판 위, 앞이 판매 창)에 아바타 상점 아이템으로 만든 아주머니를 세운다.
   - 파마머리 `76606012541286`(curly short hair), 앞치마 `80659885550649`(Apron), 꽃무늬 블라우스 `5661266369`(클래식 셔츠), 꽃무늬 바지 `6446851629`(클래식 바지)
   - 고무장갑은 손에 끼는 아이템이 없어서 손·아래팔에 빨간 덮개 파트를 붙인다
+  - 얼굴: 아바타 설명만으로는 얼굴이 비어 보여서(앞머리가 눈을 덮고 입만 보였다) Roblox 기본 웃는 얼굴(`rbxasset://textures/face.png`)을 머리에 직접 붙이고, 머리카락을 `VENDOR_HAIR_LIFT`만큼 올린다
   - Roblox 기본 서 있기 동작을 반복한다. 부딪히지 않고 클릭·터치도 안 된다(주문은 `VendorSpot`의 `주문하기` 버튼)
   - 아이템을 못 받으면 맨몸 NPC라도 세운다. 모습을 바꾸려면 `VENDOR_LOOK`의 에셋 ID를 바꾼다
 
 | 무엇 | 어디 |
 | --- | --- |
 | 모델 만드는 스크립트 | `tools/blender/make_food_truck.py` (간판 글꼴 `assets/fonts/BlackHanSans-Regular.ttf`) |
-| 모델 파일·미리보기 | `assets/models/map/FoodTruck.fbx`·`.blend`, `FoodTruck_preview.png`, `FoodTruck_counter.png`, `FoodTruck_back.png`, 색 표 `FoodTruck_colors.json` |
-| 맵에 넣는 스크립트 | `tools/deploy/place_food_truck.luau` (트럭 놓기, 충돌 상자, `VendorSpot`, 주인 자리 `VendorNpcSpot`, 따뜻한 빛 둘, 냄비·그릇 위 김) |
-| 올린 모델 에셋 | 108729336420394 (2026-12-20 v281, 높은 의자 세 개로 바꿈) |
+| 모델 파일·미리보기 | `assets/models/map/FoodTruck.fbx`·`.blend`, `FoodTruck_preview.png`, `FoodTruck_counter.png`, `FoodTruck_back.png`, 앉은 눈높이 `FoodTruck_seat.png`·`FoodTruck_seat_cam.png`, 색 표 `FoodTruck_colors.json` |
+| 맵에 넣는 스크립트 | `tools/deploy/place_food_truck.luau` (트럭 놓기, 충돌 상자, `VendorSpot`, 주인 자리 `VendorNpcSpot`, 빛 둘, 철판·어묵 통·그릇 위 김, Creator Store 소품 `PROPS`) |
+| Creator Store 소품 | `assets/models/store/<에셋 ID>.rbxm`: Stew `1195891917`(찌개 냄비), 떡볶이 `10868713454`(i0811i), Hotdog on a stick `92303189844731`, fish ball `5036201897`, Meatball Skewer `72922726671519` (모두 무료, 스크립트 없음) |
+| 요리 모델 | `ReplicatedStorage.FoodModels` (아래 "포장마차 요리 모델") |
+| 올린 모델 에셋 | 111433107570808 (2026-12-20, 가게 안을 분식 트럭처럼 다시 꾸밈) / 이전 108729336420394 (v281) |
 
 - 메시는 닿지 않는다. `FoodTruck.Collision`의 투명 상자가 짐칸·운전석·판매대를 막는다(의자·차양 기둥은 꾸미기라 막지 않는다).
 - `VendorSpot`(판매대 앞 투명 파트)에 `주문하기` 버튼이 뜨고, 서버는 여기서 `FOOD_COOK_DISTANCE` 안에서만 요리를 받는다. 이름을 바꾸면 요리가 안 된다.
@@ -1224,6 +1231,35 @@ FOOD_TRUCK=build/models/FoodTruck.rbxm tools/deploy/deploy.sh --publish
 ```
 
 Roblox가 FBX 크기를 바꾸므로 `place_food_truck.luau`가 차대(`FoodTruck_Chassis`) 길이로 원래 스터드 크기를 되찾는다.
+
+### 포장마차 요리 모델 (Blender, 텍스처)
+
+요리하면 판매대 위에 나오는 네 요리는 `tools/blender/make_smelt_dishes.py`로 만든 텍스처 모델이다(2026-12-20).
+절차적 재질(노이즈·보로노이·물결)로 칠하고 UV를 한 장에 펼쳐 Cycles로 색과 그늘(AO)을 구운 1024 텍스처 한 장을 모델 전체가 같이 쓴다.
+
+| 요리 id | 모양 | 모델 에셋 | 텍스처 이미지 |
+| --- | --- | --- | --- |
+| `FriedSmelt` | 대나무 바구니·체크무늬 종이 위 튀김옷 빙어(한 입에 두 마리), 간장 종지, 레몬 | 101377640549588 | 89052202441952 |
+| `SmeltSkewer` | 하얀 긴 접시, 꼬치에 꿴 양념 구이 빙어 셋(석쇠 자국·깨·쪽파) | 140023801293358 | 125126936045880 |
+| `SmeltStew` | 나무 받침 위 뚝배기, 빨간 국물(기름 방울)·두부·대파·고추·쑥갓, 빙어 셋 | 73599749340248 | 98968387671058 |
+| `GoldenFriedSmelt` | 금테 검은 접시, 반짝이는 황금 튀김옷 빙어 셋, 금박 | 79467628699063 | 126425640072314 |
+
+- 모델 하나 = `Base`(그릇·곁들이) + `Bite1~3`(한 입마다 하나씩 없어지는 조각). 기준점은 그릇 바닥 가운데, 앞(-Z)이 손님 쪽
+- 파일: `assets/models/food/<id>.fbx`·`.blend`·`.png`(텍스처)·`_preview.png`, 크기 표 `FoodDishes_sizes.json`
+- 게임에서는 `ReplicatedStorage.FoodModels.<id>`에 있다. 없으면 서버가 단순한 모양으로 대신한다(`FoodService.luau`의 `buildSimpleFood`)
+
+```bash
+python3 tools/blender/make_smelt_dishes.py -- assets/models/food --render
+python3 tools/deploy/upload_models.py assets/models/food build/models FriedSmelt SmeltSkewer SmeltStew GoldenFriedSmelt
+python3 tools/deploy/upload_textures.py assets/models/food build/models FriedSmelt SmeltSkewer SmeltStew GoldenFriedSmelt
+```
+그 다음 `main`에서
+
+```bash
+FOOD_MODELS="FriedSmelt=build/models/FriedSmelt.rbxm SmeltSkewer=build/models/SmeltSkewer.rbxm SmeltStew=build/models/SmeltStew.rbxm GoldenFriedSmelt=build/models/GoldenFriedSmelt.rbxm" tools/deploy/deploy.sh --publish
+```
+
+텍스처를 바꿨으면 `build/models/textures.json`에서 그 줄을 지우고 `upload_textures.py`를 다시 돌린다(이미지는 데칼로 올린 뒤 안의 이미지 ID를 꺼내 쓴다).
 
 
 ---

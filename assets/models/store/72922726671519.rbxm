@@ -1,0 +1,25 @@
+<roblox version="4">
+	<Item class="Model" referent="RBX0">
+		<Properties><string name="Name">Meatball Skewer</string></Properties>
+		<Item class="Model" referent="RBX1">
+			<Properties><string name="Name">meatball skewer</string></Properties>
+			<Item class="Model" referent="RBX2">
+				<Properties><string name="Name">world</string></Properties>
+				<Item class="Model" referent="RBX3">
+					<Properties><string name="Name">body</string></Properties>
+					<Item class="MeshPart" referent="RBX4">
+						<Properties>
+							<string name="Name">body_geom</string>
+							<CoordinateFrame name="CFrame"><X>0.002186387777328491</X><Y>-0.0010516606271266937</Y><Z>0.001454569399356842</Z><R00>1.0</R00><R01>0.0</R01><R02>0.0</R02><R10>0.0</R10><R11>1.0</R11><R12>0.0</R12><R20>0.0</R20><R21>0.0</R21><R22>1.0</R22></CoordinateFrame>
+							<Vector3 name="size"><X>1.5</X><Y>0.23856663703918457</Y><Z>0.24106423556804657</Z></Vector3>
+							<Vector3 name="InitialSize"><X>1.5</X><Y>0.23856663703918457</Y><Z>0.24106423556804657</Z></Vector3>
+							<Content name="MeshId"><url>rbxassetid://103536806298117</url></Content>
+							<Content name="TextureID"><url>rbxassetid://101170974359337</url></Content>
+							<bool name="Anchored">false</bool>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+	</Item>
+</roblox>
