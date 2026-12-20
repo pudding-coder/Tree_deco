@@ -334,6 +334,7 @@
 | `SmeltStew` | 빙어탕 | `FOOD_RECIPES.SmeltStew.needs` | 트리 수익 |
 | `GoldenFriedSmelt` | 황금 빙어튀김 | `FOOD_RECIPES.GoldenFriedSmelt.needs` | 행운 |
 
+- 트럭 간판은 `포장마차`, 요리 메뉴 제목도 `포장마차`다. 안에는 Roblox NPC 주인(파마머리·앞치마·고무장갑 아주머니)이 서 있다(`docs/MAP.md` 2-2).
 - 주인 앞(`VendorSpot`)에서 `주문하기` → 메뉴에서 재료(가진 수/필요한 수)·버프·지속 시간을 보고 `요리하기`. 재료가 모자라면 버튼이 꺼지고 모자란 수가 보인다.
 - 요리는 주인에게서 `FOOD_COOK_DISTANCE` 안에서만 된다. 재료 확인 → 재료 빼기 → 버프 켜기를 서버가 한 번에 한다.
 - 재료는 가방의 낚시 아이템이다(잠긴 칸도 쓴다. 메뉴에서 직접 고른 요리이기 때문).

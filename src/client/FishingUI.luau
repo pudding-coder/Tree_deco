@@ -679,7 +679,7 @@ local function buildCookWindow(gui: ScreenGui)
 	S.create("UISizeConstraint", { MaxSize = Vector2.new(480, 520), Parent = window })
 	ui.cookWindow = window
 	S.label({
-		Text = "빙어튀김 포장마차",
+		Text = "포장마차",
 		FontFace = THEME.font,
 		TextSize = 22,
 		Size = UDim2.new(1, -50, 0, 28),

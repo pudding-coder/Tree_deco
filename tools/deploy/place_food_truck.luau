@@ -1,5 +1,5 @@
 --!strict
--- 빙어 체험 존 옆에 떡볶이·빙어튀김 포장마차 트럭(Workspace.MapDecor.FoodTruck)을 놓는다.
+-- 빙어 체험 존 옆에 "포장마차" 트럭(떡볶이·빙어튀김)(Workspace.MapDecor.FoodTruck)을 놓는다.
 -- 울타리 밖, 입구 길(0도)과 IceLamp5(-49도) 사이에 판매 창이 호수 가운데를 보게 세운다.
 --
 -- 사용법: lune run tools/deploy/place_food_truck.luau <플레이스.rbxl> <결과.rbxl> <트럭.rbxm> <색 표.json>
@@ -12,6 +12,8 @@
 --   - Collision: 짐칸·운전석·판매대 투명 충돌 상자
 --   - VendorSpot: 판매대 앞 투명 파트. 클라이언트(FishingUI)가 여기에 "주문하기" 버튼을 달고,
 --     서버(FoodService)는 여기서 Config.FOOD_COOK_DISTANCE 안에서만 요리를 받는다
+--   - VendorNpcSpot: 가게 안 디딤판 위 주인 자리(발 높이, 앞 = 판매 창). 서버(FoodService)가 게임을 시작할 때
+--     여기에 Roblox NPC 주인(파마머리·앞치마·고무장갑 아주머니)을 세운다
 --   - 따뜻한 노란 빛 두 개, 냄비·큰 그릇 위 김(연기 파티클, 적게)
 
 local fs = require("@lune/fs")
@@ -187,6 +189,19 @@ spot.Size = Vector3.new(2, 2, 2)
 spot.CFrame = pivot * CFrame.new(-1.9, 3.5, -5.6) -- 주인(Blender x 1.9) 앞, 판매대 바깥
 spot.Locked = true
 spot.Parent = truck
+
+-- 주인 NPC가 설 자리: 디딤판(Blender x 1.9, y -1.15, 높이 2.6) 위. 앞(-Z)이 판매 창
+local npcSpot = Instance.new("Part")
+npcSpot.Name = "VendorNpcSpot"
+npcSpot.Anchored = true
+npcSpot.CanCollide = false
+npcSpot.CanTouch = false
+npcSpot.CanQuery = false
+npcSpot.Transparency = 1
+npcSpot.Size = Vector3.new(1, 0.2, 1)
+npcSpot.CFrame = pivot * CFrame.new(-1.9, 2.6, -1.15)
+npcSpot.Locked = true
+npcSpot.Parent = truck
 
 -- 5. 따뜻한 노란 빛 (차양 아래·가게 안)
 local WARM = Color3.fromRGB(255, 200, 120)

@@ -33,7 +33,7 @@
 | 광장 둘레 눈밭 마켓 부스(룰렛·물약·업그레이드 18개, Blender, 입체 글자 간판. 룰렛은 계산대 없이 안에 슬롯머신. 앞에 서면 버튼) | `docs/MAP.md` 2-6 (모델 `tools/blender/make_market_booths.py`, 맵에 넣기 `tools/deploy/place_market_booths.luau`) |
 | 빙어 낚시(얼음 구멍 미니게임·낚시 아이템)·포장마차 요리 버프 | `GAME_RULES.md`의 "빙어 낚시"·"포장마차" (서버 `src/server/FishingService.luau`·`FoodService.luau`, 화면 `src/client/FishingUI.luau`, 확률·가격·요리는 `Config.luau`의 `FISH_ITEMS`·`FOOD_RECIPES`, 요리 이름 `src/shared/Catalog/Foods.luau`) |
 | 낚시 아이템 3D 모델(Blender) | `tools/blender/make_fishing_items.py` (`docs/DECORATION_MODEL_STATUS.md`) |
-| 빙어 체험 존 포장마차 트럭(Blender, 떡볶이·빙어튀김) | `docs/MAP.md` 2-2 "포장마차 트럭" (모델 `tools/blender/make_food_truck.py`, 맵에 넣기 `tools/deploy/place_food_truck.luau`) |
+| 빙어 체험 존 포장마차 트럭(Blender, 간판 "포장마차", 주인은 Roblox NPC: `FoodService.luau`의 `VENDOR_LOOK`) | `docs/MAP.md` 2-2 "포장마차 트럭" (모델 `tools/blender/make_food_truck.py`, 맵에 넣기 `tools/deploy/place_food_truck.luau`) |
 | 빙어 체험 존 통나무 산장(Blender, 안에 들어갈 수 있음) | `docs/MAP.md` 2-2 "통나무 산장" (모델 `tools/blender/make_log_cabin.py`, 맵에 넣기 `tools/deploy/place_log_cabin.luau`) |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
 | 바닥(눈 바닥·보도블럭·입체 눈) | `tools/studio/ground_paving.lua` (`docs/MAP.md` 2-1-d, 전후 같은 시점 찍기는 `tools/studio/camera_views.lua`) |

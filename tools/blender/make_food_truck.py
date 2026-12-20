@@ -3,9 +3,9 @@
 모양 기준: 사용자가 준 푸드트럭 그림(빨강·흰색 트럭, 파란 기와 차양, 지붕 위 큰 국수 그릇과 젓가락, 빨간 등,
 옆 판매대와 의자 두 개)을 떡볶이 버전으로 바꿨다.
   - 지붕 위: 큰 떡볶이 그릇 (빨간 양념, 가래떡, 어묵 꼬치, 삶은 달걀, 파, 젓가락이 떡을 집고 있다) + 김
-  - 옆(판매 창): 파란 기와 차양, 빨간 등 다섯 개, 따뜻한 노란 전구 줄, "떡볶이 · 빙어튀김" 간판
+  - 옆(판매 창): 파란 기와 차양, 빨간 등 다섯 개, 따뜻한 노란 전구 줄, "포장마차" 간판
   - 판매대: 튀김기(기름과 빙어튀김 바구니), 김이 나는 떡볶이 냄비, 빙어 바구니
-  - 안: 겨울옷(빨간 털모자·목도리·패딩·앞치마)을 입은 주인
+  - 안: 주인이 서는 디딤판 (주인은 게임이 Roblox NPC로 세운다: src/server/FoodService.luau)
   - 앞: 빨간 둥근 의자 두 개
 
 단위는 스터드. 판매 창이 Blender의 -Y(Front)를 본다 → Roblox의 -Z. 트럭 길이는 X(운전석이 +X), 바닥 z = 0.
@@ -75,13 +75,6 @@ COLORS = {
     "Fried": (214, 150, 60),       # 빙어튀김
     "Smelt": (210, 222, 234),      # 생 빙어
     "Basket": (176, 128, 72),      # 바구니
-    "Skin": (255, 214, 182),
-    "Cheek": (250, 150, 150),
-    "Eye": (30, 30, 36),
-    "Beanie": (210, 40, 50),       # 주인 털모자
-    "Jacket": (40, 90, 160),       # 주인 패딩
-    "Scarf": (250, 200, 60),
-    "Apron": (250, 250, 250),
     "StoolRed": (220, 50, 50),
 }
 MATERIAL = {"Glass": "Glass", "Bulb": "Neon", "Light": "Neon", "Steel": "Metal", "Hub": "Metal", "Oil": "Glass"}
@@ -381,17 +374,14 @@ def make_truck():
         if k % 2 == 0:
             b.sphere("Bulb", 0.13, (p[0], p[1], p[2] - 0.15), seg=8, rings=5)
 
-    # --- 간판: 지붕 앞 끝에 서 있는 노란 판 "떡볶이 · 빙어튀김"
+    # --- 간판: 지붕 앞 끝에 서 있는 노란 판 "포장마차"
     sx0, sx1 = BODY_X0 + 0.4, BODY_X1 - 0.4
     sz0, sz1 = BODY_TOP + 0.1, BODY_TOP + 1.9
     b.box("Wood", (sx0 - 0.2, y0 + 0.1, sz0 - 0.1), (sx1 + 0.2, y0 + 0.5, sz1 + 0.15), bevel=0.06)
     b.box("SignBoard", (sx0, y0 + 0.02, sz0 + 0.05), (sx1, y0 + 0.12, sz1), bevel=0.04)
-    # 가운데 점(·)은 글꼴에 없어서 글자 두 덩이 사이에 빨간 동그라미를 넣는다
     mx, mz = (sx0 + sx1) / 2, (sz0 + sz1) / 2 - 0.05
-    for face_y, rot, sign in ((y0 - 0.02, (90, 0, 0), 1), (y0 + 0.62, (90, 0, 180), -1)):
-        b.text("SignInk", "떡볶이", 1.3, 0.12, (mx - sign * 3.1, face_y, mz), rot=rot)
-        b.text("SignInk", "빙어튀김", 1.3, 0.12, (mx + sign * 2.45, face_y, mz), rot=rot)
-        b.sphere("SignInk", 0.2, (mx - sign * 0.6, face_y, mz), scale=(1, 0.4, 1), seg=12, rings=6)
+    for face_y, rot in ((y0 - 0.02, (90, 0, 0)), (y0 + 0.62, (90, 0, 180))):
+        b.text("SignInk", "포장마차", 1.45, 0.12, (mx, face_y, mz), rot=rot)
     # 뒤쪽에서도 보이게 같은 간판 (뒤를 본다)
     b.box("SignBoard", (sx0, y0 + 0.48, sz0 + 0.05), (sx1, y0 + 0.58, sz1), bevel=0.04)
 
@@ -492,29 +482,11 @@ def make_truck():
     for i in range(4):
         b.sphere("Fried", 0.2, (WIN_X0 + 1.3 + i * 0.2, y0 - 0.75 + (i % 2) * 0.22, MID + 0.42), scale=(2.0, 0.55, 0.5), seg=10, rings=6)
 
-    # --- 주인 (겨울옷). 가게 안 창 뒤에 서 있다
+    # --- 주인이 서는 디딤판. 주인은 Blender로 만들지 않고 게임이 Roblox NPC로 세운다
+    #     (src/server/FoodService.luau, 자리 VendorNpcSpot = place_food_truck.luau)
     nx, ny = 1.9, y0 + 2.6
-    feet = FLOOR_Z + 1.0  # 가게 안 디딤판 위에 서서 판매대 위로 상체가 보인다
+    feet = FLOOR_Z + 1.0  # 디딤판 위에 서서 판매대 위로 상체가 보인다
     b.box("Wood", (nx - 1.2, ny - 0.8, FLOOR_Z), (nx + 1.2, ny + 0.8, feet), bevel=0.05)
-    b.box("Jacket", (nx - 0.55, ny - 0.4, feet), (nx + 0.55, ny + 0.4, feet + 1.9), bevel=0.15)  # 다리(긴 패딩)
-    b.sphere("Jacket", 1.0, (nx, ny, feet + 2.8), scale=(1.0, 0.75, 1.05), seg=18, rings=10)       # 몸통(통통한 패딩)
-    b.box("Apron", (nx - 0.62, ny - 0.82, feet + 1.6), (nx + 0.62, ny - 0.6, feet + 3.2), bevel=0.08)
-    b.torus("Scarf", 0.55, 0.22, (nx, ny, feet + 3.75), major=18, minor=8)
-    b.box("Scarf", (nx + 0.15, ny - 0.75, feet + 2.6), (nx + 0.5, ny - 0.55, feet + 3.6), bevel=0.05)
-    head_z = feet + 4.45
-    b.sphere("Skin", 0.72, (nx, ny, head_z), scale=(1, 0.95, 0.95), seg=20, rings=12)
-    for s in (-1, 1):
-        b.sphere("Eye", 0.1, (nx + s * 0.25, ny - 0.66, head_z + 0.05), scale=(1, 0.5, 1.3), seg=8, rings=5)
-        b.sphere("Cheek", 0.13, (nx + s * 0.42, ny - 0.58, head_z - 0.2), scale=(1, 0.4, 0.7), seg=8, rings=5)
-        b.sphere("Jacket", 0.32, (nx + s * 1.0, ny - 0.15, feet + 3.0), scale=(1, 1, 1.4), seg=10, rings=6)  # 어깨
-        # 팔: 조리대 위로 뻗는다
-        b.tube("Jacket", [(nx + s * 1.0, ny - 0.15, feet + 2.8), (nx + s * 1.1, ny - 1.2, feet + 2.4)], 0.3)
-        b.sphere("Skin", 0.22, (nx + s * 1.1, ny - 1.35, feet + 2.4), seg=8, rings=5)
-    smile = [(nx - 0.22 + 0.44 * k / 6, ny - 0.69, head_z - 0.25 - 0.08 * math.sin(math.pi * k / 6)) for k in range(7)]
-    b.tube("Eye", smile, 0.035, res=1)
-    b.sphere("Beanie", 0.76, (nx, ny, head_z + 0.25), scale=(1, 1, 0.7), seg=18, rings=10)
-    b.torus("Apron", 0.7, 0.14, (nx, ny, head_z + 0.2), major=18, minor=6)
-    b.sphere("Apron", 0.22, (nx, ny, head_z + 0.85), seg=10, rings=6)
 
     # --- 빨간 둥근 의자 두 개 (판매대 앞)
     for x in (WIN_X0 + 2.5, WIN_X1 - 2.5):
