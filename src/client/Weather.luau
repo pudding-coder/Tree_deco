@@ -23,16 +23,16 @@ end
 --   atmo*      Atmosphere 색·먼 하늘 색·짙기·해 주변 빛·뿌연 정도
 --   lamp       맵 불빛 밝기 배수 (1이면 Studio에 정한 그대로)
 local SKY_LOOKS = {
-	Day = {
-		clock = 13, brightness = 3, exposure = 0,
-		ambient = rgb(118, 120, 132), outdoor = rgb(140, 142, 156), shift = rgb(0, 0, 0),
-		atmoColor = rgb(200, 210, 225), atmoDecay = rgb(110, 130, 160), atmoDensity = 0.3, atmoGlare = 0, atmoHaze = 0.8,
+	Day = { -- 해가 조금 기운 오후. 눈 덮인 맵이 눈부시지 않게 햇빛·노출을 낮춘다
+		clock = 15, brightness = 1.7, exposure = -0.3,
+		ambient = rgb(96, 100, 114), outdoor = rgb(112, 116, 132), shift = rgb(0, 0, 0),
+		atmoColor = rgb(196, 204, 220), atmoDecay = rgb(104, 122, 152), atmoDensity = 0.32, atmoGlare = 0, atmoHaze = 1.2,
 		lamp = 0.7,
 	},
-	Sunset = {
-		clock = 17.7, brightness = 2.4, exposure = 0,
-		ambient = rgb(120, 96, 104), outdoor = rgb(170, 122, 112), shift = rgb(255, 150, 90),
-		atmoColor = rgb(255, 196, 160), atmoDecay = rgb(214, 112, 104), atmoDensity = 0.32, atmoGlare = 0.6, atmoHaze = 1.6,
+	Sunset = { -- 붉은 노을: 해가 지평선에 걸리고 하늘과 빛이 붉다
+		clock = 17.85, brightness = 2.2, exposure = 0,
+		ambient = rgb(132, 78, 84), outdoor = rgb(184, 92, 82), shift = rgb(255, 84, 56),
+		atmoColor = rgb(255, 128, 106), atmoDecay = rgb(204, 58, 58), atmoDensity = 0.34, atmoGlare = 0.8, atmoHaze = 2,
 		lamp = 1,
 	},
 	Evening = {
