@@ -4,7 +4,7 @@
 --   단계별 모양은 아래 SKY_LOOKS. 시각(ClockTime)·밝기·빛 색·Atmosphere 색을 단계 사이에서 부드럽게 섞는다
 --   밤에는 맵 가로등 불빛(LAMP_FOLDERS 안의 Light)을 lamp 배수만큼 밝게 한다
 -- 눈: Workspace 속성 Snowing이 true면 내 카메라 위에서 눈송이가 떨어진다. 그치고 내릴 때 Config.SNOW_FADE_SECONDS 동안 서서히 바뀐다
---   통나무 산장 같은 실내(아래 SHELTER_*)에 들어가 있으면 눈이 내리지 않는다
+--   눈송이는 지붕을 뚫지 않는다: 통나무 산장 같은 건물 위로 가는 눈송이는 지붕 높이에서 사라진다(아래 SNOW_GRID·SHELTER_*)
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -60,11 +60,22 @@ local LAMP_UPDATE_INTERVAL = 0.5 -- 불빛 밝기를 고치는 간격(초)
 
 local SNOW_HEIGHT = 45 -- 카메라 위 몇 스터드에서 눈이 시작되는지
 
--- 눈이 안 들어오는 실내: 내 캐릭터나 카메라가 이 상자 안에 있으면 눈을 멈추고 떨어지던 눈송이도 지운다
---   빙어 체험 존 통나무 산장(IceFishingZone.LogCabin): 충돌 파트(바닥·벽)를 감싼 상자 + 지붕 높이
---   그 밖에 속성 NoSnow = true인 모델·파트: 그 상자 그대로
-local SHELTER_ROOF_EXTRA = 8 -- 산장 벽 위로 지붕까지 더 올리는 높이(스터드)
-local SHELTER_REFRESH = 2 -- 실내 상자를 다시 찾는 간격(초). 맵이 늦게 들어와도 잡힌다
+-- 지붕 아래로는 눈이 안 들어오게 한다: 눈송이는 무엇에도 부딪히지 않아서 그냥 두면 지붕을 뚫는다
+--   그래서 눈 판을 SNOW_GRID x SNOW_GRID 칸으로 나누고, 눈송이가 지붕 쪽으로 날아갈 수 있는 칸은
+--   눈송이가 지붕 꼭대기 높이에 닿을 때 사라지게 수명을 맞춘다(지붕 위에 내려앉는 것처럼 보인다). 바깥 눈은 그대로 내린다
+--   막는 곳: 빙어 체험 존 통나무 산장(IceFishingZone.LogCabin, 충돌 파트를 감싼 상자 + 지붕 높이)
+--            그 밖에 속성 NoSnow = true인 모델·파트(그 상자 그대로)
+local SNOW_GRID = 8 -- 눈 판을 한 변에 몇 칸으로 나누는지
+local SHELTER_ROOF_EXTRA = 9.5 -- 산장 벽(충돌 파트) 위로 용마루까지 더 올리는 높이(스터드)
+local SHELTER_ABOVE = 1 -- 지붕 꼭대기보다 이만큼 위에서 눈송이가 사라진다
+local SHELTER_REFRESH = 2 -- 막는 곳을 다시 찾는 간격(초). 맵이 늦게 들어와도 잡힌다
+local SNOW_CLASSIFY_INTERVAL = 0.2 -- 칸마다 막을지 다시 정하는 간격(초)
+-- 눈송이가 바람(Acceleration +X, +Z)에 떠밀려 가는 가장 먼 거리. 이 범위 안에 막는 곳이 있으면 그 칸은 지붕 높이에서 끊는다
+local SNOW_DRIFT_X = 32
+local SNOW_DRIFT_Z = 16
+local SNOW_SPREAD_MARGIN = 8 -- 퍼지는 각도(SpreadAngle) 때문에 사방으로 더 보는 거리
+local SNOW_CUT_SPEED = 5.5 -- 끊는 칸의 눈송이 처음 속도(일정해야 사라지는 높이를 맞출 수 있다)
+local SNOW_FALL_ACCEL = 1.2 -- 아래 Acceleration의 아래쪽 값과 같게
 
 local function smooth(a: number): number
 	return a * a * (3 - 2 * a)
@@ -139,7 +150,7 @@ local function watchLamps()
 	end
 end
 
-local function makeSnow(): (BasePart, ParticleEmitter)
+local function makeSnowTile(size: number): (BasePart, ParticleEmitter)
 	local part = Instance.new("Part")
 	part.Name = "LocalSnow"
 	part.Anchored = true
@@ -148,7 +159,7 @@ local function makeSnow(): (BasePart, ParticleEmitter)
 	part.CanTouch = false
 	part.CastShadow = false
 	part.Transparency = 1
-	part.Size = Vector3.new(Config.SNOW_AREA, 1, Config.SNOW_AREA)
+	part.Size = Vector3.new(size, 1, size)
 
 	local e = Instance.new("ParticleEmitter")
 	e.Name = "Snow"
@@ -159,7 +170,7 @@ local function makeSnow(): (BasePart, ParticleEmitter)
 	e.Rate = 0
 	e.Speed = NumberRange.new(4, 7)
 	e.Lifetime = NumberRange.new(8, 11)
-	e.Acceleration = Vector3.new(0.8, -1.2, 0.4) -- 살짝 바람에 날리며 떨어진다
+	e.Acceleration = Vector3.new(0.8, -SNOW_FALL_ACCEL, 0.4) -- 살짝 바람에 날리며 떨어진다
 	e.Drag = 0.3
 	e.SpreadAngle = Vector2.new(15, 15)
 	e.Rotation = NumberRange.new(0, 360)
@@ -185,31 +196,47 @@ local function makeSnow(): (BasePart, ParticleEmitter)
 	return part, e
 end
 
-type Shelter = { cf: CFrame, half: Vector3 }
+-- 막는 곳: 월드 기준 가로·세로 범위와 지붕 꼭대기 높이
+type Shelter = { minX: number, maxX: number, minZ: number, maxZ: number, top: number }
 
--- 산장 충돌 파트(Collision 폴더)를 바닥 파트 기준으로 감싼 상자 (문 앞 매트·문 위 등불은 빠진다)
+local CORNERS = {
+	Vector3.new(-1, -1, -1), Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, -1),
+	Vector3.new(1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1),
+}
+
+local function addBox(box: Shelter, cf: CFrame, size: Vector3)
+	local h = size / 2
+	for _, c in CORNERS do
+		local v = (cf * CFrame.new(h * c)).Position
+		box.minX = math.min(box.minX, v.X)
+		box.maxX = math.max(box.maxX, v.X)
+		box.minZ = math.min(box.minZ, v.Z)
+		box.maxZ = math.max(box.maxZ, v.Z)
+		box.top = math.max(box.top, v.Y)
+	end
+end
+
+local function emptyBox(): Shelter
+	return { minX = math.huge, maxX = -math.huge, minZ = math.huge, maxZ = -math.huge, top = -math.huge }
+end
+
+-- 산장: 충돌 파트(바닥·벽)를 감싼 상자 (문 앞 매트·문 위 등불은 빠진다) + 지붕 높이
 local function cabinShelter(cabin: Instance): Shelter?
 	local collision = cabin:FindFirstChild("Collision")
-	local floor = collision and collision:FindFirstChild("Floor")
-	if not (floor and floor:IsA("BasePart")) then
+	if not collision then
 		return nil
 	end
-	local frame = floor.CFrame
-	local lo = Vector3.new(math.huge, math.huge, math.huge)
-	local hi = -lo
-	for _, p in (collision :: Instance):GetChildren() do
+	local box = emptyBox()
+	for _, p in collision:GetChildren() do
 		if p:IsA("BasePart") then
-			local h = p.Size / 2
-			for _, c in { Vector3.new(-1, -1, -1), Vector3.new(1, 1, 1), Vector3.new(-1, 1, 1), Vector3.new(1, -1, -1),
-				Vector3.new(1, -1, 1), Vector3.new(-1, 1, -1), Vector3.new(1, 1, -1), Vector3.new(-1, -1, 1) } do
-				local v = frame:PointToObjectSpace((p.CFrame * CFrame.new(h * c)).Position)
-				lo = lo:Min(v)
-				hi = hi:Max(v)
-			end
+			addBox(box, p.CFrame, p.Size)
 		end
 	end
-	hi += Vector3.new(0, SHELTER_ROOF_EXTRA, 0)
-	return { cf = frame * CFrame.new((lo + hi) / 2), half = (hi - lo) / 2 }
+	if box.top == -math.huge then
+		return nil
+	end
+	box.top += SHELTER_ROOF_EXTRA
+	return box
 end
 
 local function findShelters(): { Shelter }
@@ -223,26 +250,31 @@ local function findShelters(): { Shelter }
 		end
 	end
 	for _, d in workspace:GetDescendants() do
-		if d:GetAttribute("NoSnow") == true then
+		if d:GetAttribute("NoSnow") == true and (d:IsA("Model") or d:IsA("BasePart")) then
+			local box = emptyBox()
 			if d:IsA("Model") then
 				local cf, size = d:GetBoundingBox()
-				table.insert(list, { cf = cf, half = size / 2 })
-			elseif d:IsA("BasePart") then
-				table.insert(list, { cf = d.CFrame, half = d.Size / 2 })
+				addBox(box, cf, size)
+			else
+				addBox(box, (d :: BasePart).CFrame, (d :: BasePart).Size)
 			end
+			table.insert(list, box)
 		end
 	end
 	return list
 end
 
-local function insideAny(shelters: { Shelter }, pos: Vector3): boolean
+-- 이 칸(x0~x1, z0~z1)에서 나온 눈송이가 닿을 수 있는 막는 곳 중 가장 높은 지붕. 없으면 nil
+local function coveredTop(shelters: { Shelter }, x0: number, x1: number, z0: number, z1: number): number?
+	local ax0, ax1 = x0 - SNOW_SPREAD_MARGIN, x1 + SNOW_DRIFT_X + SNOW_SPREAD_MARGIN
+	local az0, az1 = z0 - SNOW_SPREAD_MARGIN, z1 + SNOW_DRIFT_Z + SNOW_SPREAD_MARGIN
+	local top = nil
 	for _, s in shelters do
-		local v = s.cf:PointToObjectSpace(pos)
-		if math.abs(v.X) <= s.half.X and math.abs(v.Y) <= s.half.Y and math.abs(v.Z) <= s.half.Z then
-			return true
+		if ax0 <= s.maxX and ax1 >= s.minX and az0 <= s.maxZ and az1 >= s.minZ then
+			top = if top then math.max(top, s.top) else s.top
 		end
 	end
-	return false
+	return top
 end
 
 function Weather.Start()
@@ -252,16 +284,23 @@ function Weather.Start()
 		watchLamps()
 	end
 
-	local snowPart, snowEmitter
+	-- 눈 판 칸들. 칸 자리는 월드 격자에 맞춰 카메라를 따라간다(같은 자리 칸은 늘 같은 방식으로 내린다)
+	local tileSize = Config.SNOW_AREA / SNOW_GRID
+	local tiles: { { part: BasePart, emitter: ParticleEmitter, cut: boolean, cutTop: number? } } = {}
 	if Config.SNOW_ENABLED then
-		snowPart, snowEmitter = makeSnow()
+		for _ = 1, SNOW_GRID * SNOW_GRID do
+			local part, emitter = makeSnowTile(tileSize)
+			table.insert(tiles, { part = part, emitter = emitter, cut = false, cutTop = nil })
+		end
 	end
+	local normalSpeed = if tiles[1] then tiles[1].emitter.Speed else NumberRange.new(4, 7)
+	local normalLifetime = if tiles[1] then tiles[1].emitter.Lifetime else NumberRange.new(8, 11)
+	local normalDrag = if tiles[1] then tiles[1].emitter.Drag else 0.3
 	local snowAmount = 0 -- 0 = 안 옴, 1 = 가장 많이
 	local lampTimer = 0
 	local shelters: { Shelter } = {}
 	local shelterTimer = SHELTER_REFRESH -- 처음 프레임에 바로 찾는다
-	local wasInside = false
-	local player = game:GetService("Players").LocalPlayer
+	local classifyTimer = SNOW_CLASSIFY_INTERVAL
 
 	RunService.RenderStepped:Connect(function(dt)
 		-- 눈
@@ -272,23 +311,59 @@ function Weather.Start()
 		else
 			snowAmount = math.max(0, snowAmount - fadeStep)
 		end
-		if snowPart and snowEmitter then
+		local cam = workspace.CurrentCamera
+		if #tiles > 0 and cam then
 			shelterTimer += dt
 			if shelterTimer >= SHELTER_REFRESH then
 				shelterTimer = 0
 				shelters = findShelters()
 			end
-			local cam = workspace.CurrentCamera
-			local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-			local inside = (cam ~= nil and insideAny(shelters, cam.CFrame.Position))
-				or (root ~= nil and root:IsA("BasePart") and insideAny(shelters, root.Position))
-			if inside and not wasInside then
-				snowEmitter:Clear() -- 지붕을 뚫고 떨어지던 눈송이를 지운다
+			local camPos = cam.CFrame.Position
+			local emitY = camPos.Y + SNOW_HEIGHT
+			local gx = math.floor(camPos.X / tileSize) - SNOW_GRID / 2
+			local gz = math.floor(camPos.Z / tileSize) - SNOW_GRID / 2
+			classifyTimer += dt
+			local classify = classifyTimer >= SNOW_CLASSIFY_INTERVAL
+			if classify then
+				classifyTimer = 0
 			end
-			wasInside = inside
-			snowEmitter.Rate = if inside then 0 else Config.SNOW_RATE * snowAmount
-			if cam then
-				snowPart.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, SNOW_HEIGHT, 0))
+			local rate = Config.SNOW_RATE * snowAmount / #tiles
+			for i, tile in tiles do
+				local ix = (i - 1) % SNOW_GRID
+				local iz = (i - 1) // SNOW_GRID
+				local x0 = (gx + ix) * tileSize
+				local z0 = (gz + iz) * tileSize
+				tile.part.CFrame = CFrame.new(x0 + tileSize / 2, emitY, z0 + tileSize / 2)
+				if classify then
+					tile.cutTop = coveredTop(shelters, x0, x0 + tileSize, z0, z0 + tileSize)
+				end
+				local e = tile.emitter
+				local top = tile.cutTop
+				if top then
+					-- 지붕 꼭대기 높이에 닿을 때 수명이 다하게: 떨어지는 거리 = 속도 * t + 가속/2 * t^2
+					local fall = emitY - (top + SHELTER_ABOVE)
+					if fall <= 0 then
+						e.Rate = 0
+					else
+						local v = SNOW_CUT_SPEED
+						local t = (-v + math.sqrt(v * v + 2 * SNOW_FALL_ACCEL * fall)) / SNOW_FALL_ACCEL
+						if not tile.cut then
+							tile.cut = true
+							e.Speed = NumberRange.new(v)
+							e.Drag = 0
+						end
+						e.Lifetime = NumberRange.new(t) -- 카메라 높이가 바뀌면 바로 맞춘다
+						e.Rate = rate
+					end
+				else
+					if tile.cut then
+						tile.cut = false
+						e.Speed = normalSpeed
+						e.Lifetime = normalLifetime
+						e.Drag = normalDrag
+					end
+					e.Rate = rate
+				end
 			end
 		end
 
