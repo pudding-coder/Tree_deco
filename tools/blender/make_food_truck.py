@@ -1,12 +1,12 @@
 """빙어 체험 존의 포장마차 트럭(FoodTruck)을 만든다. 떡볶이·빙어튀김을 파는 한국 겨울 축제 푸드트럭.
 
 모양 기준: 사용자가 준 푸드트럭 그림(빨강·흰색 트럭, 파란 기와 차양, 지붕 위 큰 국수 그릇과 젓가락, 빨간 등,
-옆 판매대와 의자 두 개)을 떡볶이 버전으로 바꿨다.
+옆 판매대와 의자)을 떡볶이 버전으로 바꿨다.
   - 지붕 위: 큰 떡볶이 그릇 (빨간 양념, 가래떡, 어묵 꼬치, 삶은 달걀, 파, 젓가락이 떡을 집고 있다) + 김
   - 옆(판매 창): 파란 기와 차양, 빨간 등 다섯 개, 따뜻한 노란 전구 줄, "포장마차" 간판
   - 판매대: 튀김기(기름과 빙어튀김 바구니), 김이 나는 떡볶이 냄비, 빙어 바구니
   - 안: 주인이 서는 디딤판 (주인은 게임이 Roblox NPC로 세운다: src/server/FoodService.luau)
-  - 앞: 빨간 둥근 의자 두 개
+  - 앞: 빨간 둥근 높은 의자 세 개 (앉으면 요리를 앞에 놓고 먹는다)
 
 단위는 스터드. 판매 창이 Blender의 -Y(Front)를 본다 → Roblox의 -Z. 트럭 길이는 X(운전석이 +X), 바닥 z = 0.
 FBX로 들이면 Roblox x = -Blender x 가 된다 (운전석이 Roblox의 -X 쪽).
@@ -41,6 +41,9 @@ CAB_TOP = 7.4
 WIN_X0, WIN_X1 = -6.6, 4.6     # 판매 창
 WIN_Z0, WIN_Z1 = 4.6, 8.5
 CHASSIS_L = 19.6               # 차대 길이 (크기 되찾기 기준)
+STOOL_XS = (-4.4, -1.2, 2.0)   # 판매대 앞 의자 세 개 (가운데 x). 2.0은 주인(1.9) 바로 앞
+STOOL_Y = -6.75                # 의자 가운데 y (판매대 바깥 끝 -5.25에서 1.5)
+STOOL_TOP = 3.4                # 의자 윗면 높이 (판매대 윗면 4.85)
 
 COLORS = {
     "Red": (214, 40, 44),          # 트럭 아래쪽·지붕 테두리
@@ -488,14 +491,15 @@ def make_truck():
     feet = FLOOR_Z + 1.0  # 디딤판 위에 서서 판매대 위로 상체가 보인다
     b.box("Wood", (nx - 1.2, ny - 0.8, FLOOR_Z), (nx + 1.2, ny + 0.8, feet), bevel=0.05)
 
-    # --- 빨간 둥근 의자 두 개 (판매대 앞)
-    for x in (WIN_X0 + 2.5, WIN_X1 - 2.5):
-        sy = y0 - 3.8
-        b.cyl("StoolRed", 0.85, 0.3, (x, sy, 2.4), verts=20)
+    # --- 빨간 둥근 의자 세 개 (판매대 앞, 앉으면 판매대에 팔을 올릴 수 있는 높은 의자)
+    #     자리는 STOOL_XS·STOOL_Y·STOOL_TOP. place_food_truck.luau가 같은 자리에 Seat(FoodSeat)를 얹는다
+    for x in STOOL_XS:
+        sy = STOOL_Y
+        b.cyl("StoolRed", 0.85, 0.3, (x, sy, STOOL_TOP - 0.15), verts=20)
         for k in range(3):
             a = k * 2 * math.pi / 3
-            b.tube("Steel", [(x + 0.5 * math.cos(a), sy + 0.5 * math.sin(a), 2.3), (x + 0.75 * math.cos(a), sy + 0.75 * math.sin(a), 0.0)], 0.07, res=1)
-        b.torus("Steel", 0.6, 0.05, (x, sy, 0.9), major=16, minor=4)
+            b.tube("Steel", [(x + 0.5 * math.cos(a), sy + 0.5 * math.sin(a), STOOL_TOP - 0.25), (x + 0.8 * math.cos(a), sy + 0.8 * math.sin(a), 0.0)], 0.07, res=1)
+        b.torus("Steel", 0.62, 0.05, (x, sy, 1.2), major=16, minor=4)
 
     return b.finish()
 

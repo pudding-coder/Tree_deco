@@ -28,6 +28,7 @@ local LINE_COLOR = Color3.fromRGB(240, 244, 250)
 local CATCH_SIZE = 2.6 -- 머리 위로 든 물고기의 가장 긴 변(스터드)
 
 local holes = {} -- [번호] = Hole 파트
+local seats = {} -- [번호] = 구멍 옆 의자(Seat). 앉으면 낚시를 시작하고, 일어나면 그만둔다
 local holeUser = {} -- [번호] = Player
 local sessions = {} -- [Player] = 낚시 상태
 local lastRequest = {} -- [Player] = 마지막 요청 시각
@@ -44,6 +45,67 @@ end
 -- 구멍 찾기
 ----------------------------------------------------------------
 
+local beginSession -- 아래에서 정한다 (의자에 앉았을 때도 쓴다)
+local endSession
+local tell
+
+-- 구멍 옆 의자: 맵의 StoolSeat(꾸밈 원기둥) 위에 투명한 Seat를 얹고 구멍을 보게 돌린다
+local function makeSeat(spot: Instance, hole: BasePart, index: number)
+	local stool = spot:FindFirstChild("StoolSeat")
+	if not (stool and stool:IsA("BasePart")) then
+		return
+	end
+	local top = stool.Position + Vector3.new(0, math.min(stool.Size.X, stool.Size.Y, stool.Size.Z) / 2, 0)
+	local seat = Instance.new("Seat")
+	seat.Name = "FishingSeat"
+	seat.Size = Vector3.new(2.2, 0.2, 2.2)
+	local at = top + Vector3.new(0, 0.1, 0)
+	local toward = Vector3.new(hole.Position.X, at.Y, hole.Position.Z)
+	seat.CFrame = CFrame.lookAt(at, toward)
+	seat.Anchored = true
+	seat.Transparency = 1
+	seat.CanTouch = true
+	seat:SetAttribute("FishingHole", index)
+	seat.Parent = spot
+	seats[index] = seat
+
+	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
+		local humanoid = seat.Occupant
+		if humanoid then
+			local player = Players:GetPlayerFromCharacter(humanoid.Parent)
+			if not player then
+				return
+			end
+			local session = sessions[player]
+			if session and session.hole == index then
+				return -- 낚시하기 버튼으로 앉힌 경우 (이미 시작함)
+			end
+			if session then
+				endSession(player, nil)
+			end
+			local result = beginSession(player, index)
+			if result.ok then
+				tell(player, { type = "started", hole = index })
+			else
+				tell(player, { type = "refused", reason = result.reason })
+				task.delay(0.3, function()
+					if seat.Occupant == humanoid then
+						humanoid.Sit = false
+						humanoid.Jump = true
+					end
+				end)
+			end
+		else
+			-- 일어나면 그만둔다
+			for player, session in sessions do
+				if session.hole == index and session.seated then
+					endSession(player, "자리에서 일어나 낚시를 그만두었습니다")
+				end
+			end
+		end
+	end)
+end
+
 local function findHoles()
 	local zone = workspace:FindFirstChild("IceFishingZone")
 	if not zone then
@@ -57,6 +119,7 @@ local function findHoles()
 			holes[index] = hole
 			hole:SetAttribute("FishingHole", index)
 			hole:SetAttribute("FishingUser", 0)
+			makeSeat(spot, hole, index)
 		end
 	end
 end
@@ -301,11 +364,11 @@ local function fireFx(session, phase: string, extra)
 	Remotes.FishingEvent:FireAllClients(data)
 end
 
-local function tell(player: Player, data)
+function tell(player: Player, data)
 	Remotes.FishingEvent:FireClient(player, data)
 end
 
-local function endSession(player: Player, reason: string?)
+function endSession(player: Player, reason: string?)
 	local session = sessions[player]
 	if not session then
 		return
@@ -328,6 +391,13 @@ local function endSession(player: Player, reason: string?)
 		session.bobber:Destroy()
 	end
 	fireFx(session, "end")
+	-- 의자에 앉아 있으면 일으킨다
+	local seat = seats[session.hole]
+	local humanoid = session.character:FindFirstChildOfClass("Humanoid")
+	if seat and humanoid and seat.Occupant == humanoid then
+		humanoid.Sit = false
+		humanoid.Jump = true
+	end
 	if reason and player.Parent then
 		tell(player, { type = "ended", reason = reason })
 	end
@@ -386,10 +456,8 @@ end
 -- 요청
 ----------------------------------------------------------------
 
-local function onStart(player: Player, holeIndex: any)
-	if type(holeIndex) ~= "number" or holeIndex % 1 ~= 0 or not holes[holeIndex] then
-		return fail("잘못된 요청입니다")
-	end
+-- 낚시 시작 (낚시하기 버튼, 또는 의자에 앉았을 때). 의자가 있으면 앉혀서 구멍을 보게 한다
+function beginSession(player: Player, holeIndex: number)
 	if sessions[player] then
 		return fail("이미 낚시 중입니다")
 	end
@@ -397,34 +465,34 @@ local function onStart(player: Player, holeIndex: any)
 	if not profile then
 		return fail("데이터를 불러오는 중입니다")
 	end
-	local character, _, root = characterParts(player)
+	local character, humanoid, root = characterParts(player)
 	if not character then
 		return fail("캐릭터가 준비되지 않았습니다")
 	end
 	local hole = holes[holeIndex]
+	local seat = seats[holeIndex]
 	local flat = Vector3.new(1, 0, 1)
-	if ((root.Position - hole.Position) * flat).Magnitude > Config.FISHING_START_DISTANCE then
+	local near = if seat then seat.Position else hole.Position
+	if ((root.Position - near) * flat).Magnitude > Config.FISHING_START_DISTANCE then
 		return fail("얼음 구멍에 더 가까이 가 주세요")
 	end
 	local user = holeUser[holeIndex]
-	if user and user.Parent then
+	if user and user.Parent and user ~= player then
 		return fail("다른 사람이 쓰고 있는 구멍입니다")
+	end
+	if seat and seat.Occupant and seat.Occupant ~= humanoid then
+		return fail("다른 사람이 앉아 있는 자리입니다")
 	end
 	if not canReceiveAnyFish(profile) then
 		return fail("가방이 가득 찼습니다. 판매하거나 확장해 주세요")
-	end
-
-	-- 구멍을 바라보게 돌린다 (자리는 그대로)
-	local look = (hole.Position - root.Position) * flat
-	if look.Magnitude > 0.1 then
-		root.CFrame = CFrame.lookAt(root.Position, root.Position + look)
 	end
 
 	local session = {
 		player = player,
 		character = character,
 		hole = holeIndex,
-		startPos = root.Position,
+		startPos = if seat then seat.Position else root.Position,
+		seated = seat ~= nil,
 		state = "idle",
 		token = 0,
 		baseC0 = {},
@@ -432,9 +500,27 @@ local function onStart(player: Player, holeIndex: any)
 	sessions[player] = session
 	holeUser[holeIndex] = player
 	hole:SetAttribute("FishingUser", player.UserId)
+	if seat then
+		if seat.Occupant ~= humanoid then
+			seat:Sit(humanoid) -- 의자가 구멍을 보고 있다
+		end
+	else
+		-- 의자가 없는 구멍: 서 있는 자리에서 구멍을 보게 돌린다
+		local look = (hole.Position - root.Position) * flat
+		if look.Magnitude > 0.1 then
+			root.CFrame = CFrame.lookAt(root.Position, root.Position + look)
+		end
+	end
 	attachRod(session)
 	cast(session)
 	return { ok = true, hole = holeIndex }
+end
+
+local function onStart(player: Player, holeIndex: any)
+	if type(holeIndex) ~= "number" or holeIndex % 1 ~= 0 or not holes[holeIndex] then
+		return fail("잘못된 요청입니다")
+	end
+	return beginSession(player, holeIndex)
 end
 
 local function onCast(player: Player)

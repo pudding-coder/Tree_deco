@@ -30,7 +30,7 @@ local FishingUI = {}
 
 local PROMPT_DISTANCE = 10 -- 구멍·포장마차 버튼이 뜨는 거리 (서버 FISHING_START_DISTANCE보다 짧게)
 local MENU_CLOSE_DISTANCE = 24 -- 포장마차에서 이만큼 멀어지면 요리 메뉴를 닫는다
-local COOK_TIME = 1.4 -- 요리하는 연출 시간(초). 버프는 서버가 이미 켰다
+local COOK_TIME = Config.FOOD_COOK_TIME -- 요리하는 연출 시간(초). 버프는 서버가 이미 켰다
 local HIT_KEYS = { Enum.KeyCode.F, Enum.KeyCode.ButtonX } -- 당기기·다시 던지기 키 (화면 버튼과 같은 동작)
 
 -- 효과음 (Roblox에 들어 있는 기본 소리. 바꾸려면 rbxassetid://숫자 로 적는다)
@@ -554,6 +554,18 @@ local function onMainPressed()
 	end
 end
 
+-- 낚시가 시작된 뒤 화면을 연다 (버튼으로 시작했을 때, 의자에 앉아 서버가 시작했을 때)
+local function openFishing()
+	setStatus("찌를 내렸습니다. 입질을 기다려 주세요")
+	refreshFishing()
+	ContextActionService:BindAction("FishingHit", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			task.spawn(onMainPressed)
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, table.unpack(HIT_KEYS))
+end
+
 local function startFishing(holeIndex: number)
 	if fishing or busy then
 		return
@@ -574,14 +586,7 @@ local function startFishing(holeIndex: number)
 	if fishing and fishing.state == "starting" then
 		fishing.state = "waiting"
 	end
-	setStatus("찌를 내렸습니다. 입질을 기다려 주세요")
-	refreshFishing()
-	ContextActionService:BindAction("FishingHit", function(_, inputState)
-		if inputState == Enum.UserInputState.Begin then
-			task.spawn(onMainPressed)
-		end
-		return Enum.ContextActionResult.Sink
-	end, false, table.unpack(HIT_KEYS))
+	openFishing()
 end
 
 local function cancelFishing()
@@ -595,6 +600,18 @@ end
 -- 서버가 나에게만 보내는 알림
 local function onPersonal(data)
 	if type(data) ~= "table" or data.phase then
+		return
+	end
+	if data.type == "started" and type(data.hole) == "number" then
+		-- 의자에 앉아서 시작했다
+		if not fishing then
+			fishing = { hole = data.hole, state = "waiting" }
+			ui.result.Text = ""
+			openFishing()
+		end
+		return
+	elseif data.type == "refused" then
+		toast(tostring(data.reason or "낚시를 시작하지 못했습니다"), COLORS.error)
 		return
 	end
 	if data.type == "ended" then
@@ -894,7 +911,7 @@ function FishingUI.Cook(foodId: string)
 	busy = false
 	GachaUI.ApplyState(result.state)
 	toast(
-		string.format("맛있게 먹었습니다: %s · %s · %s", food.name, Catalog.BuffText(food.buff, food.mult), S.formatTime(food.duration)),
+		string.format("요리가 나왔습니다: %s · %s · %s", food.name, Catalog.BuffText(food.buff, food.mult), S.formatTime(food.duration)),
 		COLORS.gold
 	)
 	refreshCook()

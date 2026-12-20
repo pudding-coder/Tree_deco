@@ -148,6 +148,171 @@ local function spawnVendor()
 	end
 end
 
+----------------------------------------------------------------
+-- 음식 내오기와 먹기: 요리하면 앉은 의자(FoodSeat) 앞 판매대 위에 접시가 나오고, 한 입씩 먹는다
+-- 접시는 서버가 만들어 모두에게 보인다. 버프는 요리할 때 이미 켜졌으므로 먹는 것은 연출이다
+----------------------------------------------------------------
+
+local FRIED = Color3.fromRGB(214, 150, 60)
+local plates = {} -- [Plate Attachment] = 접시 Model
+local eating = {} -- [Player] = 먹는 중 표시(table)
+
+local function foodPart(model: Model, name: string, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = cf
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	if shape then
+		p.Shape = shape
+	end
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.CastShadow = false
+	p.Parent = model
+	return p
+end
+
+-- 요리 모양. 돌아온 값: 접시 Model, 한 입씩 없앨 조각들
+local function buildFood(foodId: string, base: CFrame): (Model, { BasePart })
+	local model = Instance.new("Model")
+	model.Name = "FoodPlate"
+	local up = CFrame.Angles(0, 0, math.rad(90)) -- 원기둥 축(X)을 세운다
+	local bites = {}
+	local n = Config.FOOD_EAT_BITES
+	if foodId == "SmeltStew" then
+		foodPart(model, "Bowl", Vector3.new(0.55, 1.15, 1.15), base * CFrame.new(0, 0.28, 0) * up, Color3.fromRGB(150, 70, 45), Enum.PartType.Cylinder)
+		foodPart(model, "Soup", Vector3.new(0.04, 1.0, 1.0), base * CFrame.new(0, 0.56, 0) * up, Color3.fromRGB(222, 90, 40), Enum.PartType.Cylinder)
+		for i = 1, n do
+			local a = (i / n) * math.pi * 2
+			table.insert(bites, foodPart(model, "Bite", Vector3.new(0.42, 0.1, 0.14),
+				base * CFrame.new(0.22 * math.cos(a), 0.6, 0.22 * math.sin(a)) * CFrame.Angles(0, a, 0), Color3.fromRGB(205, 212, 218)))
+		end
+	else
+		foodPart(model, "Dish", Vector3.new(0.08, 1.5, 1.5), base * CFrame.new(0, 0.04, 0) * up, Color3.fromRGB(245, 245, 240), Enum.PartType.Cylinder)
+		local golden = foodId == "GoldenFriedSmelt"
+		local color = if golden then Color3.fromRGB(255, 196, 60) else FRIED
+		if foodId == "SmeltSkewer" then
+			local stick = foodPart(model, "Stick", Vector3.new(1.7, 0.06, 0.06), base * CFrame.new(0, 0.2, 0) * CFrame.Angles(0, math.rad(25), 0), Color3.fromRGB(196, 160, 110))
+			for i = 1, n do
+				local x = (i - (n + 1) / 2) * 0.42
+				table.insert(bites, foodPart(model, "Bite", Vector3.new(0.3, 0.24, 0.42), stick.CFrame * CFrame.new(x, 0, 0), color))
+			end
+		else
+			for i = 1, n do
+				local x = (i - (n + 1) / 2) * 0.32
+				local piece = foodPart(model, "Bite", Vector3.new(0.85, 0.22, 0.28),
+					base * CFrame.new(x * 0.6, 0.2, x) * CFrame.Angles(0, math.rad(15 * i), 0), color)
+				if golden then
+					piece.Reflectance = 0.3
+				end
+				table.insert(bites, piece)
+			end
+		end
+	end
+	return model, bites
+end
+
+local function foodSeatOf(humanoid: Humanoid): Seat?
+	local seat = humanoid.SeatPart
+	if seat and seat:IsA("Seat") and string.match(seat.Name, "^FoodSeat") and seat:FindFirstChild("Plate") then
+		return seat
+	end
+	return nil
+end
+
+-- 앉아 있지 않으면 가장 가까운 자리 앞에 놓는다
+local function nearestPlate(position: Vector3): Attachment?
+	local decor = workspace:FindFirstChild("MapDecor")
+	local truck = decor and decor:FindFirstChild("FoodTruck")
+	local best, bestDist = nil, math.huge
+	if truck then
+		for _, seat in truck:GetChildren() do
+			local plate = string.match(seat.Name, "^FoodSeat") and seat:FindFirstChild("Plate")
+			if plate and plate:IsA("Attachment") then
+				local d = (plate.WorldPosition - position).Magnitude
+				if d < bestDist then
+					best, bestDist = plate, d
+				end
+			end
+		end
+	end
+	return best
+end
+
+-- 오른팔을 입으로 가져간다 (R15: RightUpperArm.RightShoulder, R6: Torso["Right Shoulder"])
+local function rightShoulder(character: Model): Motor6D?
+	local arm = character:FindFirstChild("RightUpperArm")
+	local joint = arm and arm:FindFirstChild("RightShoulder")
+	if not joint then
+		local torso = character:FindFirstChild("Torso")
+		joint = torso and torso:FindFirstChild("Right Shoulder")
+	end
+	return if joint and joint:IsA("Motor6D") then joint else nil
+end
+
+local function serveAndEat(player: Player, foodId: string)
+	task.wait(Config.FOOD_COOK_TIME)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if not (humanoid and root) or humanoid.Health <= 0 then
+		return
+	end
+	local seat = foodSeatOf(humanoid)
+	local plate = if seat then seat:FindFirstChild("Plate") :: Attachment else nearestPlate(root.Position)
+	if not plate then
+		return
+	end
+	if plates[plate] then
+		plates[plate]:Destroy()
+	end
+	local model, bites = buildFood(foodId, plate.WorldCFrame)
+	model.Parent = plate.Parent and plate.Parent.Parent or workspace
+	plates[plate] = model
+
+	local token = {}
+	eating[player] = token
+	local function stillHere(): boolean
+		return eating[player] == token and model.Parent ~= nil and player.Character == character and humanoid.Health > 0
+			and (root.Position - plate.WorldPosition).Magnitude <= Config.FOOD_EAT_REACH
+	end
+	local joint = rightShoulder(character)
+	local baseC0 = joint and joint.C0
+	local isR6 = joint ~= nil and string.find(joint.Name, " ") ~= nil
+	local ate = 0
+	task.wait(0.4)
+	for _, bite in bites do
+		if not stillHere() then
+			break
+		end
+		if joint and baseC0 then
+			joint.C0 = if isR6 then baseC0 * CFrame.Angles(0, 0, math.rad(120)) else baseC0 * CFrame.Angles(math.rad(120), 0, 0)
+		end
+		task.wait(0.45)
+		bite:Destroy()
+		ate += 1
+		if joint and baseC0 then
+			joint.C0 = baseC0
+		end
+		task.wait(math.max(0.1, Config.FOOD_EAT_BITE_TIME - 0.45))
+	end
+	if joint and baseC0 and joint.Parent then
+		joint.C0 = baseC0
+	end
+	if eating[player] == token then
+		eating[player] = nil
+	end
+	task.wait(if ate == #bites then Config.FOOD_PLATE_LINGER else Config.FOOD_PLATE_LINGER * 3)
+	if plates[plate] == model then
+		plates[plate] = nil
+		model:Destroy()
+	end
+end
+
 -- 재료 칸: 낚시 아이템은 기본 특성·보통 크기로만 들어온다
 local function ingredientStack(profile, decoId: string)
 	return PlayerData.FindStack(profile, PlayerData.StackKey(decoId, Catalog.BaseTrait.id, nil))
@@ -204,6 +369,7 @@ local function onCook(player: Player, foodId: any)
 	end
 	PlayerData.RemoveEmptyStacks(profile)
 	profile.buffs[food.buff] = { id = food.id, endsAt = now + food.duration }
+	task.spawn(serveAndEat, player, food.id)
 
 	return { ok = true, foodId = food.id, state = GachaService.BuildState(player) }
 end
@@ -212,6 +378,7 @@ function FoodService.Init()
 	Remotes.Cook.OnServerInvoke = onCook
 	Players.PlayerRemoving:Connect(function(player)
 		lastCook[player] = nil
+		eating[player] = nil
 	end)
 	task.spawn(spawnVendor) -- 아바타 아이템을 받는 동안 기다리므로 따로 돌린다
 end

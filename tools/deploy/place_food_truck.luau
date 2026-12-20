@@ -12,6 +12,7 @@
 --   - Collision: 짐칸·운전석·판매대 투명 충돌 상자
 --   - VendorSpot: 판매대 앞 투명 파트. 클라이언트(FishingUI)가 여기에 "주문하기" 버튼을 달고,
 --     서버(FoodService)는 여기서 Config.FOOD_COOK_DISTANCE 안에서만 요리를 받는다
+--   - FoodSeat1~3: 판매대 앞 높은 의자 위 Seat. 안의 Plate가 그 자리 앞 판매대 위 음식 놓는 곳
 --   - VendorNpcSpot: 가게 안 디딤판 위 주인 자리(발 높이, 앞 = 판매 창). 서버(FoodService)가 게임을 시작할 때
 --     여기에 Roblox NPC 주인(파마머리·앞치마·고무장갑 아주머니)을 세운다
 --   - 따뜻한 노란 빛 두 개, 냄비·큰 그릇 위 김(연기 파티클, 적게)
@@ -202,6 +203,27 @@ npcSpot.Size = Vector3.new(1, 0.2, 1)
 npcSpot.CFrame = pivot * CFrame.new(-1.9, 2.6, -1.15)
 npcSpot.Locked = true
 npcSpot.Parent = truck
+
+-- 판매대 앞 높은 의자 세 개 위에 Seat (make_food_truck.py의 STOOL_XS·STOOL_Y·STOOL_TOP).
+-- 앞이 트럭(판매대)을 보고, 안의 Plate(Attachment)가 그 자리 앞 판매대 위 음식 놓는 곳이다 (FoodService)
+local STOOL_XS = { -4.4, -1.2, 2.0 } -- Blender x
+local STOOL_Y, STOOL_TOP = -6.75, 3.4
+local COUNTER_TOP, PLATE_Z = 4.85, -4.85
+for i, bx in STOOL_XS do
+	local seat = Instance.new("Seat")
+	seat.Name = "FoodSeat" .. i
+	seat.Anchored = true
+	seat.Transparency = 1
+	seat.Size = Vector3.new(1.8, 0.2, 1.8)
+	-- 앞(-Z)이 트럭 쪽(+Z)을 보게 180도 돌린다
+	seat.CFrame = pivot * CFrame.new(-bx, STOOL_TOP + 0.1, STOOL_Y) * CFrame.Angles(0, math.pi, 0)
+	seat.Locked = true
+	local plate = Instance.new("Attachment")
+	plate.Name = "Plate"
+	plate.CFrame = seat.CFrame:Inverse() * (pivot * CFrame.new(-bx, COUNTER_TOP, PLATE_Z))
+	plate.Parent = seat
+	seat.Parent = truck
+end
 
 -- 5. 따뜻한 노란 빛 (차양 아래·가게 안)
 local WARM = Color3.fromRGB(255, 200, 120)
