@@ -18,6 +18,10 @@ local player = Players.LocalPlayer
 
 local GachaUI = {}
 
+-- 서버 상태가 바뀔 때마다 새 상태로 불린다 (FishingUI가 버프 표시·재료 수를 고친다)
+local stateChanged = Instance.new("BindableEvent")
+GachaUI.StateChanged = stateChanged.Event
+
 -- 자물쇠 그림 (assets/textures/lock.png를 올린 이미지 id). 비워 두면 "잠금" 글자로 나온다
 local LOCK_IMAGE = "rbxassetid://133145630160436" -- assets/textures/lock.png
 
@@ -141,7 +145,7 @@ end
 
 local function stackSellPrice(stack): number
 	local deco, trait = stackInfo(stack)
-	return Gacha.GetSellPrice(deco.rarity, Catalog.ValueMult(trait, stack.s))
+	return Gacha.GetSellPrice(deco, Catalog.ValueMult(trait, stack.s))
 end
 
 ----------------------------------------------------------------
@@ -1591,12 +1595,18 @@ end
 ----------------------------------------------------------------
 
 -- 지금 초당 수입 (서버와 같은 공식)
-local function currentIncome(): number
+-- 초당 수입. withBuff면 포장마차 수익 버프까지 (화면 표시용). 가격은 버프를 뺀 수입으로 정한다 (서버와 같게)
+local function currentIncome(withBuff: boolean?): number
 	if not state then
 		return 0
 	end
 	local minutes = (workspace:GetServerTimeNow() - state.displayStartedAt) / 60
-	return Gacha.GetIncomePerSec(state.treeValue, state.votes, minutes)
+	local boost = 1
+	local buff = state.buffs and state.buffs.income
+	if withBuff and buff and buff.endsAt > workspace:GetServerTimeNow() then
+		boost = state.incomeBoost or 1
+	end
+	return Gacha.GetIncomePerSec(state.treeValue, state.votes, minutes, boost)
 end
 
 local function currentCoinSpinCost(): number
@@ -1619,7 +1629,7 @@ local function setStatus(text: string)
 end
 
 local function refreshCoins()
-	local income = currentIncome()
+	local income = currentIncome(true)
 	-- 코인 아이콘이 있으면 "코인" 글자는 뺀다
 	ui.coins.Text = (if ICONS.coins == "" then "코인 " else "") .. Gacha.FormatNumber(state.coins)
 	if income > 0 then
@@ -1644,8 +1654,8 @@ local function sortedStacks()
 		if decoA.rarity ~= decoB.rarity then
 			return decoA.rarity > decoB.rarity
 		end
-		local valueA = Gacha.GetItemValue(decoA.rarity, Catalog.ValueMult(traitA, a.s))
-		local valueB = Gacha.GetItemValue(decoB.rarity, Catalog.ValueMult(traitB, b.s))
+		local valueA = Gacha.GetItemValue(decoA, Catalog.ValueMult(traitA, a.s))
+		local valueB = Gacha.GetItemValue(decoB, Catalog.ValueMult(traitB, b.s))
 		if valueA ~= valueB then
 			return valueA > valueB
 		end
@@ -1719,7 +1729,7 @@ local function refreshSellButtons()
 	end
 	local deco, trait = stackInfo(stack)
 	local r = Rarity.List[deco.rarity]
-	local value = Gacha.GetItemValue(deco.rarity, Catalog.ValueMult(trait, stack.s))
+	local value = Gacha.GetItemValue(deco, Catalog.ValueMult(trait, stack.s))
 	ui.detailName.Text = string.format("%s ×%s", itemName(deco, trait, stack.s), Gacha.FormatNumber(stack.c))
 	ui.detailName.TextColor3 = r.color
 	ui.detailInfo.Text = string.format(
@@ -1998,7 +2008,7 @@ local function refreshTreeIncome()
 	local minutes = (workspace:GetServerTimeNow() - state.displayStartedAt) / 60
 	ui.treeInfo.Text = string.format(
 		"초당 %s코인 · 인기 ×%.2f (투표 %s표) · 전시 보너스 ×%.2f (접속 중 최대 ×%s)",
-		formatIncome(currentIncome()),
+		formatIncome(currentIncome(true)),
 		Gacha.GetPopularityMultiplier(state.votes or 0),
 		Gacha.FormatNumber(state.votes or 0),
 		Gacha.GetDisplayBonus(minutes),
@@ -2134,7 +2144,7 @@ local function refreshTree()
 				"%s [%s] 가치 %s코인",
 				itemName(deco, trait, entry.s),
 				r.name,
-				Gacha.FormatNumber(Gacha.GetItemValue(deco.rarity, Catalog.ValueMult(trait, entry.s)))
+				Gacha.FormatNumber(Gacha.GetItemValue(deco, Catalog.ValueMult(trait, entry.s)))
 			)
 			ui.treeDetail.TextColor3 = r.color
 		end
@@ -2145,7 +2155,7 @@ local function refreshTree()
 			local deco = entry and Catalog.DecorationById[entry.d]
 			local trait = entry and Catalog.TraitById[entry.t]
 			if deco and trait then
-				total += Gacha.GetItemValue(deco.rarity, Catalog.ValueMult(trait, entry.s))
+				total += Gacha.GetItemValue(deco, Catalog.ValueMult(trait, entry.s))
 			end
 		end
 		ui.treeDetail.Text = string.format("%d개를 골랐습니다 · 가치 합 %s코인", #chosen, Gacha.FormatNumber(total))
@@ -2202,6 +2212,7 @@ local function applyState(newState)
 	refreshTree()
 	refreshShop()
 	VotePrompts.Refresh(state)
+	stateChanged:Fire(state)
 end
 
 local function refreshSpinButtons()
@@ -2323,11 +2334,11 @@ local function popReel(i: number, size: number, duration: number, style: Enum.Ea
 	}):Play()
 end
 
--- 연출에서 무작위로 보여줄 목록 (그만 나오는 것 제외)
+-- 연출에서 무작위로 보여줄 목록 (그만 나오는 것·낚시 아이템 제외)
 local activeDecos = {}
 local activeTraits = {}
 for _, deco in Catalog.Decorations do
-	if not deco.retired then
+	if not deco.retired and not deco.fishing then
 		table.insert(activeDecos, deco)
 	end
 end
@@ -3254,14 +3265,17 @@ local function onAnnounce(data)
 	end
 	local r = Rarity.List[deco.rarity]
 	local prefix = if data.global then "[전체]" else "[서버]"
+	-- 낚시 아이템은 낚시 확률로, 룰렛 장식은 등급 확률로 보여 준다
+	local odds = if deco.fishing then Catalog.FishChance(deco) else 1 / r.n
 	showToast(
 		string.format(
-			"%s %s님이 뽑았습니다: %s [%s] (%s)",
+			"%s %s님이 %s: %s [%s] (%s)",
 			prefix,
 			tostring(data.playerName),
+			if data.fished then "낚았습니다" else "뽑았습니다",
 			itemName(deco, trait, if type(data.sizeId) == "string" then data.sizeId else nil),
 			r.name,
-			Gacha.FormatOdds(1 / r.n)
+			Gacha.FormatOdds(odds)
 		),
 		r.color
 	)
@@ -3534,6 +3548,42 @@ function GachaUI.CloseBoothWindow(kind: string)
 		setUpgradeOpen(false)
 	end
 end
+
+-- 다른 화면(FishingUI)이 쓰는 것들
+function GachaUI.GetState()
+	return state
+end
+
+-- 서버가 돌려준 새 상태를 화면 전체에 반영한다
+function GachaUI.ApplyState(newState)
+	if type(newState) == "table" and ui.slot then
+		applyState(newState)
+	end
+end
+
+function GachaUI.ShowToast(text: string, color: Color3?)
+	if ui.toast then
+		showToast(text, color or COLORS.gold)
+	end
+end
+
+-- 같은 모양의 창·버튼을 만들 때 쓴다 (docs/UI.md)
+GachaUI.Style = {
+	COLORS = COLORS,
+	THEME = THEME,
+	create = create,
+	corner = corner,
+	padding = padding,
+	label = label,
+	scaledLabel = scaledLabel,
+	panel = panel,
+	button = button,
+	setButton = setButton,
+	useCloseIcon = useCloseIcon,
+	formatTime = function(seconds: number): string
+		return formatTime(seconds)
+	end,
+}
 
 function GachaUI.IsBoothWindowOpen(kind: string): boolean
 	if not ui.slot then

@@ -1115,7 +1115,8 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 ## 2-2. 빙어 체험 존 (Command Bar)
 
-투명벽의 작은 원 안에 빙어 체험 존을 만든다. **파트로만** 만들어서 무료 모델의 숨은 스크립트 걱정이 없다. 지금은 꾸미기만 있고 낚시 기능은 없다.
+투명벽의 작은 원 안에 빙어 체험 존을 만든다. **파트로만** 만들어서 무료 모델의 숨은 스크립트 걱정이 없다.
+낚시 기능은 코드가 맡는다(`GAME_RULES.md`의 "빙어 낚시"). 서버 `FishingService`가 `IceFishingZone.FishingSpot<번호>.Hole`을 얼음 구멍으로 쓰므로, 구멍 이름·구조를 바꾸면 낚시가 안 된다.
 
 | 들어가는 것 | 모양 |
 | --- | --- |
@@ -1181,6 +1182,49 @@ LOG_CABIN=build/models/LogCabin.rbxm tools/deploy/deploy.sh --publish
 ```
 
 Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `place_log_cabin.luau`가 마루 폭으로 원래 스터드 크기로 되돌린다.
+
+### 포장마차 트럭 (Blender)
+
+울타리 밖, 입구 길(0도)과 `IceLamp5`(-49도) 사이(-36도, 가운데에서 60)에 "포장마차" 트럭(떡볶이·빙어튀김) `MapDecor.FoodTruck`을 놓는다. 판매 창이 호수 가운데를 본다.
+사용자가 준 푸드트럭 그림(빨강·흰색 트럭, 파란 기와 차양, 지붕 위 큰 국수 그릇)을 떡볶이 버전으로 바꿨다.
+
+- 지붕: 큰 떡볶이 그릇(빨간 양념, 가래떡, 어묵 꼬치, 삶은 달걀, 파, 떡을 집은 젓가락, 김), 노란 간판 `포장마차`(앞뒤)
+- 판매 창: 파란 기와 차양과 기둥, 빨간 등 다섯 개, 노란 전구, 나무 판매대
+- 판매대: 튀김기(기름, 빙어튀김), 떡볶이 냄비(김), 빙어 바구니, 빙어튀김 접시
+- 안: 주인이 서는 디딤판 / 앞: 빨간 둥근 의자 두 개
+- 주인은 Blender로 만들지 않고 **Roblox NPC**다. 서버(`src/server/FoodService.luau`의 `VENDOR_LOOK`)가 게임을 시작할 때 `VendorNpcSpot`(디딤판 위, 앞이 판매 창)에 아바타 상점 아이템으로 만든 아주머니를 세운다.
+  - 파마머리 `76606012541286`(curly short hair), 앞치마 `80659885550649`(Apron), 꽃무늬 블라우스 `5661266369`(클래식 셔츠), 꽃무늬 바지 `6446851629`(클래식 바지)
+  - 고무장갑은 손에 끼는 아이템이 없어서 손·아래팔에 빨간 덮개 파트를 붙인다
+  - Roblox 기본 서 있기 동작을 반복한다. 부딪히지 않고 클릭·터치도 안 된다(주문은 `VendorSpot`의 `주문하기` 버튼)
+  - 아이템을 못 받으면 맨몸 NPC라도 세운다. 모습을 바꾸려면 `VENDOR_LOOK`의 에셋 ID를 바꾼다
+
+| 무엇 | 어디 |
+| --- | --- |
+| 모델 만드는 스크립트 | `tools/blender/make_food_truck.py` (간판 글꼴 `assets/fonts/BlackHanSans-Regular.ttf`) |
+| 모델 파일·미리보기 | `assets/models/map/FoodTruck.fbx`·`.blend`, `FoodTruck_preview.png`, `FoodTruck_counter.png`, `FoodTruck_back.png`, 색 표 `FoodTruck_colors.json` |
+| 맵에 넣는 스크립트 | `tools/deploy/place_food_truck.luau` (트럭 놓기, 충돌 상자, `VendorSpot`, 주인 자리 `VendorNpcSpot`, 따뜻한 빛 둘, 냄비·그릇 위 김) |
+| 올린 모델 에셋 | 아직 올리지 않았다 (검수 후 배포할 때 올린다) |
+
+- 메시는 닿지 않는다. `FoodTruck.Collision`의 투명 상자가 짐칸·운전석·판매대를 막는다(의자·차양 기둥은 꾸미기라 막지 않는다).
+- `VendorSpot`(판매대 앞 투명 파트)에 `주문하기` 버튼이 뜨고, 서버는 여기서 `FOOD_COOK_DISTANCE` 안에서만 요리를 받는다. 이름을 바꾸면 요리가 안 된다.
+- 자리를 바꾸려면 `place_food_truck.luau` 맨 위 `TRUCK_ANGLE`·`TRUCK_DIST`를 고친다. 지금 자리 둘레 16스터드 안에는 눈 무더기 하나뿐이고, 위로 지나가는 전구 줄은 없다(2026-12-20 지금 게임 플레이스로 확인).
+
+**넣는 순서** (검수가 끝난 뒤)
+
+```bash
+python3 tools/blender/make_food_truck.py -- assets/models/map --render
+```
+```bash
+python3 tools/deploy/upload_models.py assets/models/map build/models FoodTruck
+```
+그 다음 `main`에서
+
+```bash
+FOOD_TRUCK=build/models/FoodTruck.rbxm tools/deploy/deploy.sh --publish
+```
+
+Roblox가 FBX 크기를 바꾸므로 `place_food_truck.luau`가 차대(`FoodTruck_Chassis`) 길이로 원래 스터드 크기를 되찾는다.
+
 
 ---
 

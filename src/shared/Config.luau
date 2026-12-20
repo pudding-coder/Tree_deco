@@ -216,6 +216,42 @@ Config.POTION_LUCK_MULT = 1.5 -- 물약 행운 배수 (BOOST_LUCK_CAP 적용)
 Config.POTION_SPEED_MULT = 0.85 -- 물약 속도 배수 (시간에 곱함)
 
 ----------------------------------------------------------------
+-- 빙어 낚시 (GAME_RULES.md '빙어 낚시'). 낚시 아이템 이름·모양은 Catalog/Decorations.luau의 source = "Fishing" 줄
+-- 낚시 아이템은 룰렛에서 나오지 않는다. 트리 가치 = 판매 가격 ÷ SELL_RATE (판매 가격이 그대로 나오게)
+----------------------------------------------------------------
+Config.FISH_ITEMS = { -- [장식 id] = { chance = 확률(%), sell = 판매 가격(코인) }. chance 합이 100이어야 한다
+	FishSmelt = { chance = 65, sell = 10 }, -- 일반 빙어 (커먼)
+	FishOldBoot = { chance = 20, sell = 5 }, -- 썩은 장화 (커먼)
+	FishSantaSmelt = { chance = 10, sell = 50 }, -- 산타 빙어 (레어)
+	FishGoldenSmelt = { chance = 4, sell = 250 }, -- 황금 빙어 (레전더리)
+	FishTralalero = { chance = 0.9, sell = 1_000 }, -- 트랄랄레로 (미스틱)
+	FishGalaxySmelt = { chance = 0.1, sell = 5_000 }, -- 은하수 빙어 (시크릿)
+}
+Config.FISHING_BITE_MIN = 3 -- 찌를 내린 뒤 입질까지 최소 시간(초)
+Config.FISHING_BITE_MAX = 7 -- 입질까지 최대 시간(초)
+Config.FISHING_NEEDLE_PERIOD = 1.6 -- 게이지 바늘이 왼쪽 끝 → 오른쪽 끝 → 왼쪽 끝으로 한 번 오가는 시간(초)
+Config.FISHING_ZONE_WIDTH = 0.22 -- 성공 구간 폭 (게이지 전체 = 1)
+Config.FISHING_BITE_WINDOW = 4 -- 입질 뒤 이 시간(초) 안에 누르지 않으면 물고기가 도망간다
+Config.FISHING_LAG_ALLOWANCE = 0.6 -- 누른 시각이 서버에 닿기까지 봐주는 시간(초). 이보다 늦게 닿은 입력은 실패
+Config.FISHING_SHOW_TIME = 3 -- 잡은 물고기를 머리 위로 들고 있는 시간(초). 이 동안은 다시 던질 수 없다
+Config.FISHING_START_DISTANCE = 12 -- 얼음 구멍에서 이 거리(스터드) 안이어야 낚시를 시작할 수 있다
+Config.FISHING_LEAVE_DISTANCE = 6 -- 낚시를 시작한 자리에서 이만큼 움직이면 낚시가 취소된다
+Config.FISHING_REQUEST_GAP = 0.25 -- 낚시 요청 사이 최소 간격(초). 이보다 빠른 요청은 무시한다
+
+----------------------------------------------------------------
+-- 빙어튀김 포장마차 요리 (GAME_RULES.md '포장마차'). 요리 이름은 Catalog/Foods.luau
+-- buff: "luck"(룰렛 행운에 곱함, BOOST_LUCK_CAP 적용) · "speed"(회전·쿨타임 시간에 곱함) · "income"(트리 수입에 곱함)
+-- 같은 종류 버프는 하나만 켜진다. 더 약한 요리는 만들 수 없고, 같거나 더 강하면 새로 바꾼다(시간은 더하지 않음)
+----------------------------------------------------------------
+Config.FOOD_RECIPES = { -- [요리 id] = { needs = { [재료 장식 id] = 개수 }, buff, mult, duration(초) }
+	FriedSmelt = { needs = { FishSmelt = 5 }, buff = "luck", mult = 1.1, duration = 300 }, -- 빙어튀김: 행운 +10% 5분
+	SmeltSkewer = { needs = { FishSmelt = 3 }, buff = "speed", mult = 1 / 1.1, duration = 300 }, -- 빙어꼬치: 속도 +10% 5분
+	SmeltStew = { needs = { FishSmelt = 8 }, buff = "income", mult = 1.1, duration = 600 }, -- 빙어탕: 트리 수익 +10% 10분
+	GoldenFriedSmelt = { needs = { FishGoldenSmelt = 1 }, buff = "luck", mult = 1.3, duration = 300 }, -- 황금 빙어튀김: 행운 +30% 5분
+}
+Config.FOOD_COOK_DISTANCE = 20 -- 포장마차 주인에게서 이 거리(스터드) 안이어야 요리할 수 있다
+
+----------------------------------------------------------------
 -- 로벅스
 -- 가격(_PRICE)은 화면 표시·문서용이다. 실제 결제 가격은 Roblox 크리에이터 대시보드에서
 -- 게임패스·개발자 상품마다 정하므로, 가격을 바꿀 때는 대시보드와 이 파일을 같이 고친다.
@@ -240,5 +276,12 @@ Config.ROBUX_BAG_EXPAND_PRICE = 49 -- [미구현] 가방 확장 1회 (약 ₩830
 assert(#Config.LUCK_MULT == #Config.LUCK_COST, "LUCK_MULT는 LUCK_COST보다 1개 많아야 한다 (0단계 포함)")
 assert(#Config.SPEED_TIME_MULT == #Config.SPEED_COST, "SPEED_TIME_MULT는 SPEED_COST보다 1개 많아야 한다 (0단계 포함)")
 assert(#Config.SPEED_COOLDOWN_MULT == #Config.SPEED_COST, "SPEED_COOLDOWN_MULT는 SPEED_COST보다 1개 많아야 한다 (0단계 포함)")
+do
+	local total = 0
+	for _, fish in Config.FISH_ITEMS do
+		total += fish.chance
+	end
+	assert(math.abs(total - 100) < 1e-6, "FISH_ITEMS의 chance 합은 100이어야 한다 (지금 " .. total .. ")")
+end
 
 return Config

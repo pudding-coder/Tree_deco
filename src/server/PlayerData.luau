@@ -72,6 +72,9 @@ local function newProfile()
 		ownedEffects = {}, -- [id] = true
 		effect = nil, -- 켠 트리 효과 id (하나) 또는 nil
 		floor = {}, -- 켠 바닥 아이템 id 목록 (Config.MAX_FLOOR_ITEMS개까지, 순서 = 바닥 자리 순서)
+		-- 포장마차 요리 버프: [종류(luck/speed/income)] = { id = 요리 id, endsAt = 끝나는 서버 시각 }
+		-- 저장할 때는 남은 시간(초)으로 바꾼다 (물약처럼 접속 중에만 줄어듦). 세기는 Config.FOOD_RECIPES에서 읽는다
+		buffs = {},
 
 		-- 아래는 저장하지 않는 값
 		displayStartedAt = workspace:GetServerTimeNow(), -- 이번 접속에서 전시를 시작한 서버 시각 (전시 시간 보너스)
@@ -117,6 +120,19 @@ local function ownedList(owned)
 end
 PlayerData.OwnedEffectList = ownedList
 
+-- 요리 버프 → { [종류] = { id = 요리 id, r = 남은 초 } } (끝난 것은 뺀다)
+local function serializeBuffs(buffs)
+	local out = {}
+	local now = workspace:GetServerTimeNow()
+	for kind, buff in buffs do
+		local remaining = math.floor(buff.endsAt - now)
+		if remaining > 0 then
+			out[kind] = { id = buff.id, r = remaining }
+		end
+	end
+	return out
+end
+
 -- 저장할 값만 골라낸다
 local function serialize(profile)
 	return {
@@ -137,6 +153,7 @@ local function serialize(profile)
 		ownedEffects = ownedList(profile.ownedEffects),
 		effect = profile.effect,
 		floor = table.clone(profile.floor),
+		foodBuffs = serializeBuffs(profile.buffs),
 	}
 end
 
@@ -235,6 +252,19 @@ local function reconcile(saved)
 	local potionRemaining = readInt(saved.potionRemaining, 0, 7 * 24 * 3600, 0)
 	if potionRemaining > 0 then
 		profile.potionEndsAt = workspace:GetServerTimeNow() + potionRemaining
+	end
+
+	-- 요리 버프: 요리가 아직 있고 종류가 맞는 것만. 남은 시간은 그 요리의 지속 시간을 넘지 않는다
+	if type(saved.foodBuffs) == "table" then
+		for kind, buff in saved.foodBuffs do
+			local food = type(buff) == "table" and Catalog.FoodById[buff.id]
+			if food and food.buff == kind then
+				local remaining = readInt(buff.r, 0, food.duration, 0)
+				if remaining > 0 then
+					profile.buffs[kind] = { id = food.id, endsAt = workspace:GetServerTimeNow() + remaining }
+				end
+			end
+		end
 	end
 
 	if type(saved.stacks) == "table" then
@@ -388,6 +418,28 @@ function PlayerData.AddItem(profile, deco, trait, count: number, sizeId: string?
 		table.insert(profile.stacks, stack)
 	end
 	return stack
+end
+
+-- 켜져 있는 요리 버프 배수 (없거나 끝났으면 1)
+function PlayerData.GetBuffMult(profile, kind: string): number
+	local buff = profile and profile.buffs[kind]
+	if not buff or buff.endsAt <= workspace:GetServerTimeNow() then
+		return 1
+	end
+	local food = Catalog.FoodById[buff.id]
+	return if food then food.mult else 1
+end
+
+-- 화면에 보낼 켜진 요리 버프
+function PlayerData.BuffList(profile)
+	local out = {}
+	local now = workspace:GetServerTimeNow()
+	for kind, buff in profile.buffs do
+		if buff.endsAt > now then
+			out[kind] = { id = buff.id, endsAt = buff.endsAt }
+		end
+	end
+	return out
 end
 
 -- 개수가 0인 칸을 지운다

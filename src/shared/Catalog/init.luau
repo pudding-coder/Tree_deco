@@ -6,6 +6,7 @@ local Config = require(script.Parent.Config)
 local rawDecorations = require(script.Decorations)
 local rawTraits = require(script.Traits)
 local rawTreeEffects = require(script.TreeEffects)
+local rawFoods = require(script.Foods)
 
 local Catalog = {}
 
@@ -39,7 +40,8 @@ end
 
 Catalog.Decorations = {} -- 파일에 적힌 순서
 Catalog.DecorationById = {}
-Catalog.DecorationsByRarity = {} -- [등급 번호] = { 뽑힐 수 있는 장식 } (retired 제외)
+Catalog.DecorationsByRarity = {} -- [등급 번호] = { 뽑힐 수 있는 장식 } (retired·낚시 아이템 제외)
+Catalog.FishingItems = {} -- 낚시로 얻는 장식 (source = "Fishing", 파일 순서)
 for i = 1, Rarity.Count do
 	Catalog.DecorationsByRarity[i] = {}
 end
@@ -100,6 +102,12 @@ for index, deco in rawDecorations do
 	if deco.sink ~= nil and deco.area ~= "Topper" then
 		problem(where, "sink는 Topper(꼭대기) 장식에만 쓸 수 있어요")
 	end
+	if deco.source ~= nil and deco.source ~= "Fishing" then
+		problem(where, "source는 Fishing만 쓸 수 있어요 (룰렛 장식은 source를 쓰지 않아요)")
+	end
+	if deco.source == "Fishing" and not (Config.FISH_ITEMS[deco.id] and type(Config.FISH_ITEMS[deco.id].sell) == "number") then
+		problem(where, "낚시 아이템은 Config.luau의 FISH_ITEMS에 같은 id로 chance·sell을 적어야 해요")
+	end
 	if deco.holdable ~= nil and type(deco.holdable) ~= "boolean" then
 		problem(where, "holdable은 true 또는 false여야 해요")
 	end
@@ -120,10 +128,17 @@ for index, deco in rawDecorations do
 			-- 머리카락(id가 Hair로 끝나는 토퍼)은 꼭대기에 씌운 것처럼 기본으로 절반 내려 둔다
 			sink = deco.sink or ((deco.area == "Topper" and string.sub(deco.id, -4) == "Hair") and 0.5 or 0),
 			retired = deco.retired == true,
+			fishing = deco.source == "Fishing", -- 낚시로만 얻는다 (룰렛에서 안 나옴)
+			-- 기본 가치: 낚시 아이템은 판매 가격 ÷ SELL_RATE, 룰렛 장식은 등급 기본 가치
+			baseValue = if deco.source == "Fishing"
+				then Config.FISH_ITEMS[deco.id].sell / Config.SELL_RATE
+				else Rarity.List[rarityIndex].value,
 		}
 		table.insert(Catalog.Decorations, entry)
 		Catalog.DecorationById[entry.id] = entry
-		if not entry.retired then
+		if entry.fishing then
+			table.insert(Catalog.FishingItems, entry)
+		elseif not entry.retired then
 			table.insert(Catalog.DecorationsByRarity[rarityIndex], entry)
 		end
 	end
@@ -134,6 +149,77 @@ for i, r in Rarity.List do
 	if #pool == 0 then
 		problem("Decorations.luau", string.format("%s(%s) 등급에 뽑힐 수 있는 장식이 하나도 없어요", r.name, r.id))
 	end
+end
+
+-- 낚시 확률표의 id가 모두 낚시 아이템인지
+for id in Config.FISH_ITEMS do
+	local deco = Catalog.DecorationById[id]
+	if not deco or not deco.fishing then
+		problem("Config.FISH_ITEMS", string.format("%s는 Decorations.luau에 source = \"Fishing\"인 장식으로 있어야 해요", tostring(id)))
+	end
+end
+
+----------------------------------------------------------------
+-- 포장마차 요리 (이름은 Foods.luau, 재료·버프는 Config.FOOD_RECIPES)
+----------------------------------------------------------------
+
+Catalog.BUFF_KINDS = { luck = "행운", speed = "속도", income = "트리 수익" }
+Catalog.Foods = {} -- 파일에 적힌 순서
+Catalog.FoodById = {}
+
+for index, food in rawFoods do
+	local where = string.format("Foods.luau %d번째 줄(id=%s)", index, tostring(type(food) == "table" and food.id))
+	if type(food) ~= "table" or not isValidId(food.id) or not isNonEmptyString(food.name) then
+		problem(where, "{ id = ..., name = ..., desc = ... } 형태여야 해요")
+		continue
+	end
+	local recipe = Config.FOOD_RECIPES[food.id]
+	if type(recipe) ~= "table" then
+		problem(where, "Config.luau의 FOOD_RECIPES에 같은 id로 재료·버프를 적어야 해요")
+		continue
+	end
+	if not Catalog.BUFF_KINDS[recipe.buff] then
+		problem(where, "FOOD_RECIPES의 buff는 luck, speed, income 중 하나여야 해요")
+	end
+	if type(recipe.mult) ~= "number" or recipe.mult <= 0 or type(recipe.duration) ~= "number" or recipe.duration <= 0 then
+		problem(where, "FOOD_RECIPES의 mult·duration은 0보다 큰 숫자여야 해요")
+	end
+	local needs = {}
+	for decoId, count in (if type(recipe.needs) == "table" then recipe.needs else {}) do
+		if not Catalog.DecorationById[decoId] or type(count) ~= "number" or count < 1 or count % 1 ~= 0 then
+			problem(where, string.format("재료 %s가 없는 장식이거나 개수가 1 이상의 정수가 아니에요", tostring(decoId)))
+		else
+			table.insert(needs, { decoId = decoId, count = count })
+		end
+	end
+	table.sort(needs, function(a, b)
+		return a.decoId < b.decoId
+	end)
+	if #needs == 0 then
+		problem(where, "FOOD_RECIPES의 needs에 재료가 하나도 없어요")
+	end
+	local entry = {
+		id = food.id,
+		name = food.name,
+		desc = food.desc or "",
+		needs = needs,
+		buff = recipe.buff,
+		mult = recipe.mult,
+		duration = recipe.duration,
+	}
+	table.insert(Catalog.Foods, entry)
+	Catalog.FoodById[entry.id] = entry
+end
+
+-- 버프 세기: 클수록 좋다 (속도는 시간에 곱하므로 작을수록 좋다)
+function Catalog.BuffStrength(kind: string, mult: number): number
+	return if kind == "speed" then 1 / mult else mult
+end
+
+-- "행운 +10%" 같은 버프 글자
+function Catalog.BuffText(kind: string, mult: number): string
+	local percent = math.floor((Catalog.BuffStrength(kind, mult) - 1) * 100 + 0.5)
+	return string.format("%s +%d%%", Catalog.BUFF_KINDS[kind] or kind, percent)
 end
 
 ----------------------------------------------------------------
@@ -327,6 +413,24 @@ function Catalog.RollDecoration(rarityIndex: number, rng: Random)
 		end
 	end
 	return pool[#pool]
+end
+
+-- 낚시 아이템 하나를 Config.FISH_ITEMS의 확률로 뽑는다
+function Catalog.RollFish(rng: Random)
+	local r = rng:NextNumber() * 100
+	for _, deco in Catalog.FishingItems do
+		r -= Config.FISH_ITEMS[deco.id].chance
+		if r < 0 then
+			return deco
+		end
+	end
+	return Catalog.FishingItems[1]
+end
+
+-- 낚시 아이템 확률 (0~1)
+function Catalog.FishChance(deco): number
+	local fish = Config.FISH_ITEMS[deco.id]
+	return if fish then fish.chance / 100 else 0
 end
 
 -- 크기 하나를 뽑는다 (띠는 부르지 않고 보통)

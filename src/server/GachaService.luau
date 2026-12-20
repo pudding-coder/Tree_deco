@@ -27,27 +27,29 @@ local function isPotionActive(profile): boolean
 	return profile.potionEndsAt > now()
 end
 
--- 행운 부스트 = 물약 × (게임패스는 로벅스 작업 때 추가). 상한은 Gacha.GetLuckMultiplier에서 적용
+-- 행운 부스트 = 물약 × 포장마차 행운 요리 (게임패스는 로벅스 작업 때 추가). 상한은 Gacha.GetLuckMultiplier에서 적용
 local function getLuckBoost(player: Player): number
 	local profile = PlayerData.Get(player)
-	if profile and isPotionActive(profile) then
-		return Config.POTION_LUCK_MULT
+	if not profile then
+		return 1
 	end
-	return 1
+	local potion = if isPotionActive(profile) then Config.POTION_LUCK_MULT else 1
+	return potion * PlayerData.GetBuffMult(profile, "luck")
 end
 
--- 속도 부스트 (시간에 곱함)
+-- 속도 부스트 (시간에 곱함) = 물약 × 포장마차 속도 요리
 local function getSpeedBoost(player: Player): number
 	local profile = PlayerData.Get(player)
-	if profile and isPotionActive(profile) then
-		return Config.POTION_SPEED_MULT
+	if not profile then
+		return 1
 	end
-	return 1
+	local potion = if isPotionActive(profile) then Config.POTION_SPEED_MULT else 1
+	return potion * PlayerData.GetBuffMult(profile, "speed")
 end
 
--- 초당 전시 수익 (코인 룰렛·물약 가격이 여기에 비례한다)
+-- 초당 전시 수익 (코인 룰렛·물약 가격·투표 보상이 여기에 비례한다). 포장마차 수익 버프는 빼고 센다
 local function getIncomePerSec(player: Player): number
-	return Income.GetPerSec(PlayerData.Get(player))
+	return Income.GetPerSec(PlayerData.Get(player), false)
 end
 
 GachaService.GetIncomePerSec = getIncomePerSec
@@ -105,6 +107,9 @@ function GachaService.BuildState(player: Player)
 		luckLevel = profile.luckLevel,
 		speedLevel = profile.speedLevel,
 		potionEndsAt = profile.potionEndsAt,
+		-- 포장마차 요리 버프: { [종류] = { id = 요리 id, endsAt = 서버 시각 } }
+		buffs = PlayerData.BuffList(profile),
+		incomeBoost = PlayerData.GetBuffMult(profile, "income"),
 		potionCost = Gacha.GetPotionCost(getIncomePerSec(player)),
 
 		-- 트리
@@ -129,17 +134,19 @@ end
 -- 공지
 ----------------------------------------------------------------
 
-local function announceToServer(playerName: string, decoId: string, traitId: string, sizeId: string?, isGlobal: boolean)
+-- fished: 빙어 낚시로 잡은 것이면 true ("낚았습니다"로 보인다)
+local function announceToServer(playerName: string, decoId: string, traitId: string, sizeId: string?, isGlobal: boolean, fished: boolean?)
 	Remotes.Announce:FireAllClients({
 		playerName = playerName,
 		decoId = decoId,
 		traitId = traitId,
 		sizeId = sizeId,
 		global = isGlobal,
+		fished = fished == true,
 	})
 end
 
-local function publishGlobal(playerName: string, decoId: string, traitId: string, sizeId: string?)
+local function publishGlobal(playerName: string, decoId: string, traitId: string, sizeId: string?, fished: boolean?)
 	task.spawn(function()
 		local ok, err = pcall(function()
 			MessagingService:PublishAsync(GLOBAL_TOPIC, {
@@ -148,6 +155,7 @@ local function publishGlobal(playerName: string, decoId: string, traitId: string
 				decoId = decoId,
 				traitId = traitId,
 				sizeId = sizeId,
+				fished = fished == true,
 			})
 		end)
 		if not ok then
@@ -169,7 +177,19 @@ local function onGlobalMessage(message)
 		return
 	end
 	local sizeId = if type(data.sizeId) == "string" and Catalog.SizeById[data.sizeId] then data.sizeId else nil
-	announceToServer(tostring(data.playerName), data.decoId, data.traitId, sizeId, true)
+	announceToServer(tostring(data.playerName), data.decoId, data.traitId, sizeId, true, data.fished == true)
+end
+
+-- 낚시처럼 룰렛 밖에서 얻은 장식 공지 (등급 기준은 룰렛과 같다: SERVER_ANNOUNCE_MIN_RARITY, GLOBAL_ANNOUNCE_MIN_RARITY)
+function GachaService.AnnounceItem(player: Player, deco, traitId: string, sizeId: string?, fished: boolean?)
+	if deco.rarity < Config.SERVER_ANNOUNCE_MIN_RARITY then
+		return
+	end
+	local isGlobal = deco.rarity >= Config.GLOBAL_ANNOUNCE_MIN_RARITY
+	announceToServer(player.DisplayName, deco.id, traitId, sizeId, isGlobal, fished)
+	if isGlobal then
+		publishGlobal(player.DisplayName, deco.id, traitId, sizeId, fished)
+	end
 end
 
 ----------------------------------------------------------------

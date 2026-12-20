@@ -17,6 +17,8 @@
 	        안 쓰면 0 (꼭대기 위에 올라앉음). 단 id가 Hair로 끝나는 토퍼는 안 써도 0.5
 	holdable (선택) true면 트리에 걸린 이 장식에 캐릭터가 닿으면 손을 뻗어 잡은 채 트리에 매달린다(누구나).
 	        점프하면 놓고 내려온다. 장식은 트리에서 빠지지 않는다
+	source  (선택) "Fishing"이면 빙어 낚시로만 얻는 아이템이다. 룰렛에서는 나오지 않는다.
+	        확률·판매 가격은 Config.luau의 FISH_ITEMS에 id로 적는다 (트리 가치 = 판매 가격 ÷ SELL_RATE)
 	retired (선택) true면 더 이상 뽑히지 않는다. 이미 가진 사람은 그대로 갖는다. (삭제 대신 이걸 쓸 것)
 
 	줄 끝 "-- [직접 제작]" 표시: 우리가 직접 만든 3D 모델. 원본 파일은 assets/models/decorations/에 있다.
@@ -120,4 +122,12 @@ return {
 	{ id = "GiantTungSahur", name = "거대 퉁퉁퉁 사후르", rarity = "Secret", area = "Topper" },
 	
 	{ id = "GalaxyOrb", name = "은하수 구슬", rarity = "Secret", area = "Ornament" },
+
+	-- 빙어 낚시 아이템 (룰렛에서 나오지 않음. 확률·판매 가격은 Config.FISH_ITEMS)
+	{ id = "FishSmelt", name = "일반 빙어", rarity = "Common", area = "Ornament", source = "Fishing" }, -- [직접 제작]
+	{ id = "FishOldBoot", name = "썩은 장화", rarity = "Common", area = "Ornament", source = "Fishing" }, -- [직접 제작]
+	{ id = "FishSantaSmelt", name = "산타 빙어", rarity = "Rare", area = "Ornament", source = "Fishing" }, -- [직접 제작]
+	{ id = "FishGoldenSmelt", name = "황금 빙어", rarity = "Legendary", area = "Ornament", source = "Fishing" }, -- [직접 제작]
+	{ id = "FishTralalero", name = "트랄랄레로", rarity = "Mystic", area = "Ornament", source = "Fishing", model = "TralaleroKeyring" },
+	{ id = "FishGalaxySmelt", name = "은하수 빙어", rarity = "Secret", area = "Ornament", source = "Fishing" }, -- [직접 제작]
 }

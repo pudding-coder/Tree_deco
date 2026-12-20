@@ -191,5 +191,7 @@ tools/deploy/deploy.sh --publish  # 실제로 올림
 - Studio에서 Publish할 때 Rojo가 옛 코드로 연결돼 있었어도 괜찮다. 다음 배포 때 코드는 `main`으로 바뀐다.
 - 되돌릴 때: Creator Dashboard → 플레이스 → 버전 기록에서 이전 버전으로 되돌리거나, `build/deploy/live-*.rbxl`을 다시 올린다.
 - **새 장식 모델(Blender) 같이 넣기**: `python3 tools/deploy/upload_models.py assets/models/decorations build/models <id> ...`로 FBX를 올리고 `.rbxm`을 받은 뒤, `INSERT_MODELS="<id>=build/models/<id>.rbxm ..." tools/deploy/deploy.sh --publish`로 배포하면 지금 게임의 `DecorationModels`에 넣어서 올린다. API 키에 **Assets API Read·Write** 권한이 있어야 한다. 한 번 넣어 올린 모델은 다음 배포부터 그대로 남는다.
+- **빙어 체험 존 포장마차 트럭 넣기·바꾸기**: `FOOD_TRUCK=build/models/FoodTruck.rbxm tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `MapDecor`에 트럭을 놓는다(있으면 새로). 자세한 것은 [MAP.md](MAP.md) 2-2의 "포장마차 트럭".
+- **낚시 아이템 모델 넣기**: 색 표가 다르므로 `MODEL_COLORS=assets/models/decorations/fishing_items_colors.json INSERT_MODELS="FishSmelt=build/models/FishSmelt.rbxm ..."`로 넣는다(`FishTralalero`는 이미 있는 `TralaleroKeyring` 모델을 쓰므로 넣지 않는다).
 - **빙어 체험 존 통나무 산장 넣기·바꾸기**: `LOG_CABIN=build/models/LogCabin.rbxm tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `IceFishingZone`에 산장을 놓고(있으면 새로) 울타리 입구·길을 맞춘다. 자세한 것은 [MAP.md](MAP.md) 2-2의 "통나무 산장".
 - 처음 쓰는 컴퓨터에서 직접 돌릴 때는 `rokit install`로 rojo·lune을 받고 `ROBLOX_API_KEY`에 키를 넣는다.
