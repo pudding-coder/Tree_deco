@@ -1203,7 +1203,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 | 모델 만드는 스크립트 | `tools/blender/make_food_truck.py` (간판 글꼴 `assets/fonts/BlackHanSans-Regular.ttf`) |
 | 모델 파일·미리보기 | `assets/models/map/FoodTruck.fbx`·`.blend`, `FoodTruck_preview.png`, `FoodTruck_counter.png`, `FoodTruck_back.png`, 색 표 `FoodTruck_colors.json` |
 | 맵에 넣는 스크립트 | `tools/deploy/place_food_truck.luau` (트럭 놓기, 충돌 상자, `VendorSpot`, 주인 자리 `VendorNpcSpot`, 따뜻한 빛 둘, 냄비·그릇 위 김) |
-| 올린 모델 에셋 | 139108885688193 (2026-12-20 v280에 넣음) |
+| 올린 모델 에셋 | 108729336420394 (2026-12-20 v281, 높은 의자 세 개로 바꿈) |
 
 - 메시는 닿지 않는다. `FoodTruck.Collision`의 투명 상자가 짐칸·운전석·판매대를 막는다(의자·차양 기둥은 꾸미기라 막지 않는다).
 - `VendorSpot`(판매대 앞 투명 파트)에 `주문하기` 버튼이 뜨고, 서버는 여기서 `FOOD_COOK_DISTANCE` 안에서만 요리를 받는다. 이름을 바꾸면 요리가 안 된다.
