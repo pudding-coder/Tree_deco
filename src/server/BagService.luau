@@ -35,7 +35,7 @@ end
 local function sellPrice(stack): number
 	local deco = Catalog.DecorationById[stack.d]
 	local trait = Catalog.TraitById[stack.t]
-	return Gacha.GetSellPrice(deco.rarity, Catalog.ValueMult(trait, stack.s))
+	return Gacha.GetSellPrice(deco, Catalog.ValueMult(trait, stack.s))
 end
 
 -- key가 없으면 잠기지 않은 칸을 모두 팔고, 있으면 그 칸만 전부 판다

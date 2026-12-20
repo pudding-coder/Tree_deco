@@ -1816,7 +1816,7 @@ local function bestStackFor(profile, area: string)
 		if deco.area ~= area then
 			continue
 		end
-		local value = Gacha.GetItemValue(deco.rarity, Catalog.ValueMult(Catalog.TraitById[stack.t], stack.s))
+		local value = Gacha.GetItemValue(deco, Catalog.ValueMult(Catalog.TraitById[stack.t], stack.s))
 		if not best or deco.rarity > bestRarity or (deco.rarity == bestRarity and value > bestValue) then
 			best, bestRarity, bestValue = stack, deco.rarity, value
 		end

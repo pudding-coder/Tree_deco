@@ -14,7 +14,7 @@ function Income.GetTreeValue(profile): number
 		local deco = Catalog.DecorationById[entry.d]
 		local trait = Catalog.TraitById[entry.t]
 		if deco and trait then
-			total += Gacha.GetItemValue(deco.rarity, Catalog.ValueMult(trait, entry.s))
+			total += Gacha.GetItemValue(deco, Catalog.ValueMult(trait, entry.s))
 		end
 	end
 	return total
@@ -25,12 +25,23 @@ function Income.GetDisplayMinutes(profile): number
 	return (workspace:GetServerTimeNow() - profile.displayStartedAt) / 60
 end
 
--- 초당 수입
-function Income.GetPerSec(profile): number
+-- 포장마차 수익 버프 배수 (PlayerData.GetBuffMult와 같다. PlayerData를 부르면 서로 부르게 되어 여기서 센다)
+local function incomeBoost(profile): number
+	local buff = profile.buffs and profile.buffs.income
+	if not buff or buff.endsAt <= workspace:GetServerTimeNow() then
+		return 1
+	end
+	local food = Catalog.FoodById[buff.id]
+	return if food then food.mult else 1
+end
+
+-- 초당 수입. withBuff가 false면 포장마차 수익 버프를 빼고 센다 (가격 계산용)
+function Income.GetPerSec(profile, withBuff: boolean?): number
 	if not profile then
 		return 0
 	end
-	return Gacha.GetIncomePerSec(Income.GetTreeValue(profile), profile.votes, Income.GetDisplayMinutes(profile))
+	local boost = if withBuff == false then 1 else incomeBoost(profile)
+	return Gacha.GetIncomePerSec(Income.GetTreeValue(profile), profile.votes, Income.GetDisplayMinutes(profile), boost)
 end
 
 return Income

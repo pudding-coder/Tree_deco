@@ -99,6 +99,8 @@ Candy = Color3.fromRGB(255, 150, 200),
 | `id` 바꾸기 | ❌ 가진 사람의 장식이 사라진다. 새 장식을 추가하고 옛것은 `retired`로 |
 | 줄 지우기 | ❌ 가진 사람의 장식이 사라진다. 대신 `retired = true` |
 
+**낚시 아이템** — 줄 끝에 `source = "Fishing"`을 붙이면 룰렛에서 나오지 않고 빙어 낚시로만 얻는다. 같은 id로 `Config.luau`의 `FISH_ITEMS`에 `chance`(확률 %, 합 100)와 `sell`(판매 가격)을 적어야 한다(`GAME_RULES.md`의 "빙어 낚시").
+
 **그만 나오게 하기** — 줄을 지우지 말고 끝에 `retired = true`를 붙인다. 더 이상 뽑히지 않지만 이미 가진 사람은 그대로 갖는다.
 
 ```lua

@@ -7,6 +7,22 @@
 
 주소: `https://create.roblox.com/store/asset/<에셋 ID>`
 
+## 빙어 낚시 아이템 (Blender 5개 + 기존 모델 1개)
+
+`tools/blender/make_fishing_items.py`로 만들었다(2026-12-20). 파일은 `assets/models/decorations/<id>.fbx`·`.blend`, 미리보기 `<id>_preview.png`, 다섯 개 한꺼번에 `fishing_items_preview.png`, 색 표 `fishing_items_colors.json`.
+색 이름이 `Metal`로 끝나면 금속, `Neon`으로 끝나면 네온 재질로 넣는다(`insert_models.luau`).
+
+| 등급 | id | 이름 | 모양 | 올린 모델 에셋 |
+| --- | --- | --- | --- | --- |
+| Common | `FishSmelt` | 일반 빙어 | 작고 은빛, 큰 눈, 분홍 볼 | 아직 안 올림 |
+| Common | `FishOldBoot` | 썩은 장화 | 낡은 갈색 장화, 끈·이끼·물방울 | 아직 안 올림 |
+| Rare | `FishSantaSmelt` | 산타 빙어 | 빙어 + 산타 모자 | 아직 안 올림 |
+| Legendary | `FishGoldenSmelt` | 황금 빙어 | 금속 금색 몸 (게임 안에서 금빛 반짝이) | 아직 안 올림 |
+| Mystic | `FishTralalero` | 트랄랄레로 | 기존 `TralaleroKeyring` 모델을 쓴다(`model = "TralaleroKeyring"`) | 기존 것 |
+| Secret | `FishGalaxySmelt` | 은하수 빙어 | 보라·파랑 몸, 네온 별 (게임 안에서 별 파티클) | 아직 안 올림 |
+
+- 검수 후 배포할 때 `upload_models.py`로 올리고 `MODEL_COLORS=assets/models/decorations/fishing_items_colors.json INSERT_MODELS=...`로 넣는다(`docs/WORKFLOW.md`의 "배포" 절).
+
 ## Blender로 만든 것 (8개)
 
 Creator Store에 없던 8개는 시안 그림을 보고 `tools/blender/make_keyring_set.py`로 만들었다. 파일은 `assets/models/decorations/<id>.fbx`·`.blend`, 미리보기는 `<id>_preview.png`, 8개 한꺼번에는 `keyring_set_preview.png`.

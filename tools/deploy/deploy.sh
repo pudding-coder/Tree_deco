@@ -76,6 +76,12 @@ if [[ -n "${MARKET_BOOTHS:-}" ]]; then
   "$LUNE" run tools/deploy/place_market_booths.luau "$BASE" "$NEXT" "$MARKET_BOOTHS" assets/models/map/MarketBooths_colors.json
   BASE="$NEXT"
 fi
+# 빙어 체험 존 포장마차 트럭 넣기 (선택): FOOD_TRUCK=build/models/FoodTruck.rbxm (tools/deploy/place_food_truck.luau)
+if [[ -n "${FOOD_TRUCK:-}" ]]; then
+  NEXT="$OUT/withtruck-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_food_truck.luau "$BASE" "$NEXT" "$FOOD_TRUCK" assets/models/map/FoodTruck_colors.json
+  BASE="$NEXT"
+fi
 "$LUNE" run tools/deploy/merge.luau "$BASE" "$CODE" "$MERGED"
 
 if [[ $PUBLISH == 0 ]]; then

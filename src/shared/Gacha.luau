@@ -39,12 +39,13 @@ function Gacha.GetDisplayBonus(minutes: number): number
 	return math.min(1 + math.max(0, minutes) * Config.DISPLAY_BONUS_PER_MIN, Config.DISPLAY_BONUS_MAX)
 end
 
--- 초당 수입 = 트리 가치 × 인기 배수 × 전시 시간 보너스 × INCOME_RATE
-function Gacha.GetIncomePerSec(treeValue: number, votes: number, displayMinutes: number): number
+-- 초당 수입 = 트리 가치 × 인기 배수 × 전시 시간 보너스 × INCOME_RATE (× 포장마차 수익 버프)
+function Gacha.GetIncomePerSec(treeValue: number, votes: number, displayMinutes: number, incomeBoost: number?): number
 	return treeValue
 		* Gacha.GetPopularityMultiplier(votes)
 		* Gacha.GetDisplayBonus(displayMinutes)
 		* Config.INCOME_RATE
+		* (incomeBoost or 1)
 end
 
 -- 투표 보상 = max(VOTE_REWARD_MIN, 투표한 사람의 초당 수입 × VOTE_REWARD_INCOME_SEC) (소수점 버림)
@@ -78,14 +79,16 @@ function Gacha.GetProbabilities(luckMult: number): { number }
 	return probs
 end
 
--- 장식 가치 = 레어도 기본 가치 × 특성 배수 (소수점 버림)
-function Gacha.GetItemValue(rarityIndex: number, traitMult: number): number
-	return math.floor(Rarity.List[rarityIndex].value * traitMult)
+-- 장식 가치 = 기본 가치 × 특성 배수 (소수점 버림)
+-- 첫 값은 등급 번호(등급 기본 가치) 또는 카탈로그 장식(baseValue: 낚시 아이템은 판매 가격 ÷ SELL_RATE)
+function Gacha.GetItemValue(rarityOrDeco: any, traitMult: number): number
+	local base = if type(rarityOrDeco) == "table" then rarityOrDeco.baseValue else Rarity.List[rarityOrDeco].value
+	return math.floor(base * traitMult)
 end
 
 -- 판매 가격 = 장식 가치 × SELL_RATE (소수점 버림, 최소 1코인)
-function Gacha.GetSellPrice(rarityIndex: number, traitMult: number): number
-	return math.max(1, math.floor(Gacha.GetItemValue(rarityIndex, traitMult) * Config.SELL_RATE))
+function Gacha.GetSellPrice(rarityOrDeco: any, traitMult: number): number
+	return math.max(1, math.floor(Gacha.GetItemValue(rarityOrDeco, traitMult) * Config.SELL_RATE))
 end
 
 -- 등급 번호(1~7)를 하나 뽑는다. 서버에서만 호출한다.
