@@ -14,14 +14,14 @@
 
 | 등급 | id | 이름 | 모양 | 올린 모델 에셋 |
 | --- | --- | --- | --- | --- |
-| Common | `FishSmelt` | 일반 빙어 | 실제 빙어처럼 가늘고 긴 몸, 올리브색 등·은색 옆·푸른 옆줄 | 아직 안 올림 |
-| Common | `FishOldBoot` | 썩은 장화 | 낡은 갈색 장화, 끈·이끼·물방울 | 아직 안 올림 |
-| Rare | `FishSantaSmelt` | 산타 빙어 | 일반 빙어 + 작은 산타 모자 | 아직 안 올림 |
-| Legendary | `FishGoldenSmelt` | 황금 빙어 | 금속 금색 몸 (게임 안에서 금빛 반짝이) | 아직 안 올림 |
+| Common | `FishSmelt` | 일반 빙어 | 실제 빙어처럼 가늘고 긴 몸, 올리브색 등·은색 옆·푸른 옆줄 | 128517565432849 |
+| Common | `FishOldBoot` | 썩은 장화 | 낡은 갈색 장화, 끈·이끼·물방울 | 89936916025566 |
+| Rare | `FishSantaSmelt` | 산타 빙어 | 일반 빙어 + 작은 산타 모자 | 119871904149769 |
+| Legendary | `FishGoldenSmelt` | 황금 빙어 | 금속 금색 몸 (게임 안에서 금빛 반짝이) | 125052952762099 |
 | Mystic | `FishTralalero` | 트랄랄레로 | 기존 `TralaleroKeyring` 모델을 쓴다(`model = "TralaleroKeyring"`) | 기존 것 |
-| Secret | `FishGalaxySmelt` | 은하수 빙어 | 보라·파랑 몸, 네온 별 (게임 안에서 별 파티클) | 아직 안 올림 |
+| Secret | `FishGalaxySmelt` | 은하수 빙어 | 보라·파랑 몸, 네온 별 (게임 안에서 별 파티클) | 76053822566023 |
 
-- 검수 후 배포할 때 `upload_models.py`로 올리고 `MODEL_COLORS=assets/models/decorations/fishing_items_colors.json INSERT_MODELS=...`로 넣는다(`docs/WORKFLOW.md`의 "배포" 절).
+- 2026-12-20 v280에 올려 게임에 넣었다. 다시 만들면 `upload_models.py`로 올리고 `MODEL_COLORS=assets/models/decorations/fishing_items_colors.json INSERT_MODELS=...`로 넣는다(`docs/WORKFLOW.md`의 "배포" 절).
 
 ## Blender로 만든 것 (8개)
 
