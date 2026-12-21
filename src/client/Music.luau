@@ -1,5 +1,5 @@
 -- 배경음악: Config.MUSIC_PLAYLIST의 곡을 차례로 반복 재생한다 (각 플레이어 화면에서만)
--- 곡·음량은 Config.luau의 "배경음악" 절. 끄고 켜는 버튼은 GachaUI의 메뉴에 있다
+-- 곡·음량은 Config.luau의 "배경음악" 절. 끄고 켜는 버튼은 GachaUI의 설정 창에 있다
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 

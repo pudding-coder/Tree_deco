@@ -39,9 +39,13 @@ local ICONS = {
 	coins = "rbxassetid://132123388448433", -- 오른쪽 아래 코인 칸 (팩 Coins)
 	close = "rbxassetid://93352627659643", -- 창 닫기 X 버튼 (팩 Close)
 	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼 (팩 Leaderboard)
-	music = "rbxassetid://125047975849256", -- 음악 켜기·끄기 버튼 (팩 Music)
+	music = "rbxassetid://125047975849256", -- 설정 창 배경음악 줄 (팩 Music)
+	settings = "rbxassetid://109558273647021", -- 코인 칸 오른쪽 설정 버튼 (팩 Settings)
+	goTree = "rbxassetid://100186608972356", -- 이동: 내 트리 (팩 Home)
+	goPlaza = "rbxassetid://128940707580259", -- 이동: 광장 (팩 Teleport)
+	goFishing = "rbxassetid://128940707580259", -- 이동: 빙어 체험 (팩 Teleport)
 }
-local MENU_ICON_SIZE = 40 -- 오른쪽 위 메뉴 버튼 아이콘 크기(픽셀)
+local MENU_ICON_SIZE = 54 -- 오른쪽 메뉴 칸 아이콘 크기(픽셀)
 
 local COLORS = {
 	panel = Color3.fromRGB(30, 42, 78), -- 창 배경
@@ -69,12 +73,12 @@ local THEME = {
 	pressScale = 0.93, -- 누르면 작아지는 배율
 }
 
--- 오른쪽 위 메뉴: 코인 칸 아래 "메뉴" 버튼을 누르면 버튼들이 아래로 펼쳐진다
+-- 오른쪽 메뉴: 코인 칸 아래 세로 판에 버튼 3개씩. 아래 > 버튼으로 다음 묶음으로 넘긴다 (묶음은 buildMenu의 pages)
 local MENU_TOP = 64 -- 화면 위에서 코인 칸까지 (Roblox 위쪽 막대를 피한다, 픽셀)
-local MENU_WIDTH = 220 -- 코인 칸·메뉴 버튼 폭
-local MENU_BUTTON_HEIGHT = 56
-local MENU_GAP = 8 -- 버튼 사이 간격
-local MENU_START_OPEN = false -- 처음 들어왔을 때 펼쳐 둘지
+local MENU_WIDTH = 220 -- 코인 칸 폭
+local MENU_PANEL_WIDTH = 104 -- 메뉴 판 폭
+local MENU_TILE_HEIGHT = 88 -- 메뉴 칸 하나 높이 (아이콘 + 이름)
+local MENU_GAP = 8 -- 칸 사이 간격
 
 -- 메뉴 버튼 색
 local MENU_COLORS = {
@@ -85,8 +89,10 @@ local MENU_COLORS = {
 	menu = Color3.fromRGB(64, 84, 140), -- 메뉴 펼치기 버튼
 	shop = Color3.fromRGB(46, 140, 240), -- 상점 (파랑)
 	leaderboard = Color3.fromRGB(214, 160, 30), -- 순위 (금색)
-	music = Color3.fromRGB(40, 170, 170), -- 음악 켜짐 (청록)
-	musicOff = Color3.fromRGB(90, 98, 116), -- 음악 꺼짐 (회색)
+	travel = Color3.fromRGB(40, 170, 170), -- 이동 칸 (청록)
+	music = Color3.fromRGB(40, 168, 92), -- 설정: 음악 켜짐 (초록)
+	musicOff = Color3.fromRGB(90, 98, 116), -- 설정: 음악 꺼짐 (회색)
+	settings = Color3.fromRGB(64, 84, 140), -- 설정 버튼
 }
 
 -- 특성 글자색 (여기 없는 특성은 흰색)
@@ -297,6 +303,49 @@ local function addIcon(parent: GuiObject, image: string?, size: number, noPaddin
 		create("UIPadding", { PaddingLeft = UDim.new(0, size + 20), Parent = parent })
 		parent.TextXAlignment = Enum.TextXAlignment.Left -- 아이콘 바로 옆에서 글자가 시작한다
 	end
+end
+
+-- 오른쪽 메뉴 칸: 위에 큰 아이콘, 아래에 이름 (아이콘이 ""이면 이름만 가운데에 크게)
+-- 이름 글자는 btn.Label (가방 칸은 "가방 12/30"처럼 바뀐다)
+local function menuTile(name: string, text: string, icon: string, gui)
+	local btn = button({
+		Name = name,
+		Text = "",
+		Size = UDim2.new(1, 0, 0, MENU_TILE_HEIGHT),
+		Radius = 14,
+		Parent = gui,
+	})
+	btn.BackgroundTransparency = 1
+	local stroke = btn:FindFirstChild("Stroke")
+	if stroke then
+		stroke.Enabled = false -- 룰렛 창이 열려 있을 때만 금색으로 켠다
+	end
+	local hasIcon = icon ~= ""
+	if hasIcon then
+		create("ImageLabel", {
+			Name = "Icon",
+			BackgroundTransparency = 1,
+			Image = icon,
+			ScaleType = Enum.ScaleType.Fit,
+			Size = UDim2.fromOffset(MENU_ICON_SIZE, MENU_ICON_SIZE),
+			AnchorPoint = Vector2.new(0.5, 0),
+			Position = UDim2.new(0.5, 0, 0, 4),
+			Parent = btn,
+		})
+	end
+	local lbl = scaledLabel({
+		Name = "Label",
+		Text = text,
+		FontFace = THEME.font,
+		TextStrokeColor3 = THEME.outline,
+		TextStrokeTransparency = 0.2,
+		Size = if hasIcon then UDim2.new(1, -6, 0, 24) else UDim2.new(1, -8, 1, 0),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, if hasIcon then -2 else 0),
+		Parent = btn,
+	}, if hasIcon then 17 else 22, 9)
+	btn:SetAttribute("Label", true)
+	return btn, lbl
 end
 
 -- X 글자 버튼을 닫기 아이콘으로 바꾼다 (ICONS.close가 ""이면 X 글자 그대로)
@@ -664,7 +713,7 @@ local function buildCoins(gui)
 		Name = "Coins",
 		Size = UDim2.fromOffset(MENU_WIDTH, 56),
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, MENU_TOP),
+		Position = UDim2.new(1, -16 - 56 - 8, 0, MENU_TOP), -- 오른쪽 끝은 설정 버튼
 		Parent = gui,
 	})
 	ui.coins = scaledLabel({
@@ -678,17 +727,7 @@ end
 
 -- 가방 버튼 (오른쪽 위 메뉴, buildMenu가 자리를 정한다)
 local function buildBagButton(gui)
-	ui.bagButton = button({
-		Name = "BagButton",
-		Text = "가방",
-		Color = MENU_COLORS.bag,
-		TextSize = 22,
-		Size = UDim2.fromOffset(200, 56),
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -20),
-		Radius = 14,
-		Parent = gui,
-	})
+	ui.bagButton, ui.bagLabel = menuTile("BagButton", "가방", ICONS.bag, gui)
 end
 
 -- 인벤토리 창 (가운데, 가방 버튼으로 열고 닫음)
@@ -816,17 +855,7 @@ end
 
 -- 업그레이드 버튼 (가방 버튼 위)
 local function buildUpgradeButton(gui)
-	ui.upgradeButton = button({
-		Name = "UpgradeButton",
-		Text = "업그레이드",
-		Color = MENU_COLORS.upgrade,
-		TextSize = 22,
-		Size = UDim2.fromOffset(200, 56),
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -84),
-		Radius = 14,
-		Parent = gui,
-	})
+	ui.upgradeButton = menuTile("UpgradeButton", "업그레이드", ICONS.upgrade, gui)
 end
 
 -- 업그레이드 창: 행운 · 속도 · 물약 세 줄
@@ -914,17 +943,7 @@ end
 
 -- 상점 버튼 (룰렛 버튼 위)
 local function buildShopButton(gui)
-	ui.shopButton = button({
-		Name = "ShopButton",
-		Text = "상점",
-		Color = MENU_COLORS.shop,
-		TextSize = 22,
-		Size = UDim2.fromOffset(200, 56),
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -276),
-		Radius = 14,
-		Parent = gui,
-	})
+	ui.shopButton = menuTile("ShopButton", "상점", ICONS.shop, gui)
 end
 
 -- 상점 창: 트리 효과·바닥 아이템 목록 (Catalog/TreeEffects.luau)
@@ -1022,27 +1041,100 @@ local function buildShopWindow(gui)
 end
 
 local function buildLeaderboardButton(gui)
-	ui.leaderboardButton = button({
-		Name = "LeaderboardButton",
-		Text = "순위",
-		Color = MENU_COLORS.leaderboard,
-		TextSize = 22,
-		Size = UDim2.fromOffset(200, 56),
-		Radius = 14,
-		Parent = gui,
-	})
+	ui.leaderboardButton = menuTile("LeaderboardButton", "순위", ICONS.leaderboard, gui)
 end
 
 -- 배경음악 켜기·끄기 (src/client/Music.luau)
-local function buildMusicButton(gui)
+local function buildTravelButtons(gui)
+	ui.travelButtons = {
+		Tree = menuTile("GoTreeButton", "내 트리", ICONS.goTree, gui),
+		Plaza = menuTile("GoPlazaButton", "광장", ICONS.goPlaza, gui),
+		Fishing = menuTile("GoFishingButton", "빙어 체험", ICONS.goFishing, gui),
+	}
+end
+
+-- 설정 버튼 (코인 칸 오른쪽)과 설정 창: 배경음악 켜기·끄기 (src/client/Music.luau)
+local function buildSettings(gui)
+	ui.settingsButton = button({
+		Name = "SettingsButton",
+		Text = if ICONS.settings == "" then "설정" else "",
+		TextSize = 14,
+		Color = MENU_COLORS.settings,
+		Size = UDim2.fromOffset(56, 56),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -16, 0, MENU_TOP),
+		Radius = 28,
+		Parent = gui,
+	})
+	if ICONS.settings ~= "" then
+		create("ImageLabel", {
+			Name = "Icon",
+			BackgroundTransparency = 1,
+			Image = ICONS.settings,
+			ScaleType = Enum.ScaleType.Fit,
+			Size = UDim2.fromOffset(38, 38),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Parent = ui.settingsButton,
+		})
+	end
+
+	local window = panel({
+		Name = "Settings",
+		Size = UDim2.fromOffset(360, 150),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.45),
+		Visible = false,
+		Parent = gui,
+	})
+	window.ZIndex = 6
+	ui.settingsWindow = window
+	label({
+		Text = "설정",
+		FontFace = THEME.font,
+		TextSize = 20,
+		Size = UDim2.new(1, -40, 0, 30),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = window,
+	})
+	ui.settingsClose = button({
+		Text = "X",
+		TextSize = 18,
+		Size = UDim2.fromOffset(32, 30),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1, 0),
+		Parent = window,
+	})
+
+	-- 배경음악 줄
+	local row = create("Frame", {
+		Name = "MusicRow",
+		BackgroundColor3 = COLORS.panelLight,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 64),
+		Position = UDim2.fromOffset(0, 44),
+		Parent = window,
+	})
+	corner(row, 12)
+	padding(row, 10)
+	local musicLabel = label({
+		Text = "배경음악",
+		FontFace = THEME.font,
+		TextSize = 18,
+		Size = UDim2.new(1, -130, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = row,
+	})
+	addIcon(musicLabel, ICONS.music, 36)
 	ui.musicButton = button({
 		Name = "MusicButton",
-		Text = "음악 켜짐",
+		Text = "켜짐",
 		Color = MENU_COLORS.music,
-		TextSize = 22,
-		Size = UDim2.fromOffset(200, 56),
-		Radius = 14,
-		Parent = gui,
+		TextSize = 18,
+		Size = UDim2.fromOffset(110, 42),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(1, 0.5),
+		Parent = row,
 	})
 end
 
@@ -1187,33 +1279,13 @@ end
 
 -- 룰렛 버튼 (트리 버튼 위): 룰렛 창과 확률표를 열고 닫는다
 local function buildRouletteButton(gui)
-	ui.rouletteButton = button({
-		Name = "RouletteButton",
-		Text = "룰렛",
-		Color = MENU_COLORS.roulette,
-		TextSize = 22,
-		Size = UDim2.fromOffset(200, 56),
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -212),
-		Radius = 14,
-		Parent = gui,
-	})
+	ui.rouletteButton = menuTile("RouletteButton", "룰렛", ICONS.roulette, gui)
 	ui.rouletteStroke = ui.rouletteButton:FindFirstChild("Stroke")
 end
 
 -- 트리 버튼 (업그레이드 버튼 위)
 local function buildTreeButton(gui)
-	ui.treeButton = button({
-		Name = "TreeButton",
-		Text = "내 트리",
-		Color = MENU_COLORS.tree,
-		TextSize = 22,
-		Size = UDim2.fromOffset(200, 56),
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 16, 1, -148),
-		Radius = 14,
-		Parent = gui,
-	})
+	ui.treeButton = menuTile("TreeButton", "내 트리", ICONS.tree, gui)
 end
 
 -- 트리 창: 영역별 자리 칸. 칸을 누르면 아래에 정보와 빼기 버튼
@@ -1439,62 +1511,106 @@ local function applySlotOrder()
 	end
 end
 
--- 메뉴 펼치기 버튼과 펼쳐지는 버튼들 (위에서부터 이 순서)
+-- 오른쪽 메뉴 판: 묶음마다 칸 3개. 아래 > 버튼을 누르면 다음 묶음 (마지막 다음은 처음)
 local function buildMenu(gui)
-	ui.menuToggle = button({
-		Name = "MenuToggle",
-		Text = "메뉴",
-		Color = MENU_COLORS.menu,
-		TextSize = 22,
-		Size = UDim2.fromOffset(MENU_WIDTH, MENU_BUTTON_HEIGHT),
+	-- 묶음 순서와 칸 순서는 이 표 그대로
+	ui.menuPages = {
+		{ ui.rouletteButton, ui.bagButton, ui.treeButton },
+		{ ui.upgradeButton, ui.shopButton, ui.leaderboardButton },
+		{ ui.travelButtons.Tree, ui.travelButtons.Plaza, ui.travelButtons.Fishing },
+	}
+	local perPage = 3
+	local menuPanel = panel({
+		Name = "Menu",
+		Size = UDim2.fromOffset(MENU_PANEL_WIDTH, perPage * MENU_TILE_HEIGHT + (perPage - 1) * MENU_GAP + 24 + 14),
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -16, 0, MENU_TOP + 56 + MENU_GAP),
-		Radius = 14,
+		Position = UDim2.new(1, -16, 0, MENU_TOP + 56 + 12),
 		Parent = gui,
 	})
-	ui.menuToggle.ZIndex = 3 -- 접힌 버튼들이 이 뒤에 숨는다
-	ui.menuButtons = { ui.rouletteButton, ui.bagButton, ui.treeButton, ui.upgradeButton, ui.shopButton, ui.leaderboardButton, ui.musicButton }
-	for _, btn in ui.menuButtons do
-		btn.Size = UDim2.fromOffset(MENU_WIDTH, MENU_BUTTON_HEIGHT)
-		btn.AnchorPoint = Vector2.new(1, 0)
-		btn.ZIndex = 2
+	ui.menuPanel = menuPanel
+	local holder = create("Frame", {
+		Name = "Tiles",
+		BackgroundTransparency = 1,
+		ClipsDescendants = false,
+		Size = UDim2.new(1, 0, 1, -14),
+		Parent = menuPanel,
+	})
+	create("UIListLayout", {
+		Padding = UDim.new(0, MENU_GAP),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = holder,
+	})
+	for _, page in ui.menuPages do
+		for i, btn in page do
+			btn.LayoutOrder = i
+			btn.AnchorPoint = Vector2.zero
+			btn.Position = UDim2.new()
+			btn.Visible = false
+			btn.Parent = holder
+		end
 	end
+
+	-- 지금 묶음 표시 점
+	ui.menuDots = {}
+	local dots = create("Frame", {
+		Name = "Dots",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 8),
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.fromScale(0, 1),
+		Parent = menuPanel,
+	})
+	create("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+		Padding = UDim.new(0, 6),
+		Parent = dots,
+	})
+	for i = 1, #ui.menuPages do
+		local dot = create("Frame", {
+			BackgroundColor3 = COLORS.text,
+			BorderSizePixel = 0,
+			Size = UDim2.fromOffset(8, 8),
+			LayoutOrder = i,
+			Parent = dots,
+		})
+		corner(dot, 4)
+		ui.menuDots[i] = dot
+	end
+
+	ui.menuNext = button({
+		Name = "MenuNext",
+		Text = ">",
+		TextSize = 24,
+		Color = MENU_COLORS.menu,
+		Size = UDim2.fromOffset(52, 40),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(1, -16 - MENU_PANEL_WIDTH / 2, 0, MENU_TOP + 56 + 12 + menuPanel.Size.Y.Offset + 8),
+		Radius = 20,
+		Parent = gui,
+	})
 end
 
-local menuOpen = false
-local menuTweens = {}
--- 메뉴를 펼치거나 접는다. 버튼이 메뉴 버튼 뒤에서 차례로 미끄러져 나온다
-local function setMenuOpen(open: boolean, instant: boolean?)
-	menuOpen = open
-	ui.menuToggle.Text = if open then "메뉴 닫기" else "메뉴"
-	for _, t in menuTweens do
-		t:Cancel()
-	end
-	table.clear(menuTweens)
-	local home = ui.menuToggle.Position
-	for i, btn in ui.menuButtons do
-		local target = if open
-			then home + UDim2.fromOffset(0, i * (MENU_BUTTON_HEIGHT + MENU_GAP))
-			else home
-		if instant then
-			btn.Position = target
-			btn.Visible = open
-			continue
-		end
-		if open then
-			btn.Visible = true
-		end
-		local info = if open
-			then TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, (i - 1) * 0.04)
-			else TweenInfo.new(0.14, Enum.EasingStyle.Quad, Enum.EasingDirection.In, 0, false, (#ui.menuButtons - i) * 0.025)
-		local tween = TweenService:Create(btn, info, { Position = target })
-		tween.Completed:Connect(function(state)
-			if state == Enum.PlaybackState.Completed and not menuOpen then
-				btn.Visible = false
+local menuPage = 1
+-- 메뉴 묶음을 바꾼다. 새 칸들이 위에서부터 차례로 살짝 튀어나온다
+local function setMenuPage(page: number, instant: boolean?)
+	menuPage = page
+	for p, tiles in ui.menuPages do
+		for i, btn in tiles do
+			btn.Visible = p == page
+			local scale = btn:FindFirstChildOfClass("UIScale")
+			if p == page and scale and not instant then
+				scale.Scale = 0.6
+				TweenService:Create(
+					scale,
+					TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, (i - 1) * 0.05),
+					{ Scale = 1 }
+				):Play()
 			end
-		end)
-		table.insert(menuTweens, tween)
-		tween:Play()
+		end
+	end
+	for i, dot in ui.menuDots do
+		dot.BackgroundTransparency = if i == page then 0 else 0.65
 	end
 end
 
@@ -1526,7 +1642,8 @@ local function buildUI()
 	buildRouletteButton(gui)
 	buildShopButton(gui)
 	buildLeaderboardButton(gui)
-	buildMusicButton(gui)
+	buildTravelButtons(gui)
+	buildSettings(gui)
 	buildMenu(gui)
 	buildInventory(gui)
 	buildUpgradeWindow(gui)
@@ -1535,21 +1652,14 @@ local function buildUI()
 	buildLeaderboardWindow(gui)
 	applySlotOrder()
 
-	-- 아이콘 (위 ICONS 표)
-	addIcon(ui.bagButton, ICONS.bag, MENU_ICON_SIZE)
-	addIcon(ui.upgradeButton, ICONS.upgrade, MENU_ICON_SIZE)
-	addIcon(ui.treeButton, ICONS.tree, MENU_ICON_SIZE)
-	addIcon(ui.rouletteButton, ICONS.roulette, MENU_ICON_SIZE)
-	addIcon(ui.shopButton, ICONS.shop, MENU_ICON_SIZE)
-	addIcon(ui.leaderboardButton, ICONS.leaderboard, MENU_ICON_SIZE)
-	addIcon(ui.musicButton, ICONS.music, MENU_ICON_SIZE)
+	-- 코인 칸 아이콘 (메뉴 칸 아이콘은 menuTile이 붙인다)
 	if ICONS.coins ~= "" then
 		-- 코인 칸: 아이콘은 왼쪽 끝, 글자는 아이콘 오른쪽 칸 안에서 오른쪽 정렬 (겹치지 않게)
 		addIcon(ui.coins.Parent, ICONS.coins, 32, true)
 		ui.coins.Size = UDim2.new(1, -40, 1, 0)
 		ui.coins.Position = UDim2.fromOffset(40, 0)
 	end
-	for _, btn in { ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose, ui.leaderboardClose } do
+	for _, btn in { ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose, ui.leaderboardClose, ui.settingsClose } do
 		useCloseIcon(btn)
 	end
 	for _, area in TREE_AREAS do
@@ -1701,8 +1811,8 @@ end
 
 local function refreshBagButton()
 	local full = state.bagUsed >= state.bagCapacity
-	ui.bagButton.Text = string.format("가방 %d/%d", state.bagUsed, state.bagCapacity)
-	ui.bagButton.TextColor3 = if full then COLORS.errorText else COLORS.text
+	ui.bagLabel.Text = string.format("가방 %d/%d", state.bagUsed, state.bagCapacity)
+	ui.bagLabel.TextColor3 = if full then COLORS.errorText else COLORS.text
 	ui.invTitle.Text = string.format("가방 %d/%d", state.bagUsed, state.bagCapacity)
 end
 
@@ -3061,12 +3171,25 @@ local function shopPress(fx)
 	bagRequest(Remotes.SetTreeEffect, fx.id, not isEffectOn(fx))
 end
 
+-- 메뉴 이동 칸: 서버가 자리를 정해 옮겨 준다 (TreeService의 onTravel)
+local function travel(place: string)
+	local ok, result = pcall(function()
+		return Remotes.Travel:InvokeServer(place)
+	end)
+	if not ok or type(result) ~= "table" then
+		showToast("지금은 이동할 수 없습니다", COLORS.error)
+	elseif not result.ok then
+		showToast(result.reason or "지금은 이동할 수 없습니다", COLORS.error)
+	end
+end
+
 -- 룰렛 창과 확률표. 열려 있으면 버튼 테두리를 금색으로 표시한다
 local function setRouletteOpen(open: boolean)
 	ui.slot.Visible = open
 	ui.odds.Visible = open
-	ui.rouletteStroke.Color = if open then COLORS.gold else THEME.outline
-	ui.rouletteStroke.Thickness = if open then 4 else THEME.buttonOutline
+	ui.rouletteStroke.Enabled = open
+	ui.rouletteStroke.Color = COLORS.gold
+	ui.rouletteStroke.Thickness = 3
 end
 
 local function setTreeOpen(open: boolean)
@@ -3372,10 +3495,21 @@ function GachaUI.Start()
 			end
 		end)
 	end
-	ui.menuToggle.Activated:Connect(function()
-		setMenuOpen(not menuOpen)
+	ui.menuNext.Activated:Connect(function()
+		setMenuPage(menuPage % #ui.menuPages + 1)
 	end)
-	setMenuOpen(MENU_START_OPEN, true)
+	setMenuPage(1, true)
+	for place, btn in ui.travelButtons do
+		btn.Activated:Connect(function()
+			travel(place)
+		end)
+	end
+	ui.settingsButton.Activated:Connect(function()
+		ui.settingsWindow.Visible = not ui.settingsWindow.Visible
+	end)
+	ui.settingsClose.Activated:Connect(function()
+		ui.settingsWindow.Visible = false
+	end)
 	ui.rouletteButton.Activated:Connect(function()
 		setRouletteOpen(not ui.slot.Visible)
 	end)
@@ -3413,7 +3547,7 @@ function GachaUI.Start()
 		setLeaderboardOpen(not ui.leaderboardWindow.Visible)
 	end)
 	local function refreshMusicButton(on: boolean)
-		ui.musicButton.Text = if on then "음악 켜짐" else "음악 꺼짐"
+		ui.musicButton.Text = if on then "켜짐" else "꺼짐"
 		ui.musicButton.BackgroundColor3 = if on then MENU_COLORS.music else MENU_COLORS.musicOff
 	end
 	refreshMusicButton(Music.IsEnabled())
