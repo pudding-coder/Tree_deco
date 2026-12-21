@@ -2156,4 +2156,9 @@ function TreeService.Init()
 	end)
 end
 
+-- 손에 드는 장식(HoldService)이 트리와 같은 모양을 쓰도록 내보낸다
+TreeService.CloneDecorationModel = cloneModel
+TreeService.DimModel = dimModel
+TreeService.DecorateLook = decorateLook
+
 return TreeService

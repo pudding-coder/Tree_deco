@@ -1167,12 +1167,13 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 얼음 높이는 호수 자리 바닥에서 가장 높은 곳에 맞춘다(울퉁불퉁한 눈이 얼음을 뚫고 나오지 않게).
 
-얼음(재질 `Ice`) 위에서는 플레이어가 살짝 미끄러진다(`src/client/IceSlide.luau`, 세기는 `Config.luau`의 `ICE_SLIDE_GRIP`). 미끄러지게 하고 싶은 바닥은 재질을 `Ice`로 하거나 파트(또는 모델)에 속성 `Slippery` = true를 붙인다. 얼음 위로 눈 바닥이 조금 솟은 곳도 얼음으로 본다(발밑 3.5스터드 아래까지 얼음을 찾는다. 맵 눈 바닥 `SnowBase`가 호수 절반 위로 최대 3스터드쯤 솟아 있다).
+얼음(재질 `Ice`) 위에서는 플레이어가 살짝 미끄러진다(`src/client/IceSlide.luau`, 세기는 `Config.luau`의 `ICE_SLIDE_GRIP`). 얼음 위에서는 걷는 속도가 `ICE_SPEED_MULT`배로 조금 빠르다. 미끄러지게 하고 싶은 바닥은 재질을 `Ice`로 하거나 파트(또는 모델)에 속성 `Slippery` = true를 붙인다. 얼음 위로 눈 바닥이 조금 솟은 곳도 얼음으로 본다(발밑 3.5스터드 아래까지 얼음을 찾는다. 맵 눈 바닥 `SnowBase`가 호수 절반 위로 최대 3스터드쯤 솟아 있다).
 
 ### 통나무 산장 (Blender)
 
 예전 빨간 지붕 오두막(`Hut`)을 통나무 산장 `IceFishingZone.LogCabin`으로 바꿨다(2026-12-17). 통나무를 엇갈려 쌓은 벽, 앞뒤로 긴 통나무 지붕, 박공의 팔각 창, 팔각 윗부분 문(안쪽으로 열려 있음), 굴뚝, 문 앞 빨간 줄무늬 매트.
 안에는 마루, 벽난로(불꽃·불빛), 탁자와 긴 의자 둘, 깔개, 장작 더미, 천장 등이 있다.
+- 긴 의자 두 개에 각각 두 명씩 앉을 수 있다. 서버가 시작할 때 `Collision.Bench` 위에 투명 `CabinSeat`를 놓고 탁자를 바라보게 한다(`src/server/FishingService.luau`의 `makeCabinSeats`, 자리 수 `CABIN_SEATS_PER_BENCH`). 의자 충돌 파트 이름을 바꾸면 앉을 수 없다.
 
 | 무엇 | 어디 |
 | --- | --- |
@@ -1220,7 +1221,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
   - 앞치마 `80659885550649`(Apron), 꽃무늬 블라우스 `5661266369`(클래식 셔츠), 꽃무늬 바지 `6446851629`(클래식 바지)
   - 고무장갑은 손에 끼는 아이템이 없어서 손·아래팔에 빨간 덮개 파트를 붙인다
   - 머리와 얼굴은 아바타 아이템이 아니라 머리에 붙인 파트다(`addPerm`·`addFace`). 짙은 밤색 작은 공 여러 개로 뽀글 파마를 만들고(앞머리는 눈썹 위까지만), 검은 눈·눈썹·분홍 볼·빨간 립스틱 웃는 입을 머리 앞에 붙인다. 예전에는 아바타 상점 파마머리(`76606012541286`)와 얼굴 데칼을 썼는데, 이 게임은 `StarterPlayer.AvatarJointUpgrade`가 켜져 있어 머리카락을 옮길 수 없었고 앞머리가 눈을 덮어 입만 보였다(v282·v283)
-  - Roblox 기본 서 있기 동작을 반복한다. 부딪히지 않고 클릭·터치도 안 된다(주문은 `VendorSpot`의 `주문하기` 버튼, 의자에 앉아 있으면 화면 아래 `주문하기` 버튼)
+  - Roblox 기본 서 있기 동작을 반복한다. 부딪히지 않고 클릭·터치도 안 된다(주문은 판매대 앞(`VendorSpot`)에 서거나 의자에 앉으면 화면 아래에 뜨는 초록 `주문하기` 버튼)
   - 아이템을 못 받으면 맨몸 NPC라도 세운다. 모습을 바꾸려면 `VENDOR_LOOK`의 에셋 ID를 바꾼다
 
 | 무엇 | 어디 |
@@ -1233,7 +1234,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 | 올린 모델 에셋 | 111433107570808 (2026-12-21 v282, 가게 안을 분식 트럭처럼 다시 꾸밈) / 이전 108729336420394 (v281) |
 
 - 메시는 닿지 않는다. `FoodTruck.Collision`의 투명 상자가 짐칸·운전석·판매대를 막는다(의자·차양 기둥은 꾸미기라 막지 않는다).
-- `VendorSpot`(판매대 앞 투명 파트)에 `주문하기` 버튼이 뜨고, 서버는 여기서 `FOOD_COOK_DISTANCE` 안에서만 요리를 받는다. 이름을 바꾸면 요리가 안 된다.
+- `VendorSpot`(판매대 앞 투명 파트) 가까이 가면 화면 아래에 `주문하기` 버튼이 뜨고, 서버는 여기서 `FOOD_COOK_DISTANCE` 안에서만 요리를 받는다. 이름을 바꾸면 요리가 안 된다.
 - 자리를 바꾸려면 `place_food_truck.luau` 맨 위 `TRUCK_ANGLE`·`TRUCK_DIST`를 고친다. 지금 자리 둘레 16스터드 안에는 눈 무더기 하나뿐이고, 위로 지나가는 전구 줄은 없다(2026-12-20 지금 게임 플레이스로 확인).
 
 **다시 넣는 순서** (모델을 고쳤을 때)
@@ -1279,8 +1280,8 @@ python3 tools/deploy/upload_textures.py assets/models/food build/models FriedSme
 FOOD_MODELS="FriedSmelt=build/models/FriedSmelt.rbxm SmeltSkewer=build/models/SmeltSkewer.rbxm SmeltStew=build/models/SmeltStew.rbxm GoldenFriedSmelt=build/models/GoldenFriedSmelt.rbxm" tools/deploy/deploy.sh --publish
 ```
 
-먹는 동작은 애니메이션 에셋 `86685200121594`(EatBite, 2초: 들고 두 번 베어 먹기)다. 이 게임은 `AvatarJointUpgrade`가 켜져 있어 관절(Motor6D)을 코드로 돌리는 방식은 동작하지 않는다(v282).
-고치려면 `tools/deploy/make_eat_animation.luau`의 `KEYS`를 바꾸고 `lune run tools/deploy/make_eat_animation.luau assets/animations/EatBite.rbxm` → `python3 tools/deploy/upload_animation.py assets/animations/EatBite.rbxm EatBite` → 나온 ID를 `src/client/EatAnim.luau`의 `EAT_ANIM_ID`에 적는다. 조각을 쥐고 베는 때는 `FoodService.luau`의 `EAT_GRAB_AT`·`EAT_NIBBLE_AT`·`EAT_DONE_AT`과 맞춘다.
+먹는 동작은 음식을 누를 때마다 튼다. 팔은 애니메이션 에셋 `86685200121594`(EatBite, 2초: 접시로 뻗었다가 입으로 두 번)이고, 젓가락과 조각은 `src/client/EatAnim.luau`가 매 프레임 손·입 위치로 놓는다. 이 게임은 `AvatarJointUpgrade`가 켜져 있어 관절(Motor6D)을 코드로 돌리는 방식은 동작하지 않는다(v282).
+고치려면 `tools/deploy/make_eat_animation.luau`의 `KEYS`를 바꾸고 `lune run tools/deploy/make_eat_animation.luau assets/animations/EatBite.rbxm` → `python3 tools/deploy/upload_animation.py assets/animations/EatBite.rbxm EatBite` → 나온 ID를 `src/client/EatAnim.luau`의 `EAT_ANIM_ID`에 적는다. 젓가락으로 집고 베는 때는 `EatAnim.luau`의 `T_GRAB`·`T_BITE1`·`T_BITE2`, 서버가 조각을 없애는 때는 `FoodService.luau`의 `EAT_DONE_AT`과 맞춘다.
 
 텍스처를 바꿨으면 `build/models/textures.json`에서 그 줄을 지우고 `upload_textures.py`를 다시 돌린다(이미지는 데칼로 올린 뒤 안의 이미지 ID를 꺼내 쓴다).
 

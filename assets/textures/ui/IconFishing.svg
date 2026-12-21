@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+ <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4fbff"/><stop offset="1" stop-color="#b6dcf7"/></linearGradient>
+ <linearGradient id="iceside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6fb2ea"/><stop offset="1" stop-color="#3d7fcc"/></linearGradient>
+ <radialGradient id="water" cx="0.5" cy="0.35" r="0.65"><stop offset="0" stop-color="#3fa0ff"/><stop offset="1" stop-color="#0d2f74"/></radialGradient>
+ <linearGradient id="fish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5f8fc0"/><stop offset="0.4" stop-color="#bfe2fb"/><stop offset="0.65" stop-color="#ffffff"/><stop offset="1" stop-color="#d4e8f6"/></linearGradient>
+ <linearGradient id="fin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fc0ec"/><stop offset="1" stop-color="#4f86c4"/></linearGradient>
+ <linearGradient id="rod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff6b7d"/><stop offset="1" stop-color="#d62845"/></linearGradient>
+</defs>
+<g stroke="#24163a" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M40 390 L40 424 Q256 510 472 424 L472 390 Z" fill="url(#iceside)"/>
+ <ellipse cx="256" cy="390" rx="216" ry="74" fill="url(#ice)"/>
+ <ellipse cx="256" cy="394" rx="118" ry="40" fill="url(#water)"/>
+</g>
+<!-- splash at hole -->
+<g fill="#e8f6ff" stroke="#24163a" stroke-width="9" stroke-linejoin="round">
+ <path d="M160 392 Q146 352 168 336 Q176 362 186 388 Z"/>
+ <path d="M330 390 Q340 356 362 346 Q356 372 352 392 Z"/>
+ <path d="M240 384 Q248 362 262 356 Q260 372 262 386 Z"/>
+</g>
+<!-- fish: whole body, leaping diagonally -->
+<g transform="rotate(-28 256 210)">
+ <g stroke="#24163a" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M92 214 L40 162 Q60 214 40 266 Z" fill="url(#fin)"/>
+  <path d="M190 150 Q214 96 270 104 Q254 126 256 150 Z" fill="url(#fin)" stroke-width="12"/>
+  <path d="M206 270 Q214 306 246 312 Q240 290 246 272 Z" fill="url(#fin)" stroke-width="12"/>
+  <path d="M90 214 Q170 136 300 144 Q400 152 440 206 Q400 266 300 276 Q170 286 90 214 Z" fill="url(#fish)"/>
+ </g>
+ <path d="M110 208 Q200 168 300 172 Q360 176 400 196" fill="none" stroke="#3f6fa8" stroke-width="9" stroke-linecap="round"/>
+ <path d="M140 230 Q220 252 330 248" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity="0.9"/>
+ <path d="M352 166 Q336 206 352 252" fill="none" stroke="#24163a" stroke-width="7" stroke-linecap="round"/>
+ <circle cx="390" cy="194" r="15" fill="#24163a"/>
+ <circle cx="394" cy="189" r="5" fill="#ffffff"/>
+ <path d="M440 206 Q428 214 420 212" fill="none" stroke="#24163a" stroke-width="7" stroke-linecap="round"/>
+</g>
+<!-- drops -->
+<g fill="#e8f6ff" stroke="#24163a" stroke-width="8">
+ <circle cx="112" cy="320" r="12"/>
+ <circle cx="408" cy="316" r="14"/>
+ <circle cx="384" cy="284" r="8"/>
+</g>
+<ellipse cx="96" cy="396" rx="26" ry="8" fill="#ffffff"/>
+<ellipse cx="414" cy="376" rx="18" ry="6" fill="#ffffff"/>
+<g fill="#fff4a8" stroke="#24163a" stroke-width="6" stroke-linejoin="round">
+ <path d="M440 70 Q444 94 466 98 Q444 102 440 126 Q436 102 414 98 Q436 94 440 70 Z"/>
+ <path d="M70 60 Q73 76 88 79 Q73 82 70 98 Q67 82 52 79 Q67 76 70 60 Z"/>
+</g>
+</svg>

@@ -33,7 +33,7 @@ local LOCK_IMAGE = "rbxassetid://133145630160436" -- assets/textures/lock.png
 local ICONS = {
 	bag = "rbxassetid://95338657327605", -- 가방 버튼 (팩 Inventory)
 	upgrade = "rbxassetid://113532507482722", -- 업그레이드 버튼 (팩 Upgrade)
-	tree = "rbxassetid://100186608972356", -- 내 트리 버튼 (팩 Home)
+	tree = "rbxassetid://123924284491684", -- 꾸미기 버튼 (assets/textures/ui/IconTree.png)
 	roulette = "rbxassetid://104915011936755", -- 룰렛 버튼 (팩 Play)
 	shop = "rbxassetid://132000942692847", -- 상점 버튼 (팩 Shop)
 	coins = "rbxassetid://132123388448433", -- 오른쪽 아래 코인 칸 (팩 Coins)
@@ -42,8 +42,8 @@ local ICONS = {
 	music = "rbxassetid://125047975849256", -- 설정 창 배경음악 줄 (팩 Music)
 	settings = "rbxassetid://109558273647021", -- 코인 칸 오른쪽 설정 버튼 (팩 Settings)
 	goTree = "rbxassetid://100186608972356", -- 이동: 내 트리 (팩 Home)
-	goPlaza = "rbxassetid://128940707580259", -- 이동: 광장 (팩 Teleport)
-	goFishing = "rbxassetid://128940707580259", -- 이동: 빙어 체험 (팩 Teleport)
+	goPlaza = "rbxassetid://98206181675035", -- 이동: 광장 (assets/textures/ui/IconPlaza.png)
+	goFishing = "rbxassetid://88240616717801", -- 이동: 빙어 체험 (assets/textures/ui/IconFishing.png)
 }
 local MENU_ICON_SIZE = 54 -- 오른쪽 메뉴 칸 아이콘 크기(픽셀)
 
@@ -734,7 +734,7 @@ end
 local function buildInventory(gui)
 	local window = panel({
 		Name = "Inventory",
-		Size = UDim2.fromOffset(620, 500),
+		Size = UDim2.fromOffset(720, 500),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.45),
 		Visible = false,
@@ -804,7 +804,7 @@ local function buildInventory(gui)
 	padding(detail, 10)
 	ui.detailName = scaledLabel({
 		Text = "",
-		Size = UDim2.new(1, -350, 0, 26),
+		Size = UDim2.new(1, -450, 0, 26),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = detail,
 	}, 18, 10)
@@ -812,11 +812,20 @@ local function buildInventory(gui)
 		Text = "칸을 눌러 장식을 골라 주세요",
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.subText,
-		Size = UDim2.new(1, -350, 0, 20),
+		Size = UDim2.new(1, -450, 0, 20),
 		Position = UDim2.fromOffset(0, 28),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = detail,
 	}, 13, 9)
+	ui.detailHold = button({
+		Text = "손에 들기",
+		TextSize = 14,
+		Color = MENU_COLORS.travel,
+		Size = UDim2.fromOffset(96, 40),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -344, 0.5, 0),
+		Parent = detail,
+	})
 	ui.detailPlace = button({
 		Text = "트리에 걸기",
 		TextSize = 14,
@@ -1285,7 +1294,7 @@ end
 
 -- 트리 버튼 (업그레이드 버튼 위)
 local function buildTreeButton(gui)
-	ui.treeButton = menuTile("TreeButton", "내 트리", ICONS.tree, gui)
+	ui.treeButton = menuTile("TreeButton", "꾸미기", ICONS.tree, gui)
 end
 
 -- 트리 창: 영역별 자리 칸. 칸을 누르면 아래에 정보와 빼기 버튼
@@ -1515,7 +1524,7 @@ end
 local function buildMenu(gui)
 	-- 묶음 순서와 칸 순서는 이 표 그대로
 	ui.menuPages = {
-		{ ui.rouletteButton, ui.bagButton, ui.treeButton },
+		{ ui.rouletteButton, ui.bagButton, ui.treeButton }, -- treeButton = 꾸미기 (내 트리 창)
 		{ ui.upgradeButton, ui.shopButton, ui.leaderboardButton },
 		{ ui.travelButtons.Tree, ui.travelButtons.Plaza, ui.travelButtons.Fishing },
 	}
@@ -1835,6 +1844,7 @@ local function refreshSellButtons()
 		ui.detailLock.Visible = false
 		ui.detailSell.Visible = false
 		ui.detailPlace.Visible = false
+		ui.detailHold.Visible = false
 		return
 	end
 	local deco, trait = stackInfo(stack)
@@ -1852,6 +1862,11 @@ local function refreshSellButtons()
 	ui.detailLock.Visible = true
 	ui.detailSell.Visible = true
 	ui.detailPlace.Visible = true
+	ui.detailHold.Visible = true
+	local character = player.Character
+	local holding = character ~= nil and character:GetAttribute("HeldStack") == stackKey(stack)
+	ui.detailHold.Text = if holding then "내려놓기" else "손에 들기"
+	ui.detailHold.BackgroundColor3 = if holding then COLORS.panelHover else MENU_COLORS.travel
 	ui.detailLock.Text = if stack.l then "잠금 풀기" else "잠그기"
 	ui.detailLock.BackgroundColor3 = if stack.l then COLORS.gold else COLORS.panelHover
 	if stack.l then
@@ -3099,6 +3114,30 @@ local function buyPotion()
 	end
 end
 
+-- 고른 장식을 손에 들거나(이미 들고 있으면) 내려놓는다. 서버 HoldService가 캐릭터에 붙인다
+local holdBusy = false
+local function holdSelected()
+	local stack = findStateStack(selectedKey)
+	if not stack or holdBusy then
+		return
+	end
+	holdBusy = true
+	local ok, result = pcall(function()
+		return Remotes.HoldItem:InvokeServer(stackKey(stack))
+	end)
+	holdBusy = false
+	if not ok or type(result) ~= "table" then
+		showToast("지금은 손에 들 수 없습니다", COLORS.error)
+	elseif not result.ok then
+		showToast(result.reason or "지금은 손에 들 수 없습니다", COLORS.error)
+	elseif result.holding then
+		showToast(string.format("%s 장식을 손에 들었습니다", result.name or ""), COLORS.green)
+	else
+		showToast("장식을 내려놓았습니다", COLORS.green)
+	end
+	refreshSellButtons()
+end
+
 local function placeSelected()
 	local stack = findStateStack(selectedKey)
 	if not stack then
@@ -3574,6 +3613,22 @@ function GachaUI.Start()
 	ui.detailLock.Activated:Connect(toggleSelectedLock)
 	ui.detailSell.Activated:Connect(sellSelected)
 	ui.detailPlace.Activated:Connect(placeSelected)
+	ui.detailHold.Activated:Connect(holdSelected)
+	-- 들고 있는 장식이 바뀌면(팔아서 저절로 내려놓은 때 포함) 버튼 글자를 고친다
+	local function watchHeld(character: Model)
+		character:GetAttributeChangedSignal("HeldStack"):Connect(function()
+			if state then
+				refreshSellButtons()
+			end
+		end)
+		if state then
+			refreshSellButtons()
+		end
+	end
+	player.CharacterAdded:Connect(watchHeld)
+	if player.Character then
+		watchHeld(player.Character)
+	end
 	ui.treeButton.Activated:Connect(function()
 		setTreeOpen(not ui.treeWindow.Visible)
 	end)
