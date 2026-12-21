@@ -1,0 +1,239 @@
+{
+ "colors": {
+  "CrateBlue": [
+   28,
+   92,
+   196
+  ],
+  "CrateRib": [
+   22,
+   74,
+   168
+  ],
+  "FishFill": [
+   70,
+   78,
+   86
+  ],
+  "FishBelly": [
+   214,
+   222,
+   228
+  ],
+  "FishBack": [
+   84,
+   106,
+   124
+  ],
+  "FishFin": [
+   150,
+   162,
+   170
+  ],
+  "FishEye": [
+   24,
+   24,
+   28
+  ],
+  "IceChip": [
+   196,
+   226,
+   245
+  ],
+  "IceLight": [
+   176,
+   218,
+   246
+  ],
+  "IceDeep": [
+   112,
+   172,
+   228
+  ],
+  "Snow": [
+   236,
+   242,
+   250
+  ],
+  "PenguinBlack": [
+   36,
+   40,
+   48
+  ],
+  "PenguinWhite": [
+   238,
+   240,
+   242
+  ],
+  "Beak": [
+   242,
+   138,
+   38
+  ],
+  "WoolRed": [
+   196,
+   38,
+   40
+  ],
+  "WoolWhite": [
+   240,
+   238,
+   232
+  ],
+  "Wood": [
+   156,
+   114,
+   74
+  ],
+  "WoodDark": [
+   112,
+   80,
+   52
+  ],
+  "Bark": [
+   104,
+   80,
+   58
+  ],
+  "Rope": [
+   186,
+   156,
+   108
+  ],
+  "Iron": [
+   58,
+   58,
+   62
+  ],
+  "DriedBelly": [
+   156,
+   150,
+   128
+  ],
+  "DriedBack": [
+   84,
+   78,
+   64
+  ],
+  "BenchWood": [
+   124,
+   58,
+   40
+  ],
+  "BenchFrame": [
+   82,
+   36,
+   28
+  ]
+ },
+ "materials": {
+  "CrateBlue": "Plastic",
+  "CrateRib": "Plastic",
+  "IceChip": "Ice",
+  "IceLight": "Ice",
+  "IceDeep": "Ice",
+  "Snow": "Snow",
+  "WoolRed": "Fabric",
+  "WoolWhite": "Fabric",
+  "Wood": "WoodPlanks",
+  "WoodDark": "Wood",
+  "Bark": "Wood",
+  "Rope": "Fabric",
+  "Iron": "Metal",
+  "BenchWood": "WoodPlanks",
+  "BenchFrame": "Wood"
+ },
+ "models": {
+  "FishCrate": {
+   "size": [
+    4.36,
+    3.06,
+    1.908
+   ],
+   "tris": 9612,
+   "parts": [
+    "FishCrate_CrateBlue",
+    "FishCrate_CrateRib",
+    "FishCrate_FishBack",
+    "FishCrate_FishBelly",
+    "FishCrate_FishEye",
+    "FishCrate_FishFill",
+    "FishCrate_FishFin",
+    "FishCrate_IceChip"
+   ]
+  },
+  "IceBlocks": {
+   "size": [
+    7.282,
+    5.801,
+    5.583
+   ],
+   "tris": 442,
+   "parts": [
+    "IceBlocks_IceDeep",
+    "IceBlocks_IceLight",
+    "IceBlocks_Snow"
+   ]
+  },
+  "Penguin": {
+   "size": [
+    6.71,
+    5.957,
+    8.429
+   ],
+   "tris": 1212,
+   "parts": [
+    "Penguin_Beak",
+    "Penguin_PenguinBlack",
+    "Penguin_PenguinWhite",
+    "Penguin_Snow",
+    "Penguin_WoolRed",
+    "Penguin_WoolWhite"
+   ]
+  },
+  "WoodSled": {
+   "size": [
+    2.799,
+    7.537,
+    1.495
+   ],
+   "tris": 576,
+   "parts": [
+    "WoodSled_Iron",
+    "WoodSled_Rope",
+    "WoodSled_Snow",
+    "WoodSled_Wood",
+    "WoodSled_WoodDark"
+   ]
+  },
+  "DryingRack": {
+   "size": [
+    8.176,
+    4.133,
+    5.88
+   ],
+   "tris": 1076,
+   "parts": [
+    "DryingRack_Bark",
+    "DryingRack_DriedBack",
+    "DryingRack_DriedBelly",
+    "DryingRack_FishEye",
+    "DryingRack_Rope",
+    "DryingRack_Snow"
+   ]
+  },
+  "SnowBench": {
+   "size": [
+    7.945,
+    3.933,
+    4.233
+   ],
+   "tris": 556,
+   "parts": [
+    "SnowBench_BenchFrame",
+    "SnowBench_BenchWood",
+    "SnowBench_Snow"
+   ]
+  }
+ }
+}
