@@ -159,7 +159,7 @@ print(string.format("트리 자리 %d개를 %d × %.1f × %d 판으로 바꿨습
 
 ### 지금 맵: 16자리, 길 피해서 놓기 (배포 스크립트)
 
-**지금 맵은 이 방식으로 놓았다(2026-12-21).** Studio 없이 지금 게임 플레이스를 받아서 자리를 다시 놓고 바로 게시한다.
+**지금 맵은 이 방식으로 놓았다(2026-12-21, v284).** Roblox 게임 설정의 서버 최대 인원은 아직 50이다(API 키에 `universe.place:write` 권한이 없어 바꾸지 못함). Creator Dashboard에서 16으로 맞춰야 17번째 사람부터 트리를 못 받는 일이 없다. Studio 없이 지금 게임 플레이스를 받아서 자리를 다시 놓고 바로 게시한다.
 
 ```bash
 PLOT_LAYOUT=1 tools/deploy/deploy.sh --publish   # main에서
