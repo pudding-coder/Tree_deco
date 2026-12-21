@@ -243,11 +243,13 @@ Config.FISHING_REQUEST_GAP = 0.25 -- 낚시 요청 사이 최소 간격(초). �
 -- buff: "luck"(룰렛 행운에 곱함, BOOST_LUCK_CAP 적용) · "speed"(회전·쿨타임 시간에 곱함) · "income"(트리 수입에 곱함)
 -- 같은 종류 버프는 하나만 켜진다. 더 약한 요리는 만들 수 없고, 같거나 더 강하면 새로 바꾼다(시간은 더하지 않음)
 ----------------------------------------------------------------
+-- 세기는 로벅스 상품보다 훨씬 약하게: 물약(ROBUX_POTION_1_PRICE, 10분)·게임패스는 행운 +50%(POTION_LUCK_MULT·GAMEPASS_LUCK_MULT),
+-- 속도 물약은 약 +18%(POTION_SPEED_MULT). 낚시는 공짜이고 황금 빙어도 자주 잡히므로 요리는 그 1/6~1/10 정도만 준다
 Config.FOOD_RECIPES = { -- [요리 id] = { needs = { [재료 장식 id] = 개수 }, buff, mult, duration(초) }
-	FriedSmelt = { needs = { FishSmelt = 5 }, buff = "luck", mult = 1.1, duration = 300 }, -- 빙어튀김: 행운 +10% 5분
-	SmeltSkewer = { needs = { FishSmelt = 3 }, buff = "speed", mult = 1 / 1.1, duration = 300 }, -- 빙어꼬치: 속도 +10% 5분
-	SmeltStew = { needs = { FishSmelt = 8 }, buff = "income", mult = 1.1, duration = 600 }, -- 빙어탕: 트리 수익 +10% 10분
-	GoldenFriedSmelt = { needs = { FishGoldenSmelt = 1 }, buff = "luck", mult = 1.3, duration = 300 }, -- 황금 빙어튀김: 행운 +30% 5분
+	FriedSmelt = { needs = { FishSmelt = 5 }, buff = "luck", mult = 1.03, duration = 300 }, -- 빙어튀김: 행운 +3% 5분
+	SmeltSkewer = { needs = { FishSmelt = 3 }, buff = "speed", mult = 1 / 1.03, duration = 300 }, -- 빙어꼬치: 속도 +3% 5분
+	SmeltStew = { needs = { FishSmelt = 8 }, buff = "income", mult = 1.05, duration = 600 }, -- 빙어탕: 트리 수익 +5% 10분
+	GoldenFriedSmelt = { needs = { FishGoldenSmelt = 1 }, buff = "luck", mult = 1.08, duration = 300 }, -- 황금 빙어튀김: 행운 +8% 5분
 }
 Config.FOOD_COOK_DISTANCE = 20 -- 포장마차 주인에게서 이 거리(스터드) 안이어야 요리할 수 있다
 Config.FOOD_COOK_TIME = 1.4 -- 요리하는 연출 시간(초). 이 시간 뒤에 판매대 위에 음식이 나온다 (버프는 요리를 누를 때 바로 켜진다)
