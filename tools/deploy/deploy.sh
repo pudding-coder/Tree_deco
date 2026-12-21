@@ -90,6 +90,12 @@ if [[ -n "${FOOD_TRUCK:-}" ]]; then
   "$LUNE" run tools/deploy/place_food_truck.luau "$BASE" "$NEXT" "$FOOD_TRUCK" assets/models/map/FoodTruck_colors.json assets/models/store
   BASE="$NEXT"
 fi
+# 트리 자리 다시 놓기 (선택): PLOT_LAYOUT=1 (tools/deploy/layout_plot_spots.luau. 길과 겹치지 않게 원 둘레에 Config의 자리 수만큼)
+if [[ -n "${PLOT_LAYOUT:-}" ]]; then
+  NEXT="$OUT/withplots-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/layout_plot_spots.luau "$BASE" "$NEXT"
+  BASE="$NEXT"
+fi
 "$LUNE" run tools/deploy/merge.luau "$BASE" "$CODE" "$MERGED"
 
 if [[ $PUBLISH == 0 ]]; then
