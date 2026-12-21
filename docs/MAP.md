@@ -1280,8 +1280,8 @@ python3 tools/deploy/upload_textures.py assets/models/food build/models FriedSme
 FOOD_MODELS="FriedSmelt=build/models/FriedSmelt.rbxm SmeltSkewer=build/models/SmeltSkewer.rbxm SmeltStew=build/models/SmeltStew.rbxm GoldenFriedSmelt=build/models/GoldenFriedSmelt.rbxm" tools/deploy/deploy.sh --publish
 ```
 
-먹는 동작은 애니메이션 에셋 `86685200121594`(EatBite, 2초: 들고 두 번 베어 먹기)다. 이 게임은 `AvatarJointUpgrade`가 켜져 있어 관절(Motor6D)을 코드로 돌리는 방식은 동작하지 않는다(v282).
-고치려면 `tools/deploy/make_eat_animation.luau`의 `KEYS`를 바꾸고 `lune run tools/deploy/make_eat_animation.luau assets/animations/EatBite.rbxm` → `python3 tools/deploy/upload_animation.py assets/animations/EatBite.rbxm EatBite` → 나온 ID를 `src/client/EatAnim.luau`의 `EAT_ANIM_ID`에 적는다. 조각을 쥐고 베는 때는 `FoodService.luau`의 `EAT_GRAB_AT`·`EAT_NIBBLE_AT`·`EAT_DONE_AT`과 맞춘다.
+먹는 동작은 음식을 누를 때마다 튼다. 팔은 애니메이션 에셋 `86685200121594`(EatBite, 2초: 접시로 뻗었다가 입으로 두 번)이고, 젓가락과 조각은 `src/client/EatAnim.luau`가 매 프레임 손·입 위치로 놓는다. 이 게임은 `AvatarJointUpgrade`가 켜져 있어 관절(Motor6D)을 코드로 돌리는 방식은 동작하지 않는다(v282).
+고치려면 `tools/deploy/make_eat_animation.luau`의 `KEYS`를 바꾸고 `lune run tools/deploy/make_eat_animation.luau assets/animations/EatBite.rbxm` → `python3 tools/deploy/upload_animation.py assets/animations/EatBite.rbxm EatBite` → 나온 ID를 `src/client/EatAnim.luau`의 `EAT_ANIM_ID`에 적는다. 젓가락으로 집고 베는 때는 `EatAnim.luau`의 `T_GRAB`·`T_BITE1`·`T_BITE2`, 서버가 조각을 없애는 때는 `FoodService.luau`의 `EAT_DONE_AT`과 맞춘다.
 
 텍스처를 바꿨으면 `build/models/textures.json`에서 그 줄을 지우고 `upload_textures.py`를 다시 돌린다(이미지는 데칼로 올린 뒤 안의 이미지 ID를 꺼내 쓴다).
 
