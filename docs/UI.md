@@ -7,21 +7,23 @@
 
 ## 1. 아이콘 바꾸기 (가장 쉬움)
 
-`GachaUI.luau` 위쪽의 `ICONS` 표만 고치면 된다.
+`GachaUI.luau` 위쪽의 `ICONS` 표만 고치면 된다. 지금 아이콘은 Creator Store의 **Christmas UI Pack - Free UI**(135557987871060, AlgerDev, 상업용 무료)다.
 
 ```lua
 local ICONS = {
-	bag = "rbxassetid://95338657327605", -- 가방 버튼
-	upgrade = "rbxassetid://113532507482722", -- 업그레이드 버튼
-	tree = "rbxassetid://100186608972356", -- 내 트리 버튼
-	roulette = "rbxassetid://104915011936755", -- 룰렛 버튼
-	shop = "rbxassetid://132000942692847", -- 상점 버튼
-	coins = "rbxassetid://132123388448433", -- 코인 칸
-	close = "rbxassetid://93352627659643", -- 창 닫기 X
-	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼
-	music = "rbxassetid://125047975849256", -- 음악 켜기·끄기 버튼
+	bag = "rbxassetid://136785519217549", -- 가방 버튼 (SantaInventory)
+	upgrade = "rbxassetid://74625341470928", -- 업그레이드 버튼 (ChristmasRebirth)
+	tree = "rbxassetid://86028028381924", -- 내 트리 버튼 (ChristmasTree)
+	roulette = "rbxassetid://76366665969113", -- 룰렛 버튼 (ChristmasGift)
+	shop = "rbxassetid://83042688022671", -- 상점 버튼 (ChristmasShop)
+	coins = "rbxassetid://88596992466779", -- 코인 칸 (SnowCoins)
+	close = "rbxassetid://112915668676397", -- 창 닫기 X (SnowyClose)
+	leaderboard = "rbxassetid://119429872398295", -- 순위 버튼 (FestiveTrophy)
+	music = "rbxassetid://97340698373521", -- 음악 켜기·끄기 버튼 (CarolMusic)
 }
 ```
+
+**팩 이미지 사용 권한**: 이 팩의 이미지는 만든 사람 계정에 비공개로 올라가 있어서, Studio에서 Toolbox로 팩을 **한 번 넣고 Publish**해야 이 게임에서 보인다(넣은 모델은 지워도 된다). 권한이 없어 못 불러오면 `ICONS_FALLBACK`의 예전 아이콘(Basic_UI_Pack)이 대신 나온다.
 
 - 다른 그림으로: 따옴표 안 숫자만 바꾼다. 팩의 다른 아이콘 id는 표 바로 위 주석에 있다.
 - 아이콘 빼기: `""`로 둔다. 닫기 버튼은 다시 `X` 글자로 나온다.
@@ -79,6 +81,19 @@ local ICONS = {
 | `MENU_START_OPEN` | `true`면 처음부터 펼쳐 둔다 |
 
 버튼 순서는 `buildMenu`의 `ui.menuButtons` 줄 순서다. 맨 아래 `음악` 버튼은 배경음악을 끄고 켠다(`음악 켜짐`/`음악 꺼짐`, 꺼지면 회색). 곡 목록과 음량은 `Config.luau`의 `MUSIC_PLAYLIST`, `MUSIC_VOLUME`이다. 플레이어 목록(오른쪽 위 Roblox 기본 UI)은 겹쳐서 `Main.client.luau`에서 숨긴다.
+
+## 2-2. 창 테두리 그림 (`FRAMES`)
+
+창은 `panel()`로 만들고, 테두리 그림을 9-slice로 늘여 씌운다. 값은 `GachaUI.luau` 위쪽 `FRAMES`.
+
+| 이름 | 그림 | 쓰는 곳 |
+| --- | --- | --- |
+| `candy` | 사탕 지팡이·리본·전구 테두리, 가운데는 어두운 초록 (Creator Store 124901773858940) | 기본값. 룰렛·가방·업그레이드·상점·순위·내 트리 창, 낚시 창 |
+| `snow` | 눈꽃 테두리, 가운데는 비어 있음 (Creator Store 96169117799532) | 코인 칸, 확률표 |
+
+- 창마다 바꾸려면 `panel({ Frame = "snow", ... })`처럼 `Frame`을 준다. `"none"`이면 예전 모양(남색 판 + 테두리선).
+- 모든 창 기본값은 `DEFAULT_FRAME`.
+- `scale`은 테두리 두께 배율, `out`은 창 바깥으로 내미는 픽셀, `slice`는 원본 그림에서 늘이지 않는 모서리를 뺀 가운데 칸(픽셀).
 
 ## 3. 글자 바꾸기
 

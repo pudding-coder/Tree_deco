@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local ContentProvider = game:GetService("ContentProvider")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -25,28 +26,65 @@ GachaUI.StateChanged = stateChanged.Event
 -- 자물쇠 그림 (assets/textures/lock.png를 올린 이미지 id). 비워 두면 "잠금" 글자로 나온다
 local LOCK_IMAGE = "rbxassetid://133145630160436" -- assets/textures/lock.png
 
--- 버튼 아이콘 (Basic_UI_Pack의 이미지 id). 바꾸려면 id만 고치고, 빼려면 "" 로 둔다
--- 팩의 다른 아이콘: Settings 109558273647021, Rebirth 138533388378565, Gift 98765217070709, Gems 108846984313264,
---   Play 104915011936755, Confirm 82767374889976, SoundOn 91961227251741, Music 125047975849256,
---   Friends 138393293744051, Leaderboard 122400187905753, Quests 77359789350483, DailyReward 97419429998550,
---   Teleport 128940707580259, Help 71148853828725
+-- 버튼 아이콘 (Creator Store "Christmas UI Pack - Free UI" 135557987871060, AlgerDev. 상업용 무료)
+-- 바꾸려면 id만 고치고, 빼려면 "" 로 둔다
+-- 팩의 다른 아이콘: WinterSettings 138953308128297, ChristmasRebirth 74625341470928, AdventReward 123104773361849,
+--   SantaQuests 87415605894673, FrostGem 86567951301830, FestivePlay 113187608749466, HollyConfirm 125580887330183,
+--   GingerbreadHome 105422012481831, SnowmanFriends 100454337110423, JingleSound 73038728302002,
+--   CandyTeleport 118033248958394, Snowflake 101839429470912
 local ICONS = {
-	bag = "rbxassetid://95338657327605", -- 가방 버튼 (팩 Inventory)
-	upgrade = "rbxassetid://113532507482722", -- 업그레이드 버튼 (팩 Upgrade)
-	tree = "rbxassetid://100186608972356", -- 내 트리 버튼 (팩 Home)
-	roulette = "rbxassetid://104915011936755", -- 룰렛 버튼 (팩 Play)
-	shop = "rbxassetid://132000942692847", -- 상점 버튼 (팩 Shop)
-	coins = "rbxassetid://132123388448433", -- 오른쪽 아래 코인 칸 (팩 Coins)
-	close = "rbxassetid://93352627659643", -- 창 닫기 X 버튼 (팩 Close)
-	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼 (팩 Leaderboard)
-	music = "rbxassetid://125047975849256", -- 음악 켜기·끄기 버튼 (팩 Music)
+	bag = "rbxassetid://136785519217549", -- 가방 버튼 (팩 SantaInventory)
+	upgrade = "rbxassetid://74625341470928", -- 업그레이드 버튼 (팩 ChristmasRebirth)
+	tree = "rbxassetid://86028028381924", -- 내 트리 버튼 (팩 ChristmasTree)
+	roulette = "rbxassetid://76366665969113", -- 룰렛 버튼 (팩 ChristmasGift)
+	shop = "rbxassetid://83042688022671", -- 상점 버튼 (팩 ChristmasShop)
+	coins = "rbxassetid://88596992466779", -- 오른쪽 위 코인 칸 (팩 SnowCoins)
+	close = "rbxassetid://112915668676397", -- 창 닫기 X 버튼 (팩 SnowyClose)
+	leaderboard = "rbxassetid://119429872398295", -- 순위 버튼 (팩 FestiveTrophy)
+	music = "rbxassetid://97340698373521", -- 음악 켜기·끄기 버튼 (팩 CarolMusic)
 }
+-- 위 아이콘을 못 불러오면(이 게임에 사용 권한이 없을 때 등) 대신 쓰는 예전 아이콘 (Basic_UI_Pack)
+local ICONS_FALLBACK = {
+	bag = "rbxassetid://95338657327605",
+	upgrade = "rbxassetid://113532507482722",
+	tree = "rbxassetid://100186608972356",
+	roulette = "rbxassetid://104915011936755",
+	shop = "rbxassetid://132000942692847",
+	coins = "rbxassetid://132123388448433",
+	close = "rbxassetid://93352627659643",
+	leaderboard = "rbxassetid://122400187905753",
+	music = "rbxassetid://125047975849256",
+}
+
+-- 창 테두리 그림 (Creator Store 이미지, 9-slice로 늘인다). docs/UI.md 2-2
+-- image: 이미지 id, slice: 늘이지 않는 모서리를 뺀 가운데 칸(원본 픽셀), scale: 테두리 두께 배율,
+-- out: 창 바깥으로 내미는 픽셀, fill: true면 그림이 창 배경까지 채운다(창 배경색은 끈다)
+local FRAMES = {
+	-- 사탕 지팡이·리본·전구 테두리 (Festive winter workshop border, 124901773858940). 가운데는 어두운 초록 밤하늘
+	candy = {
+		image = "rbxassetid://93553940055687",
+		slice = Rect.new(240, 170, 784, 580),
+		scale = 0.24,
+		out = 12,
+		fill = true,
+	},
+	-- 눈꽃 테두리 (blue-snowflake-frame-border, 96169117799532). 가운데는 비어 있어 창 배경색이 보인다
+	snow = {
+		image = "rbxassetid://123751713363694",
+		slice = Rect.new(175, 175, 525, 525),
+		scale = 0.08,
+		out = 6,
+		fill = false,
+	},
+}
+local DEFAULT_FRAME = "candy" -- panel()에 Frame을 안 주면 쓰는 테두리. "none"이면 예전 모양
+
 local MENU_ICON_SIZE = 40 -- 오른쪽 위 메뉴 버튼 아이콘 크기(픽셀)
 
 local COLORS = {
-	panel = Color3.fromRGB(30, 42, 78), -- 창 배경
-	panelLight = Color3.fromRGB(52, 70, 120), -- 창 안 버튼·칸 배경
-	panelHover = Color3.fromRGB(78, 100, 160), -- 고른 칸·끄기 버튼
+	panel = Color3.fromRGB(10, 52, 50), -- 창 배경 (테두리 그림 없는 창, 공지)
+	panelLight = Color3.fromRGB(22, 84, 74), -- 창 안 버튼·칸 배경 (사탕 테두리 안 초록에 맞춤)
+	panelHover = Color3.fromRGB(38, 122, 104), -- 고른 칸·끄기 버튼
 	text = Color3.fromRGB(242, 245, 250),
 	subText = Color3.fromRGB(160, 172, 190),
 	green = Color3.fromRGB(40, 168, 92),
@@ -60,7 +98,7 @@ local COLORS = {
 local THEME = {
 	-- 버튼·창 제목 글꼴. 영문·숫자는 이 글꼴, 한글은 Roblox 기본 한글 글꼴로 나오는데 굵기(Bold)는 따라간다
 	font = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold),
-	outline = Color3.fromRGB(14, 18, 34), -- 창·버튼 테두리 색
+	outline = Color3.fromRGB(6, 26, 24), -- 창·버튼 테두리 색
 	panelOutline = 3, -- 창 테두리 두께
 	buttonOutline = 2.5, -- 버튼 테두리 두께
 	panelRadius = 18, -- 창 모서리 둥글기
@@ -82,7 +120,7 @@ local MENU_COLORS = {
 	upgrade = Color3.fromRGB(150, 92, 232), -- 업그레이드 (보라)
 	tree = Color3.fromRGB(56, 182, 90), -- 내 트리 (초록)
 	roulette = Color3.fromRGB(236, 78, 140), -- 룰렛 (분홍)
-	menu = Color3.fromRGB(64, 84, 140), -- 메뉴 펼치기 버튼
+	menu = Color3.fromRGB(196, 40, 48), -- 메뉴 펼치기 버튼 (크리스마스 빨강)
 	shop = Color3.fromRGB(46, 140, 240), -- 상점 (파랑)
 	leaderboard = Color3.fromRGB(214, 160, 30), -- 순위 (금색)
 	music = Color3.fromRGB(40, 170, 170), -- 음악 켜짐 (청록)
@@ -198,26 +236,47 @@ local function scaledLabel(props, maxSize: number, minSize: number?)
 	return lbl
 end
 
+-- 창 틀. props.Frame으로 테두리 그림을 고른다 ("candy", "snow", "none". 없으면 DEFAULT_FRAME)
 local function panel(props)
+	local look = FRAMES[props.Frame or DEFAULT_FRAME]
 	local frame = create("Frame", {
 		Name = props.Name,
 		Size = props.Size,
 		Position = props.Position,
 		AnchorPoint = props.AnchorPoint,
 		BackgroundColor3 = COLORS.panel,
-		BackgroundTransparency = 0.08,
+		BackgroundTransparency = if look and look.fill then 1 else 0.08,
 		BorderSizePixel = 0,
 		Visible = if props.Visible == nil then true else props.Visible,
 		Parent = props.Parent,
 	})
 	corner(frame, THEME.panelRadius)
-	create("UIStroke", { Color = THEME.outline, Thickness = THEME.panelOutline, Parent = frame })
-	create("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 195, 210)),
-		Parent = frame,
-	})
+	if not (look and look.fill) then
+		create("UIStroke", { Color = THEME.outline, Thickness = THEME.panelOutline, Parent = frame })
+		create("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 195, 210)),
+			Parent = frame,
+		})
+	end
 	padding(frame, 12)
+	if look then
+		-- 테두리 그림: 창보다 out만큼 바깥까지 덮고, 창 안 글자·버튼보다 뒤에 놓는다 (ZIndex 0)
+		-- UIPadding(12)이 이 그림도 안쪽으로 밀기 때문에 그만큼 되돌린다
+		local pad = 12 + look.out
+		create("ImageLabel", {
+			Name = "FrameArt",
+			BackgroundTransparency = 1,
+			Image = look.image,
+			ScaleType = Enum.ScaleType.Slice,
+			SliceCenter = look.slice,
+			SliceScale = look.scale,
+			Size = UDim2.new(1, pad * 2, 1, pad * 2),
+			Position = UDim2.fromOffset(-pad, -pad),
+			ZIndex = 0,
+			Parent = frame,
+		})
+	end
 	return frame
 end
 
@@ -277,12 +336,30 @@ local function button(props)
 	return btn
 end
 
+-- 아이콘을 못 불러오면 ICONS_FALLBACK의 예전 아이콘으로 바꾼다
+-- (Creator Store 팩 이미지는 Studio에서 팩을 한 번 넣어야 이 게임에 사용 권한이 생긴다. docs/UI.md 1)
+local function watchIcon(img: ImageLabel)
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ img }, function(contentId: string, status: Enum.AssetFetchStatus)
+			if status == Enum.AssetFetchStatus.Success then
+				return
+			end
+			for key, id in ICONS do
+				if id == contentId and ICONS_FALLBACK[key] then
+					img.Image = ICONS_FALLBACK[key]
+					return
+				end
+			end
+		end)
+	end)
+end
+
 -- 버튼 왼쪽에 아이콘을 붙이고 글자를 그만큼 오른쪽으로 민다 (image가 ""이면 아무것도 안 함)
 local function addIcon(parent: GuiObject, image: string?, size: number, noPadding: boolean?)
 	if not image or image == "" then
 		return
 	end
-	create("ImageLabel", {
+	local icon = create("ImageLabel", {
 		Name = "Icon",
 		BackgroundTransparency = 1,
 		Image = image,
@@ -293,6 +370,7 @@ local function addIcon(parent: GuiObject, image: string?, size: number, noPaddin
 		Position = UDim2.new(0, if noPadding then 0 else 12 - (size + 20), 0.5, 0),
 		Parent = parent,
 	})
+	watchIcon(icon)
 	if not noPadding then
 		create("UIPadding", { PaddingLeft = UDim.new(0, size + 20), Parent = parent })
 		parent.TextXAlignment = Enum.TextXAlignment.Left -- 아이콘 바로 옆에서 글자가 시작한다
@@ -310,7 +388,7 @@ local function useCloseIcon(btn: TextButton)
 	if stroke then
 		stroke.Enabled = false
 	end
-	create("ImageLabel", {
+	local icon = create("ImageLabel", {
 		Name = "Icon",
 		BackgroundTransparency = 1,
 		Image = ICONS.close,
@@ -318,6 +396,7 @@ local function useCloseIcon(btn: TextButton)
 		Size = UDim2.fromScale(1, 1),
 		Parent = btn,
 	})
+	watchIcon(icon)
 end
 
 local function setButton(btn: TextButton, text: string, enabled: boolean, color: Color3)
@@ -583,6 +662,7 @@ local function buildOdds(gui)
 
 	local frame = panel({
 		Name = "Odds",
+		Frame = "snow",
 		Size = UDim2.fromOffset(220, height),
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -16, 1, -20), -- 오른쪽 아래
@@ -662,6 +742,7 @@ end
 local function buildCoins(gui)
 	local frame = panel({
 		Name = "Coins",
+		Frame = "snow",
 		Size = UDim2.fromOffset(MENU_WIDTH, 56),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -16, 0, MENU_TOP),
