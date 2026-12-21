@@ -31,18 +31,17 @@ end
 
 -- 포장마차 주인 NPC 모습: 아바타 상점 아이템 (에셋 ID). 고무장갑은 맞는 아이템이 없어 손·아래팔에 빨간 덮개를 붙인다
 local VENDOR_LOOK = {
-	hair = 76606012541286, -- curly short hair / WhoseTrade: 짧고 뽀글뽀글한 파마머리
 	apron = 80659885550649, -- Apron / rhulk: 베이지 앞치마 (등 칸 아이템이지만 몸 앞에 걸리게 만들어져 있다)
 	shirt = 5661266369, -- Flower shirt / pink_spritz: 장미 꽃무늬 긴팔 블라우스 (클래식 셔츠)
 	pants = 6446851629, -- Floral pants! / Our Little Vees: 꽃무늬 바지 (클래식 바지)
 	skin = Color3.fromRGB(238, 196, 160),
 	glove = Color3.fromRGB(226, 62, 82), -- 빨간 고무장갑
 	idleAnim = "rbxassetid://507766388", -- Roblox 기본 R15 서 있기 동작
-	face = "rbxasset://textures/face.png", -- Roblox 기본 웃는 얼굴 (눈 두 개와 웃는 입). 아바타 설명만으로는 얼굴이 비는 일이 있어 머리에 직접 붙인다
+	permColors = { Color3.fromRGB(46, 32, 28), Color3.fromRGB(62, 42, 34), Color3.fromRGB(38, 28, 26) }, -- 짙은 밤색 파마
+	lip = Color3.fromRGB(188, 52, 62), -- 빨간 립스틱
+	cheek = Color3.fromRGB(255, 150, 150),
 }
 
-local VENDOR_HAIR_LIFT = 0.32 -- 머리카락을 올리는 높이(스터드). 앞머리가 눈을 가려 얼굴이 입만 보이던 것을 고친다
-local VENDOR_HAIR_BACK = 0.1 -- 머리카락을 뒤로 미는 거리(스터드, +Z가 뒤)
 
 local function vendorNpcSpot(): BasePart?
 	local decor = workspace:FindFirstChild("MapDecor")
@@ -60,7 +59,6 @@ local function buildVendor(withItems: boolean): Model?
 	desc.LeftLegColor = VENDOR_LOOK.skin
 	desc.RightLegColor = VENDOR_LOOK.skin
 	if withItems then
-		desc.HairAccessory = tostring(VENDOR_LOOK.hair)
 		desc.BackAccessory = tostring(VENDOR_LOOK.apron)
 		desc.Shirt = VENDOR_LOOK.shirt
 		desc.Pants = VENDOR_LOOK.pants
@@ -101,6 +99,80 @@ local function addGloves(npc: Model)
 	end
 end
 
+-- 머리에 붙는 꾸밈 파트 하나 (닿지 않고 무게 없음). at = 머리 기준 자리
+local function headPart(head: BasePart, name: string, size: Vector3, at: CFrame, color: Color3, sphere: boolean): Part
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = size
+	p.CFrame = head.CFrame * at
+	p.Color = color
+	p.Material = Enum.Material.SmoothPlastic
+	p.CanCollide = false
+	p.CanTouch = false
+	p.CanQuery = false
+	p.Massless = true
+	p.CastShadow = false
+	if sphere then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere -- 파트 크기대로 늘어나는 타원 공
+		mesh.Parent = p
+	end
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = head
+	weld.Part1 = p
+	weld.Parent = p
+	p.Parent = head
+	return p
+end
+
+-- 뽀글 파마: 머리 위·옆·뒤를 작은 공으로 덮는다. 이마 위로만 내려와 눈을 가리지 않는다
+-- (아바타 상점 파마머리는 앞머리가 눈을 덮어 얼굴이 입만 보였다)
+local function addPerm(npc: Model, head: BasePart)
+	local s = head.Size.Y / 1.2
+	local radius = Vector3.new(0.66, 0.6, 0.68) * s
+	local center = CFrame.new(0, 0.14 * s, 0.05 * s)
+	local n = 180
+	local golden = math.pi * (3 - math.sqrt(5))
+	local rng = Random.new(7)
+	local count = 0
+	for i = 0, n - 1 do
+		local y = 1 - (i + 0.5) / n * 2
+		local r = math.sqrt(1 - y * y)
+		local u = Vector3.new(math.cos(golden * i) * r, y, math.sin(golden * i) * r)
+		-- 앞(-Z)은 이마 위까지만, 옆은 귀 위까지, 뒤는 목덜미까지
+		local limit = if u.Z < -0.35 then 0.5 elseif u.Z > 0.35 then -0.45 else -0.15
+		if u.Y > limit then
+			local d = (0.28 + rng:NextNumber(0, 0.08)) * s
+			local pos = center * Vector3.new(u.X * radius.X, u.Y * radius.Y, u.Z * radius.Z)
+			local colors = VENDOR_LOOK.permColors
+			headPart(head, "Perm", Vector3.new(d, d, d), CFrame.new(pos), colors[rng:NextInteger(1, #colors)], true)
+			count += 1
+		end
+	end
+	return count
+end
+
+-- 눈·눈썹·볼·입 (머리 앞면에 얇게 붙인다)
+local function addFace(npc: Model, head: BasePart)
+	local s = head.Size.Y / 1.2
+	local z = -head.Size.Z / 2 - 0.004
+	local dark = Color3.fromRGB(28, 22, 22)
+	for _, side in { -1, 1 } do
+		headPart(head, "Eye", Vector3.new(0.11, 0.15, 0.04) * s, CFrame.new(side * 0.2 * s, 0.06 * s, z), dark, true)
+		headPart(head, "EyeShine", Vector3.new(0.035, 0.035, 0.02) * s, CFrame.new(side * 0.2 * s + 0.025 * s, 0.1 * s, z - 0.02), Color3.new(1, 1, 1), true)
+		headPart(head, "Brow", Vector3.new(0.19, 0.035, 0.03) * s,
+			CFrame.new(side * 0.21 * s, 0.22 * s, z) * CFrame.Angles(0, 0, math.rad(side * -8)), Color3.fromRGB(44, 30, 26), false)
+		local cheek = headPart(head, "Cheek", Vector3.new(0.17, 0.1, 0.02) * s, CFrame.new(side * 0.32 * s, -0.09 * s, z), VENDOR_LOOK.cheek, true)
+		cheek.Transparency = 0.35
+	end
+	-- 웃는 입: 아래로 휜 짧은 호
+	for k = -3, 3 do
+		local x = k * 0.045 * s
+		local y = (-0.2 + 0.07 * (k / 3) ^ 2) * s
+		headPart(head, "Mouth", Vector3.new(0.055, 0.035, 0.03) * s, CFrame.new(x, y, z) * CFrame.Angles(0, 0, math.rad(k * 9)), VENDOR_LOOK.lip, false)
+	end
+end
+
 local function spawnVendor()
 	local spot = vendorNpcSpot()
 	if not spot then
@@ -122,38 +194,16 @@ local function spawnVendor()
 		end
 	end
 	addGloves(npc)
-	-- 얼굴: 있던 얼굴(움직이는 머리 포함)을 지우고 웃는 얼굴 데칼을 머리 앞에 붙인다
+	-- 얼굴과 머리: 있던 얼굴을 지우고 파트로 만든 뽀글 파마·눈·눈썹·볼·입을 머리에 붙인다
 	local head = npc:FindFirstChild("Head")
 	if head and head:IsA("BasePart") then
 		for _, d in head:GetChildren() do
-			if (d:IsA("Decal") and d.Name == "face") or d:IsA("FaceControls") then
+			if d:IsA("Decal") or d:IsA("FaceControls") then
 				d:Destroy()
 			end
 		end
-		-- 파마머리 앞머리가 눈을 덮지 않게 머리카락을 올리고 뒤로 민다.
-		-- 이 게임은 AvatarJointUpgrade가 켜져 있어 액세서리가 Weld가 아니라 RigidConstraint 등으로 붙을 수 있다:
-		-- 붙인 것을 모두 떼고, 머리 기준으로 옮긴 자리에 WeldConstraint로 다시 붙인다
-		for _, acc in npc:GetChildren() do
-			local handle = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
-			if handle and handle:IsA("BasePart") and handle:FindFirstChild("HairAttachment") then
-				for _, d in handle:GetDescendants() do
-					if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") then
-						d:Destroy()
-					end
-				end
-				local offset = head.CFrame:ToObjectSpace(handle.CFrame)
-				handle.CFrame = head.CFrame * CFrame.new(0, VENDOR_HAIR_LIFT, VENDOR_HAIR_BACK) * offset
-				local weld = Instance.new("WeldConstraint")
-				weld.Part0 = head
-				weld.Part1 = handle
-				weld.Parent = handle
-			end
-		end
-		local face = Instance.new("Decal")
-		face.Name = "face"
-		face.Face = Enum.NormalId.Front
-		face.Texture = VENDOR_LOOK.face
-		face.Parent = head
+		addPerm(npc, head)
+		addFace(npc, head)
 	end
 	local humanoid = npc:FindFirstChildOfClass("Humanoid")
 	local root = npc:FindFirstChild("HumanoidRootPart") :: BasePart?

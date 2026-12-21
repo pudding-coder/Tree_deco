@@ -1065,6 +1065,47 @@ function FishingUI.Start()
 	buildCookWindow(gui)
 	buildBuffHud(gui)
 
+	-- 포장마차 의자(FoodSeat)에 앉으면 화면 아래에 "주문하기" 버튼을 띄운다.
+	-- 앉아 있으면 판매대 앞 버튼(ProximityPrompt)이 보이지 않아서 주문할 수 없었다
+	local seatOrder = S.button({
+		Name = "SeatOrder",
+		Text = "주문하기",
+		TextSize = 22,
+		Size = UDim2.fromOffset(200, 56),
+		Position = UDim2.new(0.5, 0, 1, -24),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Color = COLORS.green,
+		Parent = gui,
+	})
+	seatOrder.Visible = false
+	seatOrder.Activated:Connect(function()
+		FishingUI.SetCookOpen(not menuOpen)
+	end)
+	local seatConn: RBXScriptConnection? = nil
+	local function watchSeat(character: Model)
+		local humanoid = character:WaitForChild("Humanoid", 10) :: Humanoid?
+		if not humanoid then
+			return
+		end
+		if seatConn then
+			seatConn:Disconnect()
+		end
+		local function refresh()
+			local seat = humanoid.SeatPart
+			local onStool = seat ~= nil and string.match(seat.Name, "^FoodSeat") ~= nil
+			seatOrder.Visible = onStool
+			if onStool then
+				vendorSpot = vendorSpot or (seat :: Instance).Parent:FindFirstChild("VendorSpot", true) :: BasePart?
+			end
+		end
+		seatConn = humanoid:GetPropertyChangedSignal("SeatPart"):Connect(refresh)
+		refresh()
+	end
+	player.CharacterAdded:Connect(watchSeat)
+	if player.Character then
+		task.spawn(watchSeat, player.Character)
+	end
+
 	ui.mainButton.Activated:Connect(function()
 		task.spawn(onMainPressed)
 	end)
