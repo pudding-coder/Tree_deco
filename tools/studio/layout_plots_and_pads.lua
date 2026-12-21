@@ -1,6 +1,7 @@
 -- 트리 자리를 포토존 자리만 비우고 원 둘레에 같은 간격으로 놓은 뒤, 매트까지 다시 만든다
-local COUNT = 12 -- 자리 수 (Config.SERVER_MAX_PLAYERS와 같게)
-local PAD = 50 -- 매트 지름 (판 가로·세로)
+-- 예전 방식: 빙어 체험 존 길은 피하지 않는다. 지금 맵은 tools/deploy/layout_plot_spots.luau로 놓았다 (docs/MAP.md 1장)
+local COUNT = 16 -- 자리 수 (Config.SERVER_MAX_PLAYERS와 같게)
+local PAD = 36 -- 매트 지름 (판 가로·세로)
 local SPACING = 4 -- 이웃 매트 사이 빈 틈
 local PHOTO_GAP = 50 -- 포토존 자리로 비워 둘 폭(스터드, 판 원 둘레 기준)
 local PHOTO_ANGLE = nil -- 포토존 방향(도, 0 = 가운데에서 -Z 쪽, 시계방향). nil이면 지금 판들 사이가 가장 크게 빈 곳

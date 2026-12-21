@@ -110,7 +110,7 @@
 
 판 위치나 바닥이 바뀌면 **이 순서로** 다시 실행한다(한 사람만):
 
-1. `tools/studio/layout_plots_and_pads.lua` — 자리 수(`COUNT`, 지금 12)·매트 지름(`PAD`, 지금 50)으로 판을 원 둘레에 다시 놓고 매트까지 만든다. 포토존 자리(판 사이 가장 큰 틈)는 비워 둔다.
+1. `tools/studio/layout_plots_and_pads.lua` — 자리 수(`COUNT`, 지금 16)·매트 지름(`PAD`, 지금 36)으로 판을 원 둘레에 다시 놓고 매트까지 만든다. 포토존 자리(판 사이 가장 큰 틈)는 비워 둔다. 빙어 체험 존 길은 피하지 않으므로, 지금 맵처럼 길을 피해 놓으려면 `PLOT_LAYOUT=1 tools/deploy/deploy.sh --publish`(`docs/MAP.md` 1장).
    - 판만 손으로 옮겼으면 `tools/studio/make_pads.lua`(매트만 다시 만들기).
 2. `tools/studio/walls_round.lua` — 투명벽(큰 원 + 빙어 체험 존 작은 원). 이어서 `tools/studio/ice_fishing_zone.lua` — 작은 원 안 빙어 체험 존(`docs/MAP.md` 2-2). 그다음 `tools/studio/village_exterior.lua` — 벽 바깥 마을·숲·설산(`docs/MAP.md` 2-3). 맵이 어두우면 `tools/studio/wall_lamps.lua` — 투명벽 안쪽 가로등·꼬마전구·별 기둥 불빛(`docs/MAP.md` 2-5).
 3. 길: 바닥이 메시면 `tools/studio/paths_mesh_floor.lua`, 지형이면 `paths_terrain_floor.lua`.
