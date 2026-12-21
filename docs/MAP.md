@@ -1173,6 +1173,7 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 예전 빨간 지붕 오두막(`Hut`)을 통나무 산장 `IceFishingZone.LogCabin`으로 바꿨다(2026-12-17). 통나무를 엇갈려 쌓은 벽, 앞뒤로 긴 통나무 지붕, 박공의 팔각 창, 팔각 윗부분 문(안쪽으로 열려 있음), 굴뚝, 문 앞 빨간 줄무늬 매트.
 안에는 마루, 벽난로(불꽃·불빛), 탁자와 긴 의자 둘, 깔개, 장작 더미, 천장 등이 있다.
+- 긴 의자 두 개에 각각 두 명씩 앉을 수 있다. 서버가 시작할 때 `Collision.Bench` 위에 투명 `CabinSeat`를 놓고 탁자를 바라보게 한다(`src/server/FishingService.luau`의 `makeCabinSeats`, 자리 수 `CABIN_SEATS_PER_BENCH`). 의자 충돌 파트 이름을 바꾸면 앉을 수 없다.
 
 | 무엇 | 어디 |
 | --- | --- |

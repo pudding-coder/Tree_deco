@@ -124,6 +124,50 @@ local function findHoles()
 	end
 end
 
+-- 통나무 산장(IceFishingZone.LogCabin) 안 긴 의자에 앉을 자리를 만든다.
+-- 의자 모양은 메시라 앉을 수 없어서, 의자 충돌 파트(Collision.Bench) 위에 투명 Seat를 의자마다 CABIN_SEATS_PER_BENCH개 놓는다.
+-- 탁자(Collision.Table)를 바라보게 앉는다. 낚시·요리와 상관없는 그냥 의자다.
+local CABIN_SEATS_PER_BENCH = 2
+local CABIN_SEAT_SPACING = 2 -- 한 의자 위 자리 사이 거리(스터드)
+
+local function makeCabinSeats()
+	local zone = workspace:FindFirstChild("IceFishingZone")
+	local cabin = zone and zone:FindFirstChild("LogCabin")
+	local collision = cabin and cabin:FindFirstChild("Collision")
+	if not collision then
+		return
+	end
+	local tablePart = collision:FindFirstChild("Table")
+	local count = 0
+	for _, bench in collision:GetChildren() do
+		if bench.Name ~= "Bench" or not bench:IsA("BasePart") then
+			continue
+		end
+		local forward = bench.CFrame.LookVector
+		if tablePart and (tablePart.Position - bench.Position):Dot(forward) < 0 then
+			forward = -forward
+		end
+		local right = bench.CFrame.RightVector
+		for i = 1, CABIN_SEATS_PER_BENCH do
+			local offset = (i - (CABIN_SEATS_PER_BENCH + 1) / 2) * CABIN_SEAT_SPACING
+			local at = bench.Position + right * offset + Vector3.new(0, bench.Size.Y / 2 + 0.1, 0)
+			local seat = Instance.new("Seat")
+			seat.Name = "CabinSeat"
+			seat.Size = Vector3.new(1.8, 0.2, 1)
+			seat.CFrame = CFrame.lookAt(at, at + Vector3.new(forward.X, 0, forward.Z))
+			seat.Anchored = true
+			seat.CanCollide = false
+			seat.CanTouch = true
+			seat.Transparency = 1
+			seat.Parent = cabin
+			count += 1
+		end
+	end
+	if count == 0 then
+		warn("[Fishing] 산장 안 의자(LogCabin.Collision.Bench)를 찾지 못했습니다. 산장에 앉을 자리가 없습니다.")
+	end
+end
+
 -- 물 위 한가운데 (Hole은 납작한 원기둥이라 윗면 높이는 크기에서 구한다)
 local function waterPoint(hole: BasePart): Vector3
 	local thickness = math.min(hole.Size.X, hole.Size.Y, hole.Size.Z)
@@ -651,6 +695,7 @@ end
 
 function FishingService.Init()
 	findHoles()
+	makeCabinSeats()
 	Remotes.Fishing.OnServerInvoke = onRequest
 	Players.PlayerRemoving:Connect(function(player)
 		endSession(player, nil)
