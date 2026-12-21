@@ -105,6 +105,7 @@ Config.GACHA_SFX_VOLUME = 0.6
 
 -- 얼음 미끄러지기 (src/client/IceSlide.luau). 발밑에 얼음 파트(재질 Ice, 또는 속성 Slippery = true)가 있으면 움직이는 속도가 천천히 바뀐다
 Config.ICE_SLIDE_GRIP = 2 -- 1초에 원하는 속도를 따라잡는 빠르기. 작을수록 많이 미끄러진다(1이면 많이, 6이면 거의 안 미끄러짐). 0이면 끔
+Config.ICE_SPEED_MULT = 1.3 -- 얼음 위에서 걷는 속도 배율 (1이면 땅과 같음)
 
 -- 하늘·눈 (보기만 바뀐다. 게임 결과와 상관없음)
 -- 하늘은 낮 → 노을 → 저녁 → 밤 → 저녁 → 노을 → 낮 순서로 계속 왔다갔다한다. 단계별 색은 src/client/Weather.luau의 SKY_LOOKS
