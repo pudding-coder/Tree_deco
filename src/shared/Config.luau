@@ -252,7 +252,7 @@ Config.FOOD_RECIPES = { -- [요리 id] = { needs = { [재료 장식 id] = 개수
 Config.FOOD_COOK_DISTANCE = 20 -- 포장마차 주인에게서 이 거리(스터드) 안이어야 요리할 수 있다
 Config.FOOD_COOK_TIME = 1.4 -- 요리하는 연출 시간(초). 이 시간 뒤에 판매대 위에 음식이 나온다 (버프는 요리를 누를 때 바로 켜진다)
 Config.FOOD_EAT_BITES = 3 -- 요리 모델(ReplicatedStorage.FoodModels)이 없을 때 단순한 접시의 입 수. 요리 모델은 안의 Bite1~3 조각 수만큼 먹는다
-Config.FOOD_EAT_BITE_TIME = 1.3 -- 한 입 먹는 시간(초)
+Config.FOOD_EAT_BITE_TIME = 2.0 -- 한 조각을 들고 두 번 베어 먹는 시간(초). 먹는 애니메이션이 2초라 바꾸면 그만큼 빠르기가 바뀐다
 Config.FOOD_EAT_REACH = 8 -- 접시에서 이 거리(스터드) 안에 있어야 먹는 동작을 한다 (멀면 접시만 놓였다 치운다)
 Config.FOOD_PLATE_LINGER = 2 -- 다 먹은 빈 접시가 남아 있는 시간(초). 먹지 않은 접시는 이 시간의 3배 뒤에 치운다
 

@@ -41,8 +41,8 @@ local VENDOR_LOOK = {
 	face = "rbxasset://textures/face.png", -- Roblox 기본 웃는 얼굴 (눈 두 개와 웃는 입). 아바타 설명만으로는 얼굴이 비는 일이 있어 머리에 직접 붙인다
 }
 
-local VENDOR_HAIR_LIFT = 0.18 -- 머리카락을 올리는 높이(스터드). 앞머리가 눈을 가려 얼굴이 입만 보이던 것을 고친다
-local VENDOR_HAIR_BACK = 0.06 -- 머리카락을 뒤로 미는 거리(스터드, +Z가 뒤)
+local VENDOR_HAIR_LIFT = 0.32 -- 머리카락을 올리는 높이(스터드). 앞머리가 눈을 가려 얼굴이 입만 보이던 것을 고친다
+local VENDOR_HAIR_BACK = 0.1 -- 머리카락을 뒤로 미는 거리(스터드, +Z가 뒤)
 
 local function vendorNpcSpot(): BasePart?
 	local decor = workspace:FindFirstChild("MapDecor")
@@ -130,17 +130,23 @@ local function spawnVendor()
 				d:Destroy()
 			end
 		end
-		-- 파마머리 앞머리가 눈을 덮지 않게 머리카락을 조금 올리고 뒤로 민다
+		-- 파마머리 앞머리가 눈을 덮지 않게 머리카락을 올리고 뒤로 민다.
+		-- 이 게임은 AvatarJointUpgrade가 켜져 있어 액세서리가 Weld가 아니라 RigidConstraint 등으로 붙을 수 있다:
+		-- 붙인 것을 모두 떼고, 머리 기준으로 옮긴 자리에 WeldConstraint로 다시 붙인다
 		for _, acc in npc:GetChildren() do
 			local handle = acc:IsA("Accessory") and acc:FindFirstChild("Handle")
-			local weld = handle and handle:FindFirstChild("AccessoryWeld")
-			if handle and handle:FindFirstChild("HairAttachment") and weld and weld:IsA("Weld") then
-				local lift = CFrame.new(0, VENDOR_HAIR_LIFT, VENDOR_HAIR_BACK)
-				if weld.Part1 == head then
-					weld.C1 = weld.C1 * lift
-				elseif weld.Part0 == head then
-					weld.C0 = weld.C0 * lift
+			if handle and handle:IsA("BasePart") and handle:FindFirstChild("HairAttachment") then
+				for _, d in handle:GetDescendants() do
+					if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("WeldConstraint") then
+						d:Destroy()
+					end
 				end
+				local offset = head.CFrame:ToObjectSpace(handle.CFrame)
+				handle.CFrame = head.CFrame * CFrame.new(0, VENDOR_HAIR_LIFT, VENDOR_HAIR_BACK) * offset
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = head
+				weld.Part1 = handle
+				weld.Parent = handle
 			end
 		end
 		local face = Instance.new("Decal")
@@ -187,7 +193,42 @@ end
 local FRIED = Color3.fromRGB(214, 150, 60)
 local plates = {} -- [Plate Attachment] = 접시 Model
 local foodEvent = Remotes:WaitForChild("FoodEvent") :: RemoteEvent
-local EAT_MOUTH_AT = 0.55 -- 한 입 시간 중 조각이 입에 닿는 때 (EatAnim.luau의 MOUTH_AT과 같게)
+-- 한 입 시간 중 때 (비율). 먹는 애니메이션(tools/deploy/make_eat_animation.luau, 2초)의 키와 맞춘다
+local EAT_GRAB_AT = 0.42 / 2 -- 접시의 조각을 손에 쥔다
+local EAT_NIBBLE_AT = 0.85 / 2 -- 첫 입: 조각이 작아진다
+local EAT_DONE_AT = 1.65 / 2 -- 마지막 입: 조각이 없어진다
+local EAT_NIBBLE_SCALE = 0.6 -- 첫 입 뒤 조각 크기
+
+-- 조각을 오른손에 쥐어 준다: 가장 긴 쪽이 손가락 끝 방향(손의 -Y)으로 뻗고 손에 붙어 함께 움직인다
+local function holdInHand(piece: BasePart, hand: BasePart)
+	local size = piece.Size
+	local long = math.max(size.X, size.Y, size.Z)
+	local turn = if size.X == long then CFrame.Angles(0, 0, math.rad(90))
+		elseif size.Z == long then CFrame.Angles(math.rad(90), 0, 0)
+		else CFrame.new()
+	piece.Anchored = false
+	piece.Massless = true
+	piece.CanCollide = false
+	piece.CFrame = hand.CFrame * CFrame.new(0, -0.15 - long / 2, -0.1) * turn
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = hand
+	weld.Part1 = piece
+	weld.Parent = piece
+end
+
+local function nibble(piece: BasePart, hand: BasePart)
+	if not (piece.Parent and hand.Parent) then
+		return
+	end
+	local weld = piece:FindFirstChildOfClass("WeldConstraint")
+	if weld then
+		weld:Destroy()
+	end
+	piece.Anchored = true
+	piece.Size = piece.Size * EAT_NIBBLE_SCALE
+	piece.Anchored = false
+	holdInHand(piece, hand)
+end
 local eating = {} -- [Player] = 먹는 중 표시(table)
 
 local function foodPart(model: Model, name: string, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType?): Part
@@ -328,20 +369,29 @@ local function serveAndEat(player: Player, foodId: string)
 		return eating[player] == token and model.Parent ~= nil and player.Character == character and humanoid.Health > 0
 			and (root.Position - plate.WorldPosition).Magnitude <= Config.FOOD_EAT_REACH
 	end
-	-- 한 입: 모든 클라이언트에 "bite"를 보내 그 자리에서 먹는 동작을 그리게 한다 (src/client/EatAnim.luau:
-	-- 팔을 접시로 뻗어 조각을 집고 입으로 가져가 씹는다). 조각이 입에 닿을 때쯤 서버가 조각을 없앤다
-	local mouthAt = Config.FOOD_EAT_BITE_TIME * EAT_MOUTH_AT
+	-- 한 입: "bite"를 보내면 먹는 사람의 클라이언트가 들고 먹는 애니메이션을 튼다 (src/client/EatAnim.luau).
+	-- 서버는 같은 때에 맞춰 접시의 조각을 오른손에 쥐어 주고, 한 입 베면 작게, 마지막 입에 없앤다
+	local T = Config.FOOD_EAT_BITE_TIME
+	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
 	local ate = 0
 	task.wait(0.4)
 	for _, bite in bites do
 		if not stillHere() then
 			break
 		end
-		foodEvent:FireAllClients({ type = "bite", character = character, piece = bite, time = Config.FOOD_EAT_BITE_TIME })
-		task.wait(mouthAt)
+		foodEvent:FireAllClients({ type = "bite", character = character, time = T })
+		task.wait(T * EAT_GRAB_AT)
+		if hand and hand:IsA("BasePart") and stillHere() then
+			holdInHand(bite, hand)
+			task.wait(T * (EAT_NIBBLE_AT - EAT_GRAB_AT))
+			nibble(bite, hand)
+			task.wait(T * (EAT_DONE_AT - EAT_NIBBLE_AT))
+		else
+			task.wait(T * (EAT_DONE_AT - EAT_GRAB_AT))
+		end
 		bite:Destroy()
 		ate += 1
-		task.wait(math.max(0.1, Config.FOOD_EAT_BITE_TIME - mouthAt))
+		task.wait(math.max(0.1, T * (1 - EAT_DONE_AT)))
 	end
 	if eating[player] == token then
 		eating[player] = nil

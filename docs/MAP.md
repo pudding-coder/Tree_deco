@@ -1199,7 +1199,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 - 주인은 Blender로 만들지 않고 **Roblox NPC**다. 서버(`src/server/FoodService.luau`의 `VENDOR_LOOK`)가 게임을 시작할 때 `VendorNpcSpot`(디딤판 위, 앞이 판매 창)에 아바타 상점 아이템으로 만든 아주머니를 세운다.
   - 파마머리 `76606012541286`(curly short hair), 앞치마 `80659885550649`(Apron), 꽃무늬 블라우스 `5661266369`(클래식 셔츠), 꽃무늬 바지 `6446851629`(클래식 바지)
   - 고무장갑은 손에 끼는 아이템이 없어서 손·아래팔에 빨간 덮개 파트를 붙인다
-  - 얼굴: 아바타 설명만으로는 얼굴이 비어 보여서(앞머리가 눈을 덮고 입만 보였다) Roblox 기본 웃는 얼굴(`rbxasset://textures/face.png`)을 머리에 직접 붙이고, 머리카락을 `VENDOR_HAIR_LIFT`만큼 올린다
+  - 얼굴: 아바타 설명만으로는 얼굴이 비어 보여서(앞머리가 눈을 덮고 입만 보였다) Roblox 기본 웃는 얼굴(`rbxasset://textures/face.png`)을 머리에 직접 붙이고, 머리카락을 `VENDOR_HAIR_LIFT`만큼 올린다. 이 게임은 `StarterPlayer.AvatarJointUpgrade`가 켜져 있어 액세서리가 Weld로 붙지 않을 수 있으므로, 붙인 것을 떼고 옮긴 자리에 WeldConstraint로 다시 붙인다(v282에서는 이 때문에 머리카락이 안 올라가 눈이 가려졌다)
   - Roblox 기본 서 있기 동작을 반복한다. 부딪히지 않고 클릭·터치도 안 된다(주문은 `VendorSpot`의 `주문하기` 버튼)
   - 아이템을 못 받으면 맨몸 NPC라도 세운다. 모습을 바꾸려면 `VENDOR_LOOK`의 에셋 ID를 바꾼다
 
@@ -1258,6 +1258,9 @@ python3 tools/deploy/upload_textures.py assets/models/food build/models FriedSme
 ```bash
 FOOD_MODELS="FriedSmelt=build/models/FriedSmelt.rbxm SmeltSkewer=build/models/SmeltSkewer.rbxm SmeltStew=build/models/SmeltStew.rbxm GoldenFriedSmelt=build/models/GoldenFriedSmelt.rbxm" tools/deploy/deploy.sh --publish
 ```
+
+먹는 동작은 애니메이션 에셋 `86685200121594`(EatBite, 2초: 들고 두 번 베어 먹기)다. 이 게임은 `AvatarJointUpgrade`가 켜져 있어 관절(Motor6D)을 코드로 돌리는 방식은 동작하지 않는다(v282).
+고치려면 `tools/deploy/make_eat_animation.luau`의 `KEYS`를 바꾸고 `lune run tools/deploy/make_eat_animation.luau assets/animations/EatBite.rbxm` → `python3 tools/deploy/upload_animation.py assets/animations/EatBite.rbxm EatBite` → 나온 ID를 `src/client/EatAnim.luau`의 `EAT_ANIM_ID`에 적는다. 조각을 쥐고 베는 때는 `FoodService.luau`의 `EAT_GRAB_AT`·`EAT_NIBBLE_AT`·`EAT_DONE_AT`과 맞춘다.
 
 텍스처를 바꿨으면 `build/models/textures.json`에서 그 줄을 지우고 `upload_textures.py`를 다시 돌린다(이미지는 데칼로 올린 뒤 안의 이미지 ID를 꺼내 쓴다).
 
