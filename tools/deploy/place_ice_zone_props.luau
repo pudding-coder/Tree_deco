@@ -180,7 +180,7 @@ end
 
 -- 1. Blender 소품: 메시 파트마다 색 표의 색·재질을 칠한다. Roblox가 FBX를 키워 들이므로 Blender 크기로 되돌린다
 local blenderCache = {}
-local function blenderModel(name: string): { any }
+local function blenderModel(name: string): any
 	if blenderCache[name] then
 		return blenderCache[name]
 	end
