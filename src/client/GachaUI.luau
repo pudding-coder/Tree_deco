@@ -60,31 +60,31 @@ local ICONS_FALLBACK = {
 -- image: 이미지 id, slice: 늘이지 않는 모서리를 뺀 가운데 칸(원본 픽셀), scale: 테두리 두께 배율,
 -- out: 창 바깥으로 내미는 픽셀, fill: true면 그림이 창 배경까지 채운다(창 배경색은 끈다)
 local FRAMES = {
-	-- 사탕 지팡이·리본·전구 테두리 (Festive winter workshop border, 124901773858940). 가운데는 어두운 초록 밤하늘
-	candy = {
-		image = "rbxassetid://93553940055687",
-		slice = Rect.new(240, 170, 784, 580),
-		scale = 0.24,
-		out = 12,
-		fill = true,
-	},
-	-- 눈꽃 테두리 (blue-snowflake-frame-border, 96169117799532). 가운데는 비어 있어 창 배경색이 보인다
-	snow = {
-		image = "rbxassetid://123751713363694",
-		slice = Rect.new(175, 175, 525, 525),
-		scale = 0.08,
-		out = 6,
+	-- 사탕 지팡이 줄무늬 + 네 모서리 호랑가시나무 (christmas6, 15245201558). 가운데는 비어 있어 창 배경색이 보인다
+	cane = {
+		image = "rbxassetid://15245201547",
+		slice = Rect.new(100, 100, 320, 494),
+		scale = 0.5,
+		out = 19,
 		fill = false,
 	},
+	-- 위에 눈이 쌓이고 아래에 고드름이 달린 얼음판 (ice gui, 77176756472474). 밝은 하늘색이라 글자는 진한 색으로
+	ice = {
+		image = "rbxassetid://109749926239618",
+		slice = Rect.new(200, 260, 824, 800),
+		scale = 0.11,
+		out = 10,
+		fill = true,
+	},
 }
-local DEFAULT_FRAME = "candy" -- panel()에 Frame을 안 주면 쓰는 테두리. "none"이면 예전 모양
+local DEFAULT_FRAME = "cane" -- panel()에 Frame을 안 주면 쓰는 테두리. "none"이면 예전 모양
 
 local MENU_ICON_SIZE = 40 -- 오른쪽 위 메뉴 버튼 아이콘 크기(픽셀)
 
 local COLORS = {
-	panel = Color3.fromRGB(10, 52, 50), -- 창 배경 (테두리 그림 없는 창, 공지)
-	panelLight = Color3.fromRGB(22, 84, 74), -- 창 안 버튼·칸 배경 (사탕 테두리 안 초록에 맞춤)
-	panelHover = Color3.fromRGB(38, 122, 104), -- 고른 칸·끄기 버튼
+	panel = Color3.fromRGB(30, 42, 78), -- 창 배경
+	panelLight = Color3.fromRGB(52, 70, 120), -- 창 안 버튼·칸 배경
+	panelHover = Color3.fromRGB(78, 100, 160), -- 고른 칸·끄기 버튼
 	text = Color3.fromRGB(242, 245, 250),
 	subText = Color3.fromRGB(160, 172, 190),
 	green = Color3.fromRGB(40, 168, 92),
@@ -98,7 +98,7 @@ local COLORS = {
 local THEME = {
 	-- 버튼·창 제목 글꼴. 영문·숫자는 이 글꼴, 한글은 Roblox 기본 한글 글꼴로 나오는데 굵기(Bold)는 따라간다
 	font = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold),
-	outline = Color3.fromRGB(6, 26, 24), -- 창·버튼 테두리 색
+	outline = Color3.fromRGB(14, 18, 34), -- 창·버튼 테두리 색
 	panelOutline = 3, -- 창 테두리 두께
 	buttonOutline = 2.5, -- 버튼 테두리 두께
 	panelRadius = 18, -- 창 모서리 둥글기
@@ -236,7 +236,7 @@ local function scaledLabel(props, maxSize: number, minSize: number?)
 	return lbl
 end
 
--- 창 틀. props.Frame으로 테두리 그림을 고른다 ("candy", "snow", "none". 없으면 DEFAULT_FRAME)
+-- 창 틀. props.Frame으로 테두리 그림을 고른다 ("cane", "ice", "none". 없으면 DEFAULT_FRAME)
 local function panel(props)
 	local look = FRAMES[props.Frame or DEFAULT_FRAME]
 	local frame = create("Frame", {
@@ -662,7 +662,6 @@ local function buildOdds(gui)
 
 	local frame = panel({
 		Name = "Odds",
-		Frame = "snow",
 		Size = UDim2.fromOffset(220, height),
 		AnchorPoint = Vector2.new(1, 1),
 		Position = UDim2.new(1, -16, 1, -20), -- 오른쪽 아래
@@ -742,7 +741,7 @@ end
 local function buildCoins(gui)
 	local frame = panel({
 		Name = "Coins",
-		Frame = "snow",
+		Frame = "ice",
 		Size = UDim2.fromOffset(MENU_WIDTH, 56),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, -16, 0, MENU_TOP),
@@ -750,7 +749,7 @@ local function buildCoins(gui)
 	})
 	ui.coins = scaledLabel({
 		Text = "코인 0",
-		TextColor3 = COLORS.gold,
+		TextColor3 = Color3.fromRGB(22, 52, 110), -- 얼음판 위라 진한 남색
 		Size = UDim2.fromScale(1, 1),
 		TextXAlignment = Enum.TextXAlignment.Right,
 		Parent = frame,
