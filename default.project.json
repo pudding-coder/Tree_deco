@@ -17,6 +17,7 @@
         "PlaceDecoration": { "$className": "RemoteFunction" },
         "RemoveDecoration": { "$className": "RemoteFunction" },
         "SetAutoFill": { "$className": "RemoteFunction" },
+        "Travel": { "$className": "RemoteFunction" },
         "BuyTreeEffect": { "$className": "RemoteFunction" },
         "SetTreeEffect": { "$className": "RemoteFunction" },
         "ReleaseHold": { "$className": "RemoteEvent" },

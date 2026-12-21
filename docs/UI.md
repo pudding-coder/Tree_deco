@@ -19,13 +19,18 @@ local ICONS = {
 	coins = "rbxassetid://132123388448433", -- 코인 칸
 	close = "rbxassetid://93352627659643", -- 창 닫기 X
 	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼
-	music = "rbxassetid://125047975849256", -- 음악 켜기·끄기 버튼
+	music = "rbxassetid://125047975849256", -- 설정 창 배경음악 줄
+	settings = "rbxassetid://109558273647021", -- 코인 칸 오른쪽 설정 버튼
+	goTree = "rbxassetid://100186608972356", -- 이동: 내 트리
+	goPlaza = "rbxassetid://128940707580259", -- 이동: 광장
+	goFishing = "rbxassetid://128940707580259", -- 이동: 빙어 체험
 }
 ```
 
 - 다른 그림으로: 따옴표 안 숫자만 바꾼다. 팩의 다른 아이콘 id는 표 바로 위 주석에 있다.
 - 아이콘 빼기: `""`로 둔다. 닫기 버튼은 다시 `X` 글자로 나온다.
-- 크기: `MENU_ICON_SIZE = 36` (메뉴 버튼 아이콘, 픽셀).
+- 크기: `MENU_ICON_SIZE = 54` (오른쪽 메뉴 칸 아이콘, 픽셀).
+- 메뉴 칸에서 아이콘을 `""`로 빼면 이름만 가운데에 크게 나온다.
 
 ### 새 이미지 id 찾기
 
@@ -66,19 +71,41 @@ local ICONS = {
 | `shine` | 버튼 아래쪽 어둡기. 1이면 광택 없음, 작을수록 진함 | 0.78 |
 | `hoverScale` / `pressScale` | 마우스 올림 / 누름 때 크기 배율. 1이면 움직이지 않음 | 1.05 / 0.93 |
 
-`MENU_COLORS`는 오른쪽 위 메뉴 버튼(룰렛·가방·내 트리·업그레이드·상점·순위·음악, 메뉴 펼치기) 색이다.
+`MENU_COLORS`는 메뉴 `>` 버튼(`menu`), 설정 버튼(`settings`), 설정 창 음악 버튼(`music`/`musicOff`), 순위 창 고른 탭(`leaderboard`) 색이다.
 
-### 오른쪽 위 메뉴
+### 오른쪽 메뉴
 
-코인 칸 아래 `메뉴` 버튼을 누르면 버튼들이 아래로 펼쳐진다. 값은 `GachaUI.luau` 위쪽.
+오른쪽 위에는 코인 칸과 **설정** 버튼(톱니)이 있고, 그 아래 세로 판에 칸이 **3개씩** 나온다. 판 아래 `>` 버튼을 누르면 다음 묶음으로 넘어가고, 마지막 다음은 처음으로 돌아온다. 판 아래쪽 점이 지금 몇 번째 묶음인지 보여 준다.
+
+| 묶음 | 칸 |
+| --- | --- |
+| 1 | 룰렛 · 가방 · 내 트리 (창 열기) |
+| 2 | 업그레이드 · 상점 · 순위 (창 열기) |
+| 3 | 내 트리 · 광장 · 빙어 체험 (그곳으로 이동) |
+
+- 묶음과 칸 순서: `buildMenu`의 `ui.menuPages` 표.
+- 칸 모양: `menuTile` (위에 아이콘, 아래 이름). 룰렛 창이 열려 있으면 룰렛 칸 테두리가 금색이 된다.
+- 값(`GachaUI.luau` 위쪽):
 
 | 이름 | 뜻 |
 | --- | --- |
 | `MENU_TOP` | 화면 위에서 코인 칸까지 거리(픽셀). Roblox 위쪽 막대를 피한다 |
-| `MENU_WIDTH` / `MENU_BUTTON_HEIGHT` / `MENU_GAP` | 버튼 폭 / 높이 / 간격 |
-| `MENU_START_OPEN` | `true`면 처음부터 펼쳐 둔다 |
+| `MENU_WIDTH` | 코인 칸 폭 |
+| `MENU_PANEL_WIDTH` / `MENU_TILE_HEIGHT` / `MENU_GAP` | 메뉴 판 폭 / 칸 높이 / 칸 사이 간격 |
 
-버튼 순서는 `buildMenu`의 `ui.menuButtons` 줄 순서다. 맨 아래 `음악` 버튼은 배경음악을 끄고 켠다(`음악 켜짐`/`음악 꺼짐`, 꺼지면 회색). 곡 목록과 음량은 `Config.luau`의 `MUSIC_PLAYLIST`, `MUSIC_VOLUME`이다. 플레이어 목록(오른쪽 위 Roblox 기본 UI)은 겹쳐서 `Main.client.luau`에서 숨긴다.
+**이동 칸**은 서버(`TreeService.luau`의 `onTravel`)가 자리를 정해 옮긴다. 의자에 앉아 있으면 일으킨 뒤 옮기고, 한 번 누르면 2초 동안 다시 이동할 수 없다(`TRAVEL_COOLDOWN`).
+
+| 칸 | 도착하는 곳 |
+| --- | --- |
+| 내 트리 | 내 트리 앞 (처음 들어왔을 때와 같은 자리) |
+| 광장 | `Workspace.TravelSpots.Plaza` 파트 → 없으면 `SpawnLocation` → 없으면 큰 원 가운데(`MapWalls`의 `MainCenter`) |
+| 빙어 체험 | `Workspace.TravelSpots.Fishing` 파트 → 없으면 빙어 체험 존 입구 바로 밖(가운데에서 큰 원 쪽으로 `TRAVEL_FISHING_DIST` 스터드), 호수를 바라봄 |
+
+도착 자리를 직접 정하려면 Studio에서 `Workspace`에 `TravelSpots` 폴더를 만들고 `Plaza`, `Fishing` 이름의 Part(Anchored, CanCollide 끔, Transparency 1)를 놓는다. 파트 앞면(Front)이 바라보는 방향이 된다. 바닥 높이는 서버가 재서 맞춘다.
+
+### 설정
+
+코인 칸 오른쪽 톱니 버튼을 누르면 설정 창이 열린다. 지금은 **배경음악** 켜기·끄기 하나다(`켜짐`/`꺼짐`, 꺼지면 회색). 만드는 곳은 `buildSettings`. 곡 목록과 음량은 `Config.luau`의 `MUSIC_PLAYLIST`, `MUSIC_VOLUME`이다. 플레이어 목록(오른쪽 위 Roblox 기본 UI)은 겹쳐서 `Main.client.luau`에서 숨긴다.
 
 ## 3. 글자 바꾸기
 

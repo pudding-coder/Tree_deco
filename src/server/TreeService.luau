@@ -1575,6 +1575,106 @@ local function teleportToPlot(player: Player)
 	end
 end
 
+-- 메뉴 이동 버튼(내 트리·광장·빙어 체험): 이동할 자리를 서버가 정한다.
+-- 맵에 Workspace.TravelSpots 폴더를 만들고 Plaza·Fishing 파트를 넣으면 그 자리(앞면 방향)를 먼저 쓴다 (docs/UI.md)
+local TRAVEL_COOLDOWN = 2 -- 같은 사람이 다시 이동할 수 있을 때까지(초)
+local TRAVEL_FISHING_DIST = 46 -- 빙어 체험 존 가운데에서 입구 밖까지 (울타리 반지름 42보다 조금 멀리)
+local travelCooldown = {} -- [Player] = 다시 이동할 수 있는 시각
+
+local function travelSpot(name: string): CFrame?
+	local folder = workspace:FindFirstChild("TravelSpots")
+	local part = folder and folder:FindFirstChild(name)
+	if part and part:IsA("BasePart") then
+		return part.CFrame
+	end
+	return nil
+end
+
+local function plazaCFrame(): CFrame?
+	local custom = travelSpot("Plaza")
+	if custom then
+		return custom
+	end
+	local spawnLocation = workspace:FindFirstChild("SpawnLocation")
+	if spawnLocation and spawnLocation:IsA("BasePart") then
+		return CFrame.new(spawnLocation.Position) * spawnLocation.CFrame.Rotation
+	end
+	local walls = workspace:FindFirstChild("MapWalls")
+	local center = walls and walls:GetAttribute("MainCenter")
+	if typeof(center) == "Vector3" then
+		return CFrame.new(center)
+	end
+	return nil
+end
+
+local function fishingCFrame(): CFrame?
+	local custom = travelSpot("Fishing")
+	if custom then
+		return custom
+	end
+	local walls = workspace:FindFirstChild("MapWalls")
+	local center = walls and walls:GetAttribute("IceFishingCenter")
+	local radius = walls and walls:GetAttribute("IceFishingRadius")
+	local main = walls and walls:GetAttribute("MainCenter")
+	if typeof(center) ~= "Vector3" then
+		local zone = workspace:FindFirstChild("IceFishingZone")
+		if not zone then
+			return nil
+		end
+		center = zone:GetPivot().Position
+	end
+	-- 입구(큰 광장 쪽) 바로 밖에 세우고 호수를 바라보게 한다
+	local toMain = if typeof(main) == "Vector3" then (main - center) * Vector3.new(1, 0, 1) else Vector3.zero
+	local dir = if toMain.Magnitude > 0.1 then toMain.Unit else Vector3.new(0, 0, 1)
+	local dist = TRAVEL_FISHING_DIST
+	if type(radius) == "number" then
+		dist = math.min(dist, radius - 4)
+	end
+	local position = center + dir * dist
+	return CFrame.lookAt(position, Vector3.new(center.X, position.Y, center.Z))
+end
+
+local TRAVEL_NAMES = { Tree = "내 트리", Plaza = "광장", Fishing = "빙어 체험 존" }
+
+local function onTravel(player: Player, place: any)
+	if type(place) ~= "string" or not TRAVEL_NAMES[place] then
+		return { ok = false, reason = "갈 수 없는 곳입니다" }
+	end
+	local now = os.clock()
+	if (travelCooldown[player] or 0) > now then
+		return { ok = false, reason = "잠시 후에 다시 눌러 주세요" }
+	end
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not character or not humanoid or humanoid.Health <= 0 or not character:FindFirstChild("HumanoidRootPart") then
+		return { ok = false, reason = "지금은 이동할 수 없습니다" }
+	end
+	local target: CFrame?
+	if place == "Tree" then
+		local plotIndex = plotOf[player]
+		target = plotIndex and plots[plotIndex] and plots[plotIndex].spawn
+	elseif place == "Plaza" then
+		target = plazaCFrame()
+	else
+		target = fishingCFrame()
+	end
+	if not target then
+		return { ok = false, reason = TRAVEL_NAMES[place] .. "을(를) 찾지 못했습니다" }
+	end
+	travelCooldown[player] = now + TRAVEL_COOLDOWN
+	-- 의자(낚시 자리·포장마차)에 앉아 있으면 먼저 일으킨다
+	local seat = humanoid.SeatPart
+	if seat then
+		local weld = seat:FindFirstChild("SeatWeld")
+		if weld then
+			weld:Destroy()
+		end
+		humanoid.Sit = false
+	end
+	character:PivotTo(groundedSpawn(target, character))
+	return { ok = true, name = TRAVEL_NAMES[place] }
+end
+
 -- 플롯 주인을 정한다. 주인이 있을 때만 투표 버튼을 켜고, 클라이언트가 자기 트리를 알아보도록 UserId를 적어 둔다
 local function setPlotOwner(plotIndex: number, player: Player?)
 	local plot = plots[plotIndex]
@@ -2022,10 +2122,12 @@ function TreeService.Init()
 	Remotes.ReleaseHold.OnServerEvent:Connect(releaseHold)
 	Players.PlayerRemoving:Connect(function(player)
 		holdCooldown[player] = nil
+		travelCooldown[player] = nil
 	end)
 	Remotes.PlaceDecoration.OnServerInvoke = onPlace
 	Remotes.RemoveDecoration.OnServerInvoke = onRemove
 	Remotes.SetAutoFill.OnServerInvoke = onSetAutoFill
+	Remotes.Travel.OnServerInvoke = onTravel
 	GachaService.AfterItemAdded = onItemAdded
 
 	Players.PlayerAdded:Connect(onPlayerAdded)
