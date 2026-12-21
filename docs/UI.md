@@ -22,8 +22,8 @@ local ICONS = {
 	music = "rbxassetid://125047975849256", -- 설정 창 배경음악 줄
 	settings = "rbxassetid://109558273647021", -- 코인 칸 오른쪽 설정 버튼
 	goTree = "rbxassetid://100186608972356", -- 이동: 내 트리
-	goPlaza = "rbxassetid://128940707580259", -- 이동: 광장
-	goFishing = "rbxassetid://128940707580259", -- 이동: 빙어 체험
+	goPlaza = "rbxassetid://102923814669827", -- 이동: 광장 (assets/textures/ui/IconPlaza.png)
+	goFishing = "rbxassetid://131922932480160", -- 이동: 빙어 체험 (assets/textures/ui/IconFishing.png)
 }
 ```
 
@@ -31,6 +31,7 @@ local ICONS = {
 - 아이콘 빼기: `""`로 둔다. 닫기 버튼은 다시 `X` 글자로 나온다.
 - 크기: `MENU_ICON_SIZE = 54` (오른쪽 메뉴 칸 아이콘, 픽셀).
 - 메뉴 칸에서 아이콘을 `""`로 빼면 이름만 가운데에 크게 나온다.
+- 광장·빙어 체험 아이콘은 직접 그린 것이다. 원본은 `assets/textures/ui/IconPlaza.svg`·`IconFishing.svg`(256×256 PNG도 같이 있음). 고쳐서 다시 올리려면 `python3 tools/deploy/upload_textures.py assets/textures/ui build/ui IconPlaza`(올린 id는 `build/ui/textures.json`, 이미 있는 이름은 그 줄을 지우고 돌린다).
 
 ### 새 이미지 id 찾기
 

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+ <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f7ff"/><stop offset="1" stop-color="#8fc6ef"/></linearGradient>
+ <radialGradient id="water" cx="0.5" cy="0.4" r="0.6"><stop offset="0" stop-color="#2f78c4"/><stop offset="1" stop-color="#0d2a5a"/></radialGradient>
+ <linearGradient id="fish" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb8c8"/><stop offset="0.45" stop-color="#e9f3fa"/><stop offset="1" stop-color="#c7dcea"/></linearGradient>
+</defs>
+<g stroke="#141a30" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+ <!-- ice slab -->
+ <ellipse cx="128" cy="204" rx="110" ry="40" fill="url(#ice)"/>
+ <!-- hole -->
+ <ellipse cx="128" cy="204" rx="56" ry="20" fill="url(#water)"/>
+ <!-- fishing line -->
+ <path d="M206 20 Q214 70 168 96" fill="none" stroke-width="5"/>
+ <!-- fish leaping out of hole, curved -->
+ <path d="M70 186 Q64 120 120 88 Q160 68 182 92 Q190 104 176 112 Q150 116 128 134 Q104 156 98 190 Z" fill="url(#fish)"/>
+ <!-- tail -->
+ <path d="M70 186 L44 204 L66 160 Z" fill="#9fb8c8" stroke-width="7"/>
+ <!-- fin -->
+ <path d="M112 100 Q118 74 142 76 Q132 88 132 96 Z" fill="#9fb8c8" stroke-width="6"/>
+</g>
+<!-- back stripe (smelt) -->
+<path d="M84 160 Q96 112 150 92" fill="none" stroke="#6c8fa8" stroke-width="6" stroke-linecap="round"/>
+<!-- eye -->
+<circle cx="164" cy="94" r="8" fill="#141a30"/>
+<circle cx="166" cy="91" r="2.5" fill="#ffffff"/>
+<!-- splash -->
+<g fill="#ffffff" stroke="#141a30" stroke-width="5">
+ <circle cx="58" cy="150" r="7"/>
+ <circle cx="196" cy="168" r="8"/>
+ <circle cx="180" cy="146" r="5"/>
+</g>
+<!-- hook -->
+<path d="M168 96 L170 104" stroke="#141a30" stroke-width="5" stroke-linecap="round"/>
+<!-- ice shine -->
+<ellipse cx="62" cy="214" rx="16" ry="5" fill="#ffffff" opacity="0.9"/>
+<ellipse cx="200" cy="198" rx="10" ry="4" fill="#ffffff" opacity="0.9"/>
+</svg>

@@ -2,7 +2,7 @@
 -- 결과(잡혔는지, 무엇이 잡혔는지, 재료 빼기, 버프)는 모두 서버가 정한다. 여기서는 보여 주고 요청만 보낸다.
 --
 -- - 얼음 구멍(IceFishingZone.FishingSpot<번호>.Hole) 앞에 서면 "낚시하기" 버튼이 뜬다. 누가 쓰는 구멍이면 뜨지 않는다
--- - 포장마차(MapDecor.FoodTruck)의 VendorSpot 앞에 서면 "주문하기" 버튼이 뜬다
+-- - 포장마차(MapDecor.FoodTruck)의 VendorSpot 앞에 서거나 의자에 앉으면 화면 아래에 초록 "주문하기" 버튼이 뜬다 (요리 메뉴가 열려 있으면 숨긴다)
 -- - 화면 왼쪽 위에 켜진 요리 버프와 남은 시간이 보인다
 -- - 다른 사람이 낚시하는 모습(찌 던지기, 입질 느낌표, 물보라, 등급 연출)도 FishingEvent로 받아 내 화면에 그린다
 local ContextActionService = game:GetService("ContextActionService")
@@ -11,6 +11,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -875,8 +876,11 @@ local function refreshCook()
 	end
 end
 
+local refreshOrderButton: () -> () = function() end -- Start에서 채운다
+
 function FishingUI.SetCookOpen(open: boolean)
 	menuOpen = open
+	refreshOrderButton()
 	if ui.cookWindow then
 		ui.cookWindow.Visible = open
 		if open then
@@ -1029,14 +1033,8 @@ local function attachHole(hole: BasePart)
 end
 
 local function attachVendor(spot: BasePart)
-	if spot:FindFirstChild("FishingPrompt") then
-		return
-	end
+	-- 판매대 앞 버튼은 화면 아래 초록 "주문하기" 버튼 하나로 띄운다 (Start의 refreshOrderButton)
 	vendorSpot = spot
-	local prompt = newPrompt(spot, "주문하기", "포장마차")
-	prompt.Triggered:Connect(function()
-		FishingUI.SetCookOpen(true)
-	end)
 end
 
 local function consider(inst: Instance)
@@ -1065,8 +1063,8 @@ function FishingUI.Start()
 	buildCookWindow(gui)
 	buildBuffHud(gui)
 
-	-- 포장마차 의자(FoodSeat)에 앉으면 화면 아래에 "주문하기" 버튼을 띄운다.
-	-- 앉아 있으면 판매대 앞 버튼(ProximityPrompt)이 보이지 않아서 주문할 수 없었다
+	-- 포장마차 판매대 앞(PROMPT_DISTANCE 안)이나 의자(FoodSeat)에 있으면 화면 아래에 "주문하기" 버튼을 띄운다.
+	-- 요리 메뉴가 열려 있으면 숨긴다. 컴퓨터에서는 E 키로도 누를 수 있다
 	local seatOrder = S.button({
 		Name = "SeatOrder",
 		Text = "주문하기",
@@ -1078,8 +1076,29 @@ function FishingUI.Start()
 		Parent = gui,
 	})
 	seatOrder.Visible = false
+	local onStool = false
+	refreshOrderButton = function()
+		local near = false
+		if vendorSpot and vendorSpot.Parent then
+			local character = player.Character
+			local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+			near = root ~= nil and (root.Position - vendorSpot.Position).Magnitude <= PROMPT_DISTANCE
+		end
+		seatOrder.Visible = (near or onStool) and not menuOpen
+	end
 	seatOrder.Activated:Connect(function()
-		FishingUI.SetCookOpen(not menuOpen)
+		FishingUI.SetCookOpen(true)
+	end)
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and input.KeyCode == Enum.KeyCode.E and seatOrder.Visible then
+			FishingUI.SetCookOpen(true)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			refreshOrderButton()
+			task.wait(0.2)
+		end
 	end)
 	local seatConn: RBXScriptConnection? = nil
 	local function watchSeat(character: Model)
@@ -1092,11 +1111,11 @@ function FishingUI.Start()
 		end
 		local function refresh()
 			local seat = humanoid.SeatPart
-			local onStool = seat ~= nil and string.match(seat.Name, "^FoodSeat") ~= nil
-			seatOrder.Visible = onStool
+			onStool = seat ~= nil and string.match(seat.Name, "^FoodSeat") ~= nil
 			if onStool then
 				vendorSpot = vendorSpot or (seat :: Instance).Parent:FindFirstChild("VendorSpot", true) :: BasePart?
 			end
+			refreshOrderButton()
 		end
 		seatConn = humanoid:GetPropertyChangedSignal("SeatPart"):Connect(refresh)
 		refresh()

@@ -42,8 +42,8 @@ local ICONS = {
 	music = "rbxassetid://125047975849256", -- 설정 창 배경음악 줄 (팩 Music)
 	settings = "rbxassetid://109558273647021", -- 코인 칸 오른쪽 설정 버튼 (팩 Settings)
 	goTree = "rbxassetid://100186608972356", -- 이동: 내 트리 (팩 Home)
-	goPlaza = "rbxassetid://128940707580259", -- 이동: 광장 (팩 Teleport)
-	goFishing = "rbxassetid://128940707580259", -- 이동: 빙어 체험 (팩 Teleport)
+	goPlaza = "rbxassetid://102923814669827", -- 이동: 광장 (assets/textures/ui/IconPlaza.png)
+	goFishing = "rbxassetid://131922932480160", -- 이동: 빙어 체험 (assets/textures/ui/IconFishing.png)
 }
 local MENU_ICON_SIZE = 54 -- 오른쪽 메뉴 칸 아이콘 크기(픽셀)
 
