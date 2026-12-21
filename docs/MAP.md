@@ -1287,7 +1287,7 @@ FOOD_MODELS="FriedSmelt=build/models/FriedSmelt.rbxm SmeltSkewer=build/models/Sm
 
 ### 빙어 체험 존 소품 (Blender + Creator Store)
 
-체험 존 안팎을 소품으로 꾸민다. 결과는 `Workspace.IceFishingZone.Decor`에 들어가고, 넣는 스크립트는 `tools/deploy/place_ice_zone_props.luau`다(맨 위 `PLACES`에 자리·크기·방향). 자리는 다른 스크립트와 같은 각도(0도 = 입구 = 큰 원 쪽)와 거리로 적는다.
+체험 존 안팎을 소품으로 꾸민다(2026-12-21 v296에 게임에 넣음). 결과는 `Workspace.IceFishingZone.Decor`에 들어가고, 넣는 스크립트는 `tools/deploy/place_ice_zone_props.luau`다(맨 위 `PLACES`에 자리·크기·방향). 자리는 다른 스크립트와 같은 각도(0도 = 입구 = 큰 원 쪽)와 거리로 적는다.
 
 Blender로 만든 것 (`tools/blender/make_ice_zone_props.py`, 실사 비율의 로우폴리. 색마다 조각 하나에 Roblox 재질을 입힌다. 색·재질 표 `assets/models/map/IceZoneProps_colors.json`)
 
