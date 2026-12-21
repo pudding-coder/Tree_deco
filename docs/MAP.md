@@ -1210,7 +1210,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 | 맵에 넣는 스크립트 | `tools/deploy/place_food_truck.luau` (트럭 놓기, 충돌 상자, `VendorSpot`, 주인 자리 `VendorNpcSpot`, 빛 둘, 철판·어묵 통·그릇 위 김, Creator Store 소품 `PROPS`) |
 | Creator Store 소품 | `assets/models/store/<에셋 ID>.rbxm`: Stew `1195891917`(찌개 냄비), 떡볶이 `10868713454`(i0811i), Hotdog on a stick `92303189844731`, fish ball `5036201897`, Meatball Skewer `72922726671519` (모두 무료, 스크립트 없음) |
 | 요리 모델 | `ReplicatedStorage.FoodModels` (아래 "포장마차 요리 모델") |
-| 올린 모델 에셋 | 111433107570808 (2026-12-20, 가게 안을 분식 트럭처럼 다시 꾸밈) / 이전 108729336420394 (v281) |
+| 올린 모델 에셋 | 111433107570808 (2026-12-21 v282, 가게 안을 분식 트럭처럼 다시 꾸밈) / 이전 108729336420394 (v281) |
 
 - 메시는 닿지 않는다. `FoodTruck.Collision`의 투명 상자가 짐칸·운전석·판매대를 막는다(의자·차양 기둥은 꾸미기라 막지 않는다).
 - `VendorSpot`(판매대 앞 투명 파트)에 `주문하기` 버튼이 뜨고, 서버는 여기서 `FOOD_COOK_DISTANCE` 안에서만 요리를 받는다. 이름을 바꾸면 요리가 안 된다.
@@ -1234,7 +1234,7 @@ Roblox가 FBX 크기를 바꾸므로 `place_food_truck.luau`가 차대(`FoodTruc
 
 ### 포장마차 요리 모델 (Blender, 텍스처)
 
-요리하면 판매대 위에 나오는 네 요리는 `tools/blender/make_smelt_dishes.py`로 만든 텍스처 모델이다(2026-12-20).
+요리하면 판매대 위에 나오는 네 요리는 `tools/blender/make_smelt_dishes.py`로 만든 텍스처 모델이다(2026-12-20, v282에 게임에 넣음).
 절차적 재질(노이즈·보로노이·물결)로 칠하고 UV를 한 장에 펼쳐 Cycles로 색과 그늘(AO)을 구운 1024 텍스처 한 장을 모델 전체가 같이 쓴다.
 
 | 요리 id | 모양 | 모델 에셋 | 텍스처 이미지 |
