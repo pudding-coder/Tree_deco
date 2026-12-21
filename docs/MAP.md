@@ -1285,6 +1285,50 @@ FOOD_MODELS="FriedSmelt=build/models/FriedSmelt.rbxm SmeltSkewer=build/models/Sm
 
 텍스처를 바꿨으면 `build/models/textures.json`에서 그 줄을 지우고 `upload_textures.py`를 다시 돌린다(이미지는 데칼로 올린 뒤 안의 이미지 ID를 꺼내 쓴다).
 
+### 빙어 체험 존 소품 (Blender + Creator Store)
+
+체험 존 안팎을 소품으로 꾸민다. 결과는 `Workspace.IceFishingZone.Decor`에 들어가고, 넣는 스크립트는 `tools/deploy/place_ice_zone_props.luau`다(맨 위 `PLACES`에 자리·크기·방향). 자리는 다른 스크립트와 같은 각도(0도 = 입구 = 큰 원 쪽)와 거리로 적는다.
+
+Blender로 만든 것 (`tools/blender/make_ice_zone_props.py`, 실사 비율의 로우폴리. 색마다 조각 하나에 Roblox 재질을 입힌다. 색·재질 표 `assets/models/map/IceZoneProps_colors.json`)
+
+| 이름 | 모양 | 모델 에셋 | 놓은 곳 |
+| --- | --- | --- | --- |
+| `FishCrate` | 파란 플라스틱 상자에 은빛 빙어와 얼음 조각 | 110940173540982 | 낚시 자리 넷 옆 얼음 위, 산장 앞 길 왼쪽에 셋(둘은 쌓음) |
+| `IceBlocks` | 눈 둔덕 위 얼음 기둥과 덩어리 | 123283012265212 | 입구 기둥 아래 작게 둘, 호수 가장자리 둘(100·-112도) |
+| `WoodSled` | 앞이 말린 나무 썰매, 끈, 판자 위 눈 | 75909988095936 | 산장 앞 오른쪽 |
+| `DryingRack` | 나뭇가지 A자 틀과 매단 말린 빙어 여섯 | 105784066574830 | 산장 앞 왼쪽 옆 (벽과 나란히) |
+| `SnowBench` | 붉은 나무 벤치, 눈이 쌓임. 앉을 수 있다(투명 `BenchSeat` 둘, 벤치 몸통은 부딪히지 않아 다가가면 앉는다) | 77460548282263 | 울타리 안 눈 테두리 셋(65·-65·165도, 호수를 봄), 모닥불 쉼터 둘 |
+
+- 같은 스크립트로 만든 펭귄(`Penguin`)은 쓰지 않는다. 사용자가 Creator Store 펭귄으로 바꿨다
+- Roblox가 FBX를 100배로 들이므로 넣는 스크립트가 색 표의 크기(`models.<이름>.size`)로 되돌린다
+
+Creator Store 무료 모델 (스크립트 없음. 받은 파일 `assets/models/store/<에셋 ID>.rbxm`. 넣을 때 용접·소리·빛·보이지 않는 파트는 버리고, 모닥불만 불·연기를 남긴다)
+
+| 에셋 | 이름 (만든 사람) | 놓은 곳 |
+| --- | --- | --- |
+| 1248547871 | 25 Days of Christmas: Day 16 - Penguin (HolidayPwner). 흰 산타 모자·빨간 목도리 | 입구 밖 오른쪽, 키 7.5. 오는 사람을 본다 (체험 존 마스코트) |
+| 1428488219 | Snowman (Rlckyisms) | 입구 밖 왼쪽, 키 7 |
+| 82123545 | tent mesh (Resroo). 얼음낚시 텐트 | 호수 건너편(180도)과 남쪽(-90도) 얼음 위 |
+| 14312312046 | Fishing rods in holders (matejdakic1) | 건너편 텐트 옆 |
+| 11646010485 | Wooden Barrel Low Poly (RenanMSV) | 산장 앞 양옆 셋 |
+| 14725885274 | Stacked Logs (goodentity4568) | 산장 오른쪽 벽 옆(두 겹), 모닥불 옆 |
+| 2889936178 | Camp fire (roblox_user_182806450) | 울타리 밖 남쪽(-96도) 모닥불 쉼터. 불빛 PointLight를 더한다 |
+| 1389824471 | Snowy Pine Tree (Maxoso41) | 울타리와 벽 가로등 사이 넷(33·96·-64·-131도) |
+
+- 텐트(82123545)는 옛 메시(version 1.00)라 파트 상자(7)보다 실제 모양이 훨씬 크다(약 27 x 25 x 13). 그래서 `scale`로 직접 줄이고 `lift`로 얼음 위에 올린다
+- 눈사람은 원래 앞이 -X라 `yaw = -90`으로 돌린다
+- 비워 둔 곳: 입구 길(순간이동 자리 입구 밖 46), 낚시 구멍 둘레, 산장 문 앞 길, 트럭 앞, 벽 가로등과 전구 줄 아래
+
+```bash
+python3 tools/blender/make_ice_zone_props.py -- assets/models/map --render
+python3 tools/deploy/upload_models.py assets/models/map build/models FishCrate IceBlocks WoodSled DryingRack SnowBench
+```
+그 다음 `main`에서 (자리만 바꿀 때도 같다)
+
+```bash
+ICE_ZONE_PROPS=build/models tools/deploy/deploy.sh --publish
+```
+
 
 ---
 
