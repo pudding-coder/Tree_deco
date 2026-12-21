@@ -45,7 +45,7 @@ local ICONS = {
 
 | 이름 | 쓰이는 곳 |
 | --- | --- |
-| `panel` | 창·메뉴 버튼 배경 |
+| `panel` | 창 배경 (밝은 파랑) |
 | `panelLight` | 창 안 버튼 배경 |
 | `green` | 돌리기·사기 같은 주 버튼 |
 | `gold` | 코인 글자, 공지 테두리 |
@@ -62,10 +62,11 @@ local ICONS = {
 | 이름 | 뜻 | 지금 값 |
 | --- | --- | --- |
 | `font` | 버튼·창 제목 글꼴. `Font.new("rbxasset://fonts/families/글꼴이름.json", Enum.FontWeight.Bold)`. 한글은 Roblox 기본 한글 글꼴로 나오고 굵기만 따라간다 | `FredokaOne`, Bold |
-| `outline` | 창·버튼 테두리 색 | 진한 남색 |
-| `panelOutline` / `buttonOutline` | 테두리 두께 (0이면 없음) | 3 / 2.5 |
+| `outline` | 창·버튼 테두리 색, 글자 테두리 색 | 진한 남색 (26, 28, 62) |
+| `panelOutline` / `buttonOutline` | 테두리 두께 (0이면 없음) | 3 / 3 |
 | `panelRadius` | 창 모서리 둥글기 | 18 |
-| `shine` | 버튼 아래쪽 어둡기. 1이면 광택 없음, 작을수록 진함 | 0.78 |
+| `shine` | 버튼 아래 절반 어둡기. 위 절반은 밝고 가운데에서 딱 나뉘는 만화풍 알약 버튼. 1이면 한 색, 작을수록 진함 | 0.72 |
+| `gloss` | 버튼 왼쪽 위 흰 반짝이 투명도. 1이면 없음 | 0.35 |
 | `hoverScale` / `pressScale` | 마우스 올림 / 누름 때 크기 배율. 1이면 움직이지 않음 | 1.05 / 0.93 |
 
 `MENU_COLORS`는 오른쪽 위 메뉴 버튼(룰렛·가방·내 트리·업그레이드·상점·순위·음악, 메뉴 펼치기) 색이다.

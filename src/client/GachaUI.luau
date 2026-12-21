@@ -82,14 +82,14 @@ local DEFAULT_FRAME = "cane" -- panel()에 Frame을 안 주면 쓰는 테두리.
 local MENU_ICON_SIZE = 40 -- 오른쪽 위 메뉴 버튼 아이콘 크기(픽셀)
 
 local COLORS = {
-	panel = Color3.fromRGB(30, 42, 78), -- 창 배경
-	panelLight = Color3.fromRGB(52, 70, 120), -- 창 안 버튼·칸 배경
-	panelHover = Color3.fromRGB(78, 100, 160), -- 고른 칸·끄기 버튼
-	text = Color3.fromRGB(242, 245, 250),
-	subText = Color3.fromRGB(160, 172, 190),
-	green = Color3.fromRGB(40, 168, 92),
-	gold = Color3.fromRGB(226, 170, 40),
-	disabled = Color3.fromRGB(68, 76, 90),
+	panel = Color3.fromRGB(44, 112, 214), -- 창 배경 (밝은 파랑)
+	panelLight = Color3.fromRGB(78, 152, 240), -- 창 안 버튼·칸 배경 (하늘색)
+	panelHover = Color3.fromRGB(120, 190, 255), -- 고른 칸·끄기 버튼
+	text = Color3.fromRGB(255, 255, 255),
+	subText = Color3.fromRGB(205, 225, 250),
+	green = Color3.fromRGB(56, 204, 92),
+	gold = Color3.fromRGB(255, 200, 40),
+	disabled = Color3.fromRGB(128, 140, 165),
 	error = Color3.fromRGB(230, 80, 80),
 	errorText = Color3.fromRGB(255, 110, 110),
 }
@@ -98,11 +98,12 @@ local COLORS = {
 local THEME = {
 	-- 버튼·창 제목 글꼴. 영문·숫자는 이 글꼴, 한글은 Roblox 기본 한글 글꼴로 나오는데 굵기(Bold)는 따라간다
 	font = Font.new("rbxasset://fonts/families/FredokaOne.json", Enum.FontWeight.Bold),
-	outline = Color3.fromRGB(14, 18, 34), -- 창·버튼 테두리 색
+	outline = Color3.fromRGB(26, 28, 62), -- 창·버튼 테두리 색 (만화풍 진한 남색)
 	panelOutline = 3, -- 창 테두리 두께
-	buttonOutline = 2.5, -- 버튼 테두리 두께
+	buttonOutline = 3, -- 버튼 테두리 두께
 	panelRadius = 18, -- 창 모서리 둥글기
-	shine = 0.78, -- 버튼 아래쪽 어둡기 (1이면 그라데이션 없음, 작을수록 위가 밝고 아래가 어둡다)
+	shine = 0.72, -- 버튼 아래 절반 어둡기 (1이면 한 색, 작을수록 아래가 진하다). 위 절반은 밝게, 가운데에서 딱 나뉜다
+	gloss = 0.35, -- 버튼 왼쪽 위 반짝이 투명도 (1이면 없음)
 	hoverScale = 1.05, -- 마우스를 올리면 커지는 배율
 	pressScale = 0.93, -- 누르면 작아지는 배율
 }
@@ -224,6 +225,11 @@ local function label(props)
 	end
 	props.TextColor3 = props.TextColor3 or COLORS.text
 	props.TextSize = props.TextSize or 16
+	-- 밝은 파란 창 위에서도 읽히게 글자에 진한 테두리
+	if props.TextStrokeTransparency == nil then
+		props.TextStrokeColor3 = props.TextStrokeColor3 or THEME.outline
+		props.TextStrokeTransparency = 0.45
+	end
 	return create("TextLabel", props)
 end
 
@@ -245,7 +251,7 @@ local function panel(props)
 		Position = props.Position,
 		AnchorPoint = props.AnchorPoint,
 		BackgroundColor3 = COLORS.panel,
-		BackgroundTransparency = if look and look.fill then 1 else 0.08,
+		BackgroundTransparency = if look and look.fill then 1 else 0,
 		BorderSizePixel = 0,
 		Visible = if props.Visible == nil then true else props.Visible,
 		Parent = props.Parent,
@@ -255,7 +261,7 @@ local function panel(props)
 		create("UIStroke", { Color = THEME.outline, Thickness = THEME.panelOutline, Parent = frame })
 		create("UIGradient", {
 			Rotation = 90,
-			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 195, 210)),
+			Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(175, 195, 230)),
 			Parent = frame,
 		})
 	end
@@ -293,7 +299,7 @@ local function button(props)
 		TextSize = props.TextSize or 18,
 		TextColor3 = COLORS.text,
 		TextStrokeColor3 = THEME.outline,
-		TextStrokeTransparency = 0.55,
+		TextStrokeTransparency = 0.2,
 		Text = props.Text,
 		Parent = props.Parent,
 	})
@@ -306,13 +312,36 @@ local function button(props)
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Parent = btn,
 	})
-	-- 위가 밝고 아래가 어두운 광택 (버튼 색은 BackgroundColor3 그대로 바꿀 수 있다)
+	-- 만화풍 알약 버튼: 위 절반은 밝고 아래 절반은 진하게 딱 나뉜다 (버튼 색은 BackgroundColor3 그대로 바꿀 수 있다)
 	local shade = math.floor(255 * THEME.shine)
+	local dark = Color3.fromRGB(shade, shade, shade)
 	create("UIGradient", {
 		Rotation = 90,
-		Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(shade, shade, shade)),
+		Color = ColorSequence.new({
+			ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.55, Color3.new(1, 1, 1)),
+			ColorSequenceKeypoint.new(0.56, dark),
+			ColorSequenceKeypoint.new(1, dark),
+		}),
 		Parent = btn,
 	})
+	-- 왼쪽 위 흰 반짝이 (알약 버튼의 빛 반사)
+	if THEME.gloss < 1 then
+		local gloss = create("Frame", {
+			Name = "Gloss",
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = THEME.gloss,
+			BorderSizePixel = 0,
+			AnchorPoint = Vector2.new(0, 0),
+			Position = UDim2.new(0, 8, 0.12, 0),
+			Size = UDim2.new(0.16, 0, 0.18, 0),
+			Rotation = -8,
+			Active = false,
+			Parent = btn,
+		})
+		create("UICorner", { CornerRadius = UDim.new(1, 0), Parent = gloss })
+		create("UISizeConstraint", { MaxSize = Vector2.new(34, 9), Parent = gloss })
+	end
 	-- 마우스를 올리면 살짝 커지고, 누르면 눌린다
 	local scale = create("UIScale", { Parent = btn })
 	local function to(value: number)
@@ -387,6 +416,10 @@ local function useCloseIcon(btn: TextButton)
 	local stroke = btn:FindFirstChild("Stroke")
 	if stroke then
 		stroke.Enabled = false
+	end
+	local gloss = btn:FindFirstChild("Gloss")
+	if gloss then
+		gloss:Destroy()
 	end
 	local icon = create("ImageLabel", {
 		Name = "Icon",
