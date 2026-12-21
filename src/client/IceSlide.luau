@@ -6,7 +6,8 @@
 -- 얼음 파트: 재질이 Ice이고 닿는(CanCollide) 파트, 또는 속성 Slippery = true가 붙은 파트(나 그 모델 안 파트).
 --   발밑 재질(FloorMaterial)만 보면 얼음을 살짝 뚫고 나온 눈 바닥을 밟을 때 풀리므로 얼음 파트만 골라 광선을 쏜다.
 -- 기본 조작이 걷는 방향을 정한 뒤(물리 계산 뒤) 속도를 덮어쓰므로 조작 스크립트 순서와 상관없이 동작한다.
--- 세기는 Config.ICE_SLIDE_GRIP (작을수록 많이 미끄러진다, 0이면 끔). 보기만 바뀌고 게임 결과와 상관없다.
+-- 세기는 Config.ICE_SLIDE_GRIP (작을수록 많이 미끄러진다, 0이면 끔). 얼음에서 걷는 속도는 Config.ICE_SPEED_MULT배.
+-- 보기만 바뀌고 게임 결과와 상관없다.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -40,6 +41,7 @@ function IceSlide.Start()
 		return
 	end
 	local player = Players.LocalPlayer
+	local speedMult = if type(Config.ICE_SPEED_MULT) == "number" then Config.ICE_SPEED_MULT else 1
 
 	-- 얼음 파트 목록 (맵이 나중에 불러와져도 따라 넣는다)
 	local icy: { Instance } = {}
@@ -101,8 +103,15 @@ function IceSlide.Start()
 			return
 		end
 		-- 기본 조작이 바로 맞춘 속도(now)를 지난 속도(slide)에서 천천히 따라가게 한다
+		-- 걷는 중이면 목표 속도를 걷기 속도 × ICE_SPEED_MULT로 (얼음에서 조금 더 빠르다)
+		local target = now
+		local move = humanoid.MoveDirection
+		if move.Magnitude > 0.01 then
+			local flat = Vector3.new(move.X, 0, move.Z)
+			target = flat * humanoid.WalkSpeed * speedMult
+		end
 		local prev = slide or now
-		local nextV = prev:Lerp(now, 1 - math.exp(-grip * dt))
+		local nextV = prev:Lerp(target, 1 - math.exp(-grip * dt))
 		if nextV.Magnitude < 0.05 then
 			nextV = Vector3.zero
 		end
