@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<defs>
+ <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7cf07a"/><stop offset="0.55" stop-color="#2fc35a"/><stop offset="1" stop-color="#1a8f45"/></linearGradient>
+ <linearGradient id="gd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#137a3a"/><stop offset="1" stop-color="#0c5a2a"/></linearGradient>
+ <linearGradient id="pot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff6b7d"/><stop offset="1" stop-color="#d62845"/></linearGradient>
+ <linearGradient id="potside" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b81e3a"/><stop offset="1" stop-color="#8e1430"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff59a"/><stop offset="0.5" stop-color="#ffd23a"/><stop offset="1" stop-color="#f29a12"/></linearGradient>
+ <radialGradient id="r" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#ff8a9a"/><stop offset="1" stop-color="#d81f45"/></radialGradient>
+ <radialGradient id="b" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#9fe6ff"/><stop offset="1" stop-color="#1f8fe0"/></radialGradient>
+ <radialGradient id="y" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#fff3a0"/><stop offset="1" stop-color="#f0a210"/></radialGradient>
+ <radialGradient id="p" cx="0.35" cy="0.35" r="0.7"><stop offset="0" stop-color="#e3b0ff"/><stop offset="1" stop-color="#8a3ae0"/></radialGradient>
+</defs>
+<g stroke="#24163a" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+ <!-- pot -->
+ <path d="M170 400 L342 400 L326 482 L186 482 Z" fill="url(#pot)"/>
+ <path d="M300 400 L342 400 L326 482 L290 482 Z" fill="url(#potside)" stroke="none"/>
+ <path d="M170 400 L342 400 L326 482 L186 482 Z" fill="none"/>
+ <rect x="150" y="374" width="212" height="40" rx="14" fill="url(#gold)"/>
+ <!-- trunk -->
+ <rect x="228" y="348" width="56" height="30" fill="#9a5a2e"/>
+ <!-- tier 3 (bottom) -->
+ <path d="M256 196 L404 348 Q256 384 108 348 Z" fill="url(#gd)" transform="translate(0,10)"/>
+ <path d="M256 196 L404 348 Q256 384 108 348 Z" fill="url(#g)"/>
+ <!-- tier 2 -->
+ <path d="M256 120 L372 262 Q256 292 140 262 Z" fill="url(#gd)" transform="translate(0,10)"/>
+ <path d="M256 120 L372 262 Q256 292 140 262 Z" fill="url(#g)"/>
+ <!-- tier 1 -->
+ <path d="M256 60 L338 176 Q256 198 174 176 Z" fill="url(#gd)" transform="translate(0,10)"/>
+ <path d="M256 60 L338 176 Q256 198 174 176 Z" fill="url(#g)"/>
+</g>
+<!-- gloss on left of tiers -->
+<g fill="#ffffff" opacity="0.55">
+ <path d="M246 92 L196 164 Q206 168 214 166 L250 104 Z"/>
+ <path d="M244 152 L166 250 Q178 256 188 254 L250 168 Z"/>
+ <path d="M242 230 L136 336 Q150 342 160 340 L248 248 Z"/>
+</g>
+<!-- garlands -->
+<g fill="none" stroke="#ffd23a" stroke-width="10" stroke-linecap="round">
+ <path d="M194 168 Q250 196 318 160"/>
+ <path d="M162 252 Q240 290 352 238"/>
+ <path d="M130 338 Q240 380 382 322"/>
+</g>
+<!-- ornaments -->
+<g stroke="#24163a" stroke-width="8">
+ <circle cx="214" cy="226" r="20" fill="url(#r)"/>
+ <circle cx="300" cy="214" r="17" fill="url(#b)"/>
+ <circle cx="180" cy="310" r="20" fill="url(#y)"/>
+ <circle cx="262" cy="318" r="22" fill="url(#p)"/>
+ <circle cx="342" cy="300" r="19" fill="url(#r)"/>
+ <circle cx="252" cy="140" r="14" fill="url(#y)"/>
+</g>
+<g fill="#ffffff">
+ <circle cx="207" cy="219" r="6"/><circle cx="294" cy="208" r="5"/><circle cx="173" cy="303" r="6"/>
+ <circle cx="254" cy="310" r="7"/><circle cx="335" cy="293" r="6"/><circle cx="247" cy="135" r="4"/>
+</g>
+<!-- star -->
+<path d="M256 6 L274 44 L316 49 L285 77 L294 119 L256 98 L218 119 L227 77 L196 49 L238 44 Z" fill="url(#gold)" stroke="#24163a" stroke-width="14" stroke-linejoin="round"/>
+<path d="M246 36 L254 22 L258 52 L238 58 Z" fill="#ffffff" opacity="0.8"/>
+<!-- pot gloss -->
+<path d="M184 412 L206 412 L198 468 L190 468 Z" fill="#ffffff" opacity="0.5"/>
+<!-- sparkles -->
+<g fill="#fff4a8" stroke="#24163a" stroke-width="6" stroke-linejoin="round">
+ <path d="M412 150 Q416 172 436 176 Q416 180 412 202 Q408 180 388 176 Q408 172 412 150 Z"/>
+ <path d="M96 196 Q99 212 114 215 Q99 218 96 234 Q93 218 78 215 Q93 212 96 196 Z"/>
+</g>
+</svg>

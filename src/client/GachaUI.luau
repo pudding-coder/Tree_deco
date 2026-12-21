@@ -33,7 +33,7 @@ local LOCK_IMAGE = "rbxassetid://133145630160436" -- assets/textures/lock.png
 local ICONS = {
 	bag = "rbxassetid://95338657327605", -- 가방 버튼 (팩 Inventory)
 	upgrade = "rbxassetid://113532507482722", -- 업그레이드 버튼 (팩 Upgrade)
-	tree = "rbxassetid://100186608972356", -- 내 트리 버튼 (팩 Home)
+	tree = "rbxassetid://123924284491684", -- 꾸미기 버튼 (assets/textures/ui/IconTree.png)
 	roulette = "rbxassetid://104915011936755", -- 룰렛 버튼 (팩 Play)
 	shop = "rbxassetid://132000942692847", -- 상점 버튼 (팩 Shop)
 	coins = "rbxassetid://132123388448433", -- 오른쪽 아래 코인 칸 (팩 Coins)
@@ -42,8 +42,8 @@ local ICONS = {
 	music = "rbxassetid://125047975849256", -- 설정 창 배경음악 줄 (팩 Music)
 	settings = "rbxassetid://109558273647021", -- 코인 칸 오른쪽 설정 버튼 (팩 Settings)
 	goTree = "rbxassetid://100186608972356", -- 이동: 내 트리 (팩 Home)
-	goPlaza = "rbxassetid://102923814669827", -- 이동: 광장 (assets/textures/ui/IconPlaza.png)
-	goFishing = "rbxassetid://131922932480160", -- 이동: 빙어 체험 (assets/textures/ui/IconFishing.png)
+	goPlaza = "rbxassetid://98206181675035", -- 이동: 광장 (assets/textures/ui/IconPlaza.png)
+	goFishing = "rbxassetid://88240616717801", -- 이동: 빙어 체험 (assets/textures/ui/IconFishing.png)
 }
 local MENU_ICON_SIZE = 54 -- 오른쪽 메뉴 칸 아이콘 크기(픽셀)
 
@@ -1285,7 +1285,7 @@ end
 
 -- 트리 버튼 (업그레이드 버튼 위)
 local function buildTreeButton(gui)
-	ui.treeButton = menuTile("TreeButton", "내 트리", ICONS.tree, gui)
+	ui.treeButton = menuTile("TreeButton", "꾸미기", ICONS.tree, gui)
 end
 
 -- 트리 창: 영역별 자리 칸. 칸을 누르면 아래에 정보와 빼기 버튼
@@ -1515,7 +1515,7 @@ end
 local function buildMenu(gui)
 	-- 묶음 순서와 칸 순서는 이 표 그대로
 	ui.menuPages = {
-		{ ui.rouletteButton, ui.bagButton, ui.treeButton },
+		{ ui.rouletteButton, ui.bagButton, ui.treeButton }, -- treeButton = 꾸미기 (내 트리 창)
 		{ ui.upgradeButton, ui.shopButton, ui.leaderboardButton },
 		{ ui.travelButtons.Tree, ui.travelButtons.Plaza, ui.travelButtons.Fishing },
 	}
