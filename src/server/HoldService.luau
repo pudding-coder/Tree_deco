@@ -39,47 +39,86 @@ end
 -- 몸 구조 (R15·R6)
 ----------------------------------------------------------------
 
--- 팔 하나: 어깨 관절, 손 파츠(붙일 곳), 손 끝 위치(손 파츠 기준)와 몸통 기준 손 파츠 위치를 계산하는 데 쓰는 관절들
+-- 관절: 예전 몸(Motor6D: C0·C1)과 새 몸(AnimationConstraint: Attachment0·Attachment1, "아바타 관절 업그레이드") 둘 다 다룬다
+-- c0 = Part0 기준 관절 자리, c1 = Part1 기준 관절 자리. Part1 = Part0 * c0 * (애니메이션) * c1:Inverse()
+local function jointC0(joint): CFrame
+	return if joint:IsA("Motor6D") then joint.C0 else joint.Attachment0.CFrame
+end
+local function jointC1(joint): CFrame
+	return if joint:IsA("Motor6D") then joint.C1 else joint.Attachment1.CFrame
+end
+local function setJointC0(joint, cf: CFrame)
+	if joint:IsA("Motor6D") then
+		joint.C0 = cf
+	else
+		joint.Attachment0.CFrame = cf
+	end
+end
+local function jointPart1(joint): Instance?
+	if joint:IsA("Motor6D") then
+		return joint.Part1
+	end
+	return joint.Attachment1 and joint.Attachment1.Parent
+end
+
+-- limb을 몸에 잇는 관절 (limb 안이나 캐릭터 어디에 있든 찾는다)
+local function findJoint(character: Model, limb: Instance?)
+	if not limb then
+		return nil
+	end
+	for _, d in character:GetDescendants() do
+		if d:IsA("Motor6D") or (d:IsA("AnimationConstraint") and d.Attachment0 and d.Attachment1) then
+			if jointPart1(d) == limb then
+				return d
+			end
+		end
+	end
+	return nil
+end
+
+-- 팔 하나: 어깨 관절, 손까지 이어지는 관절들, 손 파츠(붙일 곳), 손 끝 위치(손 파츠 기준)
 local function armOf(character: Model, side: string)
 	local r15Hand = character:FindFirstChild(side .. "Hand")
-	if r15Hand then
-		local upper = character:FindFirstChild(side .. "UpperArm")
-		local lower = character:FindFirstChild(side .. "LowerArm")
-		local shoulder = upper and upper:FindFirstChild(side .. "Shoulder")
-		local elbow = lower and lower:FindFirstChild(side .. "Elbow")
-		local wrist = r15Hand:FindFirstChild(side .. "Wrist")
+	if r15Hand and r15Hand:IsA("BasePart") then
+		local shoulder = findJoint(character, character:FindFirstChild(side .. "UpperArm"))
+		local elbow = findJoint(character, character:FindFirstChild(side .. "LowerArm"))
+		local wrist = findJoint(character, r15Hand)
 		if not (shoulder and elbow and wrist) then
 			return nil
 		end
-		return {
-			shoulder = shoulder,
-			chain = { elbow, wrist },
-			hand = r15Hand,
-			tip = Vector3.new(0, -r15Hand.Size.Y / 2, 0),
-		}
+		return { shoulder = shoulder, chain = { elbow, wrist }, hand = r15Hand, tip = Vector3.new(0, -r15Hand.Size.Y / 2, 0) }
 	end
-	local torso = character:FindFirstChild("Torso")
-	local shoulder = torso and torso:FindFirstChild(side .. " Shoulder")
 	local arm = character:FindFirstChild(side .. " Arm")
-	if not (shoulder and arm) then
+	local shoulder = findJoint(character, arm)
+	if not (arm and arm:IsA("BasePart") and shoulder) then
 		return nil
 	end
 	return { shoulder = shoulder, chain = {}, hand = arm, tip = Vector3.new(0, -arm.Size.Y / 2, 0) }
 end
 
--- 어깨를 앞으로 들어 올린 C0 (몸통 X축으로 어깨 자리에서 돌린다. R6·R15 관절 축과 상관없이 같게 움직인다)
+-- 어깨를 앞으로 들어 올린 자리 (몸통 X축으로 어깨 자리에서 돌린다. 관절 축과 상관없이 같게 움직인다)
 local function raisedC0(c0: CFrame, degrees: number): CFrame
 	return CFrame.new(c0.Position) * CFrame.Angles(math.rad(degrees), 0, 0) * c0.Rotation
 end
 
+-- 팔을 든다. 원래 값을 joints에 적어 두고, 내려놓을 때 되돌린다
+local function raiseArm(arm, degrees: number, joints)
+	joints[arm.shoulder] = jointC0(arm.shoulder)
+	setJointC0(arm.shoulder, raisedC0(jointC0(arm.shoulder), degrees))
+end
+
 -- 애니메이션이 없을 때 몸통(어깨 관절 Part0) 기준 손 파츠 자리
 local function handInTorso(arm): CFrame
-	local cf = arm.shoulder.C0 * arm.shoulder.C1:Inverse()
+	local cf = jointC0(arm.shoulder) * jointC1(arm.shoulder):Inverse()
 	for _, joint in arm.chain do
-		cf = cf * joint.C0 * joint.C1:Inverse()
+		cf = cf * jointC0(joint) * jointC1(joint):Inverse()
 	end
 	return cf
 end
+
+-- 팔 관절을 못 찾는 몸: 손 대신 몸통 앞에 붙인다
+local FALLBACK_RIGHT = { hand = nil, tip = Vector3.new(0.6, -0.2, -1.4) }
+local FALLBACK_LEFT = { hand = nil, tip = Vector3.new(-0.6, -0.2, -1.4) }
 
 ----------------------------------------------------------------
 -- 모양 만들기
@@ -124,13 +163,14 @@ local function scaleTo(model: Model, longestTarget: number)
 end
 
 -- 오너먼트·토퍼: 오른손 위에 올려 든다. 정면(-Z)이 캐릭터 앞을 본다
-local function buildOneHand(character: Model, torso: BasePart, stack, deco, trait)
-	local arm = armOf(character, "Right")
-	if not arm then
-		return nil
+local function buildOneHand(character: Model, torso: BasePart, stack, deco, trait, joints, useArms: boolean)
+	local arm = if useArms then armOf(character, "Right") else nil
+	if arm then
+		local ok = pcall(raiseArm, arm, ONE_HAND_RAISE, joints)
+		if not ok then
+			arm = nil
+		end
 	end
-	local joints = { [arm.shoulder] = arm.shoulder.C0 }
-	arm.shoulder.C0 = raisedC0(arm.shoulder.C0, ONE_HAND_RAISE)
 
 	local holder = Instance.new("Model")
 	holder.Name = HELD_NAME
@@ -150,8 +190,8 @@ local function buildOneHand(character: Model, torso: BasePart, stack, deco, trai
 	model.Parent = holder
 
 	-- 몸통 기준: 손 끝 바로 위에 모델 아래쪽이 오게
-	local handCF = handInTorso(arm)
-	local tip = handCF:PointToWorldSpace(arm.tip)
+	local handCF = if arm then handInTorso(arm) else CFrame.identity
+	local tip = if arm then handCF:PointToWorldSpace(arm.tip) else FALLBACK_RIGHT.tip
 	local _, size = model:GetBoundingBox()
 	local want = CFrame.new(tip + Vector3.new(0, size.Y / 2 - 0.15, -0.1)) * CFrame.Angles(0, math.rad(deco.turn or 0), 0)
 	local world = torso.CFrame * want
@@ -160,26 +200,34 @@ local function buildOneHand(character: Model, torso: BasePart, stack, deco, trai
 	local root = newRoot(world, holder)
 	weldTogether(holder, root)
 	local weld = Instance.new("Weld")
-	weld.Part0 = arm.hand
+	weld.Part0 = if arm then arm.hand else torso
 	weld.Part1 = root
 	weld.C0 = handCF:Inverse() * want
 	weld.Parent = root
 	model.PrimaryPart = primary
 	TraitEffects.Apply(model, trait)
-	return holder, joints
+	return holder
 end
 
 -- 띠: 두 손을 앞으로 뻗고 그 사이에 늘어진 줄 (줄에 띠 모델이나 전구를 단다)
-local function buildTwoHands(character: Model, torso: BasePart, stack, deco, trait)
-	local left, right = armOf(character, "Left"), armOf(character, "Right")
-	if not (left and right) then
-		return nil
+local function buildTwoHands(character: Model, torso: BasePart, stack, deco, trait, joints, useArms: boolean)
+	local left, right = nil, nil
+	if useArms then
+		left, right = armOf(character, "Left"), armOf(character, "Right")
 	end
-	local joints = { [left.shoulder] = left.shoulder.C0, [right.shoulder] = right.shoulder.C0 }
-	left.shoulder.C0 = raisedC0(left.shoulder.C0, TWO_HAND_RAISE)
-	right.shoulder.C0 = raisedC0(right.shoulder.C0, TWO_HAND_RAISE)
-	local a = handInTorso(left):PointToWorldSpace(left.tip)
-	local b = handInTorso(right):PointToWorldSpace(right.tip)
+	if left and right then
+		local ok = pcall(function()
+			raiseArm(left, TWO_HAND_RAISE, joints)
+			raiseArm(right, TWO_HAND_RAISE, joints)
+		end)
+		if not ok then
+			left, right = nil, nil
+		end
+	else
+		left, right = nil, nil
+	end
+	local a = if left then handInTorso(left):PointToWorldSpace(left.tip) else FALLBACK_LEFT.tip - Vector3.new(0.5, 0, 0)
+	local b = if right then handInTorso(right):PointToWorldSpace(right.tip) else FALLBACK_RIGHT.tip + Vector3.new(0.5, 0, 0)
 	local mid = (a + b) / 2 - Vector3.new(0, GARLAND_SAG, 0)
 	local function at(t: number): Vector3 -- 두 손 사이 늘어진 곡선 (몸통 기준)
 		return (1 - t) ^ 2 * a + 2 * (1 - t) * t * (2 * mid - (a + b) / 2) + t ^ 2 * b
@@ -258,7 +306,7 @@ local function buildTwoHands(character: Model, torso: BasePart, stack, deco, tra
 		bandWeld.Parent = band
 		TraitEffects.Apply(band, trait, { radius = 0.5, rateScale = 0.5, light = true })
 	end
-	return holder, joints
+	return holder
 end
 
 ----------------------------------------------------------------
@@ -276,7 +324,7 @@ local function drop(player: Player)
 	end
 	for joint, c0 in info.joints do
 		if joint.Parent then
-			joint.C0 = c0
+			pcall(setJointC0, joint, c0)
 		end
 	end
 	local character = player.Character
@@ -306,18 +354,27 @@ local function pickUp(player: Player, key: string)
 		return fail("지금은 들 수 없습니다")
 	end
 	drop(player)
-	local ok, model, joints = pcall(function()
-		if deco.area == "Garland" then
-			return buildTwoHands(character, torso, stack, deco, trait)
+	-- 먼저 팔을 들어 손에 붙여 보고, 안 되면(몸 구조가 달라서 등) 팔은 그대로 두고 몸통 앞에 붙인다
+	local model, joints
+	for _, useArms in { true, false } do
+		joints = {}
+		local ok, result = pcall(function()
+			if deco.area == "Garland" then
+				return buildTwoHands(character, torso, stack, deco, trait, joints, useArms)
+			end
+			return buildOneHand(character, torso, stack, deco, trait, joints, useArms)
+		end)
+		if ok and result then
+			model = result
+			break
 		end
-		return buildOneHand(character, torso, stack, deco, trait)
-	end)
-	if not ok then
-		warn("[Hold] 장식을 손에 들지 못했습니다:", deco.id, model)
-		return fail("이 장식은 손에 들 수 없습니다")
+		warn("[Hold] 장식을 손에 들지 못했습니다:", deco.id, if useArms then "(팔 들기)" else "(몸통 앞)", result)
+		for joint, c0 in joints do
+			pcall(setJointC0, joint, c0)
+		end
 	end
 	if not model then
-		return fail("이 캐릭터는 장식을 들 수 없습니다")
+		return fail("장식을 손에 들지 못했습니다. 잠시 후에 다시 해 주세요")
 	end
 	model.Parent = character
 	held[player] = { key = key, model = model, joints = joints }
