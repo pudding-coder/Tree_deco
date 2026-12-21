@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+<defs>
+ <linearGradient id="tree" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe07a"/><stop offset="1" stop-color="#1f9b47"/></linearGradient>
+ <linearGradient id="base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b9d4f2"/></linearGradient>
+ <linearGradient id="stone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b8a6"/><stop offset="1" stop-color="#8f7864"/></linearGradient>
+ <linearGradient id="star" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff27a"/><stop offset="1" stop-color="#f5a915"/></linearGradient>
+</defs>
+<g stroke="#141a30" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+ <!-- plaza round base -->
+ <ellipse cx="128" cy="206" rx="104" ry="34" fill="url(#stone)"/>
+ <ellipse cx="128" cy="198" rx="82" ry="24" fill="url(#base)"/>
+ <!-- trunk -->
+ <rect x="114" y="168" width="28" height="30" rx="4" fill="#9a5a2e"/>
+ <!-- tree tiers -->
+ <path d="M128 92 L196 178 Q128 194 60 178 Z" fill="url(#tree)"/>
+ <path d="M128 62 L180 132 Q128 146 76 132 Z" fill="url(#tree)"/>
+ <path d="M128 36 L164 90 Q128 100 92 90 Z" fill="url(#tree)"/>
+</g>
+<!-- snow caps -->
+<g fill="#ffffff" opacity="0.95">
+ <path d="M106 88 Q128 96 150 88 L142 78 Q128 84 114 78 Z"/>
+ <path d="M90 128 Q128 140 166 128 L156 116 Q128 126 100 116 Z"/>
+</g>
+<!-- ornaments -->
+<g stroke="#141a30" stroke-width="4">
+ <circle cx="98" cy="166" r="9" fill="#ff4d6d"/>
+ <circle cx="150" cy="160" r="9" fill="#4dc3ff"/>
+ <circle cx="124" cy="140" r="8" fill="#ffd23f"/>
+ <circle cx="112" cy="112" r="7" fill="#c77dff"/>
+ <circle cx="146" cy="118" r="7" fill="#ff4d6d"/>
+ <circle cx="172" cy="172" r="7" fill="#ffd23f"/>
+</g>
+<!-- star -->
+<path d="M128 6 L137 26 L159 28 L142 42 L147 64 L128 52 L109 64 L114 42 L97 28 L119 26 Z" fill="url(#star)" stroke="#141a30" stroke-width="7" stroke-linejoin="round"/>
+<!-- shine -->
+<ellipse cx="96" cy="200" rx="22" ry="6" fill="#ffffff" opacity="0.7"/>
+</svg>
