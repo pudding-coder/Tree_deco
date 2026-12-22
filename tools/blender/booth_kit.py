@@ -645,8 +645,9 @@ for _n, _rgb in SLOT_PALETTE.items():
         MATERIAL["Slot" + _n] = SLOT_MATERIAL[_n]
 
 
-def slot_machine(b, offset, scale, max_top=None, turn=0.0):
-    """turn: z축 회전(라디안). 0이면 앞(화면·레버)이 -Y를 본다."""
+def slot_machine(b, offset, scale, max_top=None, turn=0.0, decimate=1.0):
+    """turn: z축 회전(라디안). 0이면 앞(화면·레버)이 -Y를 본다.
+    decimate: 1보다 작으면 면 수를 그 비율로 줄인다 (같은 색 칸 경계는 지킨다). 여러 대를 놓을 때 휴대폰 성능용."""
     names = list(SLOT_PALETTE)
     with bpy.data.libraries.load(SLOT_BLEND, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("SlotMachine_")]
@@ -657,7 +658,21 @@ def slot_machine(b, offset, scale, max_top=None, turn=0.0):
         if o.type != "MESH":
             continue
         bm = bmesh.new()
-        bm.from_mesh(o.data)
+        if decimate < 1.0:
+            tmp = bpy.data.objects.new("slot_tmp", o.data.copy())
+            bpy.context.scene.collection.objects.link(tmp)
+            mod = tmp.modifiers.new("dec", "DECIMATE")
+            mod.ratio = decimate
+            mod.delimit = {"UV", "SEAM"}
+            dg = bpy.context.evaluated_depsgraph_get()
+            ev = tmp.evaluated_get(dg)
+            bm.from_mesh(ev.to_mesh())
+            ev.to_mesh_clear()
+            me = tmp.data
+            bpy.data.objects.remove(tmp)
+            bpy.data.meshes.remove(me)
+        else:
+            bm.from_mesh(o.data)
         bm.transform(move @ o.matrix_basis)  # 라이브러리로 읽은 물체는 matrix_world가 비어 있다 (부모 없음)
         top = max([top] + [v.co.z for v in bm.verts])
         uv = bm.loops.layers.uv.active
