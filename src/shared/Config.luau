@@ -274,6 +274,7 @@ Config.FOOD_PLATE_WAIT = 90 -- 음식을 누르지 않고 이만큼(초) 지나�
 -- 눈뭉치 (GAME_RULES.md '눈뭉치'). 재미용이라 코인·장식에는 영향이 없다
 ----------------------------------------------------------------
 Config.SNOWBALL_GROUND_COUNT = 40 -- 광장 바닥에 떨어져 있는 눈뭉치 수
+Config.SNOWBALL_PATH_MAX = 4 -- 그중 길(광장 보도) 위에 놓이는 최대 수. 나머지는 눈 위
 Config.SNOWBALL_RESPAWN_SECONDS = 2 -- 모자라면 이 시간(초)마다 하나씩 새로 떨어진다
 Config.SNOWBALL_AREA_RADIUS = 110 -- 광장 가운데에서 이 거리(스터드) 안에 떨어진다 (트리 자리 앞까지)
 Config.SNOWBALL_SPACING = 6 -- 눈뭉치끼리 최소 간격(스터드)

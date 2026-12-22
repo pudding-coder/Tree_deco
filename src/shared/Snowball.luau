@@ -15,6 +15,19 @@ function Snowball.Aim(origin: Vector3, target: Vector3, targetVelocity: Vector3,
 	return (goal - origin) / t + Vector3.new(0, gravity * t / 2, 0), t
 end
 
+-- 캐릭터(rootCFrame)가 goal로 던질 때 손에서 나가는 자리와 처음 속도. 너무 멀면 range까지만 던진다
+function Snowball.Launch(rootCFrame: CFrame, goal: Vector3, goalVelocity: Vector3, config): (Vector3, Vector3)
+	local origin = (rootCFrame * CFrame.new(1, 1.5, -1)).Position
+	local offset = goal - origin
+	if offset.Magnitude > config.SNOWBALL_RANGE then
+		goal, goalVelocity = origin + offset.Unit * config.SNOWBALL_RANGE, Vector3.zero
+	elseif offset.Magnitude < 1 then
+		goal = origin + rootCFrame.LookVector * 5
+	end
+	local velocity = Snowball.Aim(origin, goal, goalVelocity, config.SNOWBALL_SPEED, config.SNOWBALL_GRAVITY)
+	return origin, velocity
+end
+
 -- 선분 a→b에서 point와 가장 가까운 곳까지의 거리와 그 자리(0~1)
 function Snowball.SegmentDistance(a: Vector3, b: Vector3, point: Vector3): (number, number)
 	local ab = b - a
