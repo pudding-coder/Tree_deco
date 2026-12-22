@@ -239,7 +239,7 @@ def yard_roulette():
         y.put("peppermint", px, py, r=r)
     for a0, a1 in ((285, 327), (213, 255), (33, 73), (107, 147)):
         y.fence(a0, a1)
-    y.corners([(15.8, 8.2, 12.5), (16.0, 1.5, 12.5)], [(36, 11.0), (144, 10.4), (216, 10.2), (324, 11.4)])
+    y.corners([(15.8, 8.2, 12.5), (16.0, 1.5, 12.5)], [])
     # 큰 지팡이 사탕 (리본), 작은 것
     y.put("cane", -21.6, -10.2, 0, h=11.2, r=0.88, bow_z=5.6, bow_s=1.9)
     y.put("cane", 21.6, -10.2, 180, h=11.2, r=0.88, bow_z=5.6, bow_s=1.9)
@@ -252,7 +252,6 @@ def yard_roulette():
     # 앞
     y.put("ginger_house", -9.6, -14.6, 12, s=1.02)
     y.put("ginger_man", 7.2, -13.4, 0, h=5.4)
-    y.put("deco_tree", 14.4, -13.4, h=8.0, seed=2)
     y.put("lollipops", -14.6, -14.4, 10, s=1.05)
     y.put("gifts", 10.7, -12.7, -8, seed=1, big=0.85, tol=True)
     y.lamp(-5.9, -18.4)
@@ -260,7 +259,6 @@ def yard_roulette():
     # 뒤
     y.put("ginger_house", 9.8, 14.2, 192, s=0.98)
     y.put("ginger_man", -7.3, 13.2, 180, h=5.2)
-    y.put("deco_tree", -14.2, 13.4, h=7.6, seed=5, baubles=("CandyPink", "CandyMint", "CandyWhite", "CandyYellow"))
     y.put("lollipops", 14.7, 14.0, 170, s=1.05)
     y.put("gifts", -10.7, 12.8, 172, seed=4, big=0.85, tol=True)
     y.lamp(-5.9, 17.4)
@@ -292,7 +290,7 @@ def yard_treefx():
     C = Y.MULTI
     for a0, a1 in ((287, 327), (213, 253), (33, 73), (112, 134)):
         y.fence(a0, a1, colors=C)
-    y.corners([(11.0, 6.0, 12.2), (15.0, 3.0, 12.2)], [(36, 11.2), (324, 10.6)], C)
+    y.corners([(11.0, 6.0, 12.2), (15.0, 3.0, 12.2)], [], C)
     # 큰 눈꽃 오너먼트
     y.put("ornament", -9.6, -13.2, 0, r=2.5, tilt=-0.08)
     y.put("ornament", 10.0, 13.2, 180, r=2.5, color="Teal", tilt=0.08)
@@ -303,9 +301,6 @@ def yard_treefx():
     # 사슴·트리·눈사람
     y.put("reindeer", 10.4, -13.6, -20, s=1.0)
     y.put("reindeer", -9.6, 13.4, 200, s=1.0)
-    y.put("deco_tree", 19.6, -9.4, h=9.0, seed=3)
-    y.put("deco_tree", 19.4, 9.6, h=9.6, seed=6, baubles=("CandyBlue", "CandyWhite", "RibbonGold", "Teal"))
-    y.put("deco_tree", -19.4, -7.6, h=8.4, seed=9, baubles=("RibbonGold", "CandyWhite", "CandyRed"))
     y.put("snowman", 14.6, 13.8, 165, s=0.95)
     y.put("snowman", -15.0, -11.6, 15, s=0.95, scarf="Green")
     y.put("ornament_pile", 14.8, -10.6, 0, seed=1, s=0.8, tol=True)
@@ -342,7 +337,7 @@ def yard_upgrade():
         y.put("wood_disc", px, py, r=1.75)
     for a0, a1 in ((285, 334), (206, 255), (26, 73), (107, 154)):
         y.fence(a0, a1)
-    y.corners([(14.8, 5.6, 12.5), (15.0, 1.0, 12.5)], [(36, 11.0), (144, 10.6), (330, 10.4)])
+    y.corners([(14.8, 5.6, 12.5), (15.0, 1.0, 12.5)], [])
     # 선로 바깥 앞
     y.put("nutcracker", -6.9, -15.3, 0, h=8.4)
     y.put("nutcracker", 6.9, -15.3, 0, h=8.4, coat="Navy")
@@ -356,7 +351,6 @@ def yard_upgrade():
     y.put("workbench", 11.4, 15.6, 180, s=0.95)
     y.put("rocking_horse", -11.5, 15.4, 125, s=0.95)
     y.put("gears", 16.0, 14.6, 200, s=0.85, tol=True)
-    y.put("deco_tree", -16.0, 14.6, h=6.6, seed=4, tol=True)
     # 양옆 (부스와 선로 사이는 좁아 비우고 바깥에 둔다)
     for x, yy, st in ((22.9, -6.0, 0), (22.9, 5.6, 1), (-21.9, -5.6, 2), (-21.9, 5.4, 3)):
         y.put("striped_post", x, yy, s=0.85, c0="CandyRed" if st % 2 else "Green", tol=True)
@@ -388,7 +382,7 @@ def yard_potion():
     C = ("GlowWarm", "PotionPurple", "PotionPink", "PotionBlue")
     for a0, a1 in ((286, 330), (210, 254), (30, 73), (107, 150)):
         y.fence(a0, a1, colors=C)
-    y.corners([(14.8, 5.6, 12.5), (15.0, 1.0, 12.5)], [(36, 10.6), (144, 11.2)], C)
+    y.corners([(14.8, 5.6, 12.5), (15.0, 1.0, 12.5)], [], C)
     y.put("globe", -9.0, -13.0, 0, r=2.4)
     y.put("globe", -13.8, -13.6, 0, r=1.7, base="crate", inner="tree")
     y.put("crystals", 14.0, -13.0, 0, s=1.1, seed=1)
@@ -436,20 +430,16 @@ def yard_leaderboard():
         y.put("medal_disc", px, py, r=1.8)
     for a0, a1 in ((286, 327), (213, 254), (33, 74), (106, 147)):
         y.fence(a0, a1)
-    y.corners([(15.6, 5.0, 12.2), (15.8, 1.2, 12.2)], [(36, 10.8), (144, 10.4)])
+    y.corners([(15.6, 5.0, 12.2), (15.8, 1.2, 12.2)], [])
     for f in (1, -1):  # 앞(1)과 뒤(-1)는 180도 돌린 같은 배치, 색과 순서만 다르다
         t = 0 if f > 0 else 180
         P = lambda name, x, yy, rot=0, **kw: y.put(name, f * x, f * yy, rot + t, **kw)
-        P("trumpeter", -7.3, -14.4, 14, h=7.0, coat="CandyRed" if f > 0 else "Navy", flag="Green" if f > 0 else "CandyRed")
-        P("trumpeter", 7.3, -14.4, -14, h=7.0, coat="Green" if f > 0 else "CandyRed", flag="CandyRed" if f > 0 else "Navy")
         P("medal", -10.9, -15.6, 10, tol=True)
         P("crown_stand", 10.8, -15.6, 0, s=1.05, tol=True)
         P("bleachers", -14.6, -13.4, 48, s=0.86, seed=0 if f > 0 else 2, tol=True)
         P("bleachers", 14.6, -13.4, -48, s=0.86, seed=1 if f > 0 else 3, tol=True)
         P("banner_pole", -11.3, -12.4, 0, h=9.6, color="CandyRed", tol=True)
         P("banner_pole", 11.3, -12.4, 0, h=9.6, color="Green", mark="tree", tol=True)
-        P("spotlight", -6.6, -17.5, 196, s=0.95, tol=True)
-        P("spotlight", 6.6, -17.5, 164, s=0.95, tol=True)
         P("balloons", -18.3, -8.6, 0, seed=1 + f, tol=True)
         P("balloons", 18.3, -8.6, 0, seed=4 + f, tol=True)
         y.light(f * -11, f * -14.5, 6.5, 14, 1.0)
@@ -461,11 +451,9 @@ def yard_leaderboard():
         y.put("trophy", sx * 18.5, 0, sx * 90, h=8.2, tol=True)
         y.put("star_post", sx * 20.2, -3.5, tol=True)
         y.put("star_post", sx * 20.2, 3.5, tol=True, c0="Green")
-        y.put("popper", sx * 19.6, -5.9, sx * 80, seed=1 + sx, s=0.85, tol=True)
-        y.put("popper", sx * 19.6, 5.9, sx * 100, seed=5 + sx, s=0.85, color="Green", tol=True)
         y.light(sx * 20.6, 0, 5, 13, 1.0)
     y.fill([("rosette", {"n": SEED}), ("gift", {"style": STYLE}), ("fan", {"kind": lambda r: r.choice(Y.FANS), "scarf": lambda r: r.choice(Y.PARTY[:3]), "flag": lambda r: r.choice(Y.PARTY)}),
-            ("star_post", {"h": 3.0, "c0": lambda r: r.choice(("CandyRed", "Green"))}), ("drum", {}), ("poinsettia", {"seed": SEED})], 26, k=0.9, smin=0.7, smax=0.95)
+            ("star_post", {"h": 3.0, "c0": lambda r: r.choice(("CandyRed", "Green"))}), ("drum", {}), ("poinsettia", {"seed": SEED})], 10, k=0.9, smin=0.7, smax=0.95)
     y.fill([("clump", {"seed": SEED, "r": 0.8})], 16, k=0.92, smin=0.5, smax=0.85)
     for px, py in ((0, -16.5), (0, 16.5)):  # 길 위에 떨어진 색종이
         y.b.m = T(px, py, 0) @ S(1.5, 0.9, 1)

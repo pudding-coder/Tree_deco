@@ -90,20 +90,10 @@
    120,
    70
   ],
-  "Icing": [
-   255,
-   250,
-   242
-  ],
   "Navy": [
    44,
    62,
    122
-  ],
-  "PineGreen": [
-   44,
-   104,
-   66
   ],
   "Ribbon": [
    222,
@@ -114,11 +104,6 @@
    255,
    200,
    74
-  ],
-  "SkinToy": [
-   246,
-   206,
-   170
   ],
   "Snow": [
    246,
@@ -178,7 +163,6 @@
   "GarlandLight": "Grass",
   "GlowWarm": "Neon",
   "Green": "Fabric",
-  "PineGreen": "Grass",
   "Snow": "Snow",
   "Snow2": "Snow",
   "StoneDark": "Slate",
@@ -190,41 +174,38 @@
  },
  "transparency": {},
  "meshes": {
-  "Yard2Leaderboard_BearBrown": 30.5399,
-  "Yard2Leaderboard_BearLight": 30.2886,
+  "Yard2Leaderboard_BearBrown": 30.2763,
+  "Yard2Leaderboard_BearLight": 29.7246,
   "Yard2Leaderboard_Black2": 38.5684,
   "Yard2Leaderboard_Blush": 31.4028,
   "Yard2Leaderboard_BulbBlue": 31.452,
   "Yard2Leaderboard_BulbGreen": 33.0409,
   "Yard2Leaderboard_BulbRed": 33.699,
-  "Yard2Leaderboard_CandyBlue": 43.5063,
-  "Yard2Leaderboard_CandyPink": 43.8685,
-  "Yard2Leaderboard_CandyRed": 42.9931,
-  "Yard2Leaderboard_CandyWhite": 43.3366,
-  "Yard2Leaderboard_Carrot": 33.0462,
+  "Yard2Leaderboard_CandyBlue": 38.7875,
+  "Yard2Leaderboard_CandyPink": 39.2948,
+  "Yard2Leaderboard_CandyRed": 41.01,
+  "Yard2Leaderboard_CandyWhite": 41.674,
+  "Yard2Leaderboard_Carrot": 30.4672,
   "Yard2Leaderboard_FanFox": 32.013,
   "Yard2Leaderboard_FanGrey": 31.9695,
   "Yard2Leaderboard_Garland": 32.5212,
   "Yard2Leaderboard_GarlandLight": 32.243,
-  "Yard2Leaderboard_GlowWarm": 42.2045,
-  "Yard2Leaderboard_Green": 42.9137,
-  "Yard2Leaderboard_Icing": 30.2452,
-  "Yard2Leaderboard_Navy": 26.4036,
-  "Yard2Leaderboard_PineGreen": 46.0898,
+  "Yard2Leaderboard_GlowWarm": 41.7695,
+  "Yard2Leaderboard_Green": 41.01,
+  "Yard2Leaderboard_Navy": 1.84,
   "Yard2Leaderboard_Ribbon": 38.5662,
-  "Yard2Leaderboard_RibbonGold": 43.2966,
-  "Yard2Leaderboard_SkinToy": 30.1283,
-  "Yard2Leaderboard_Snow": 47.9543,
-  "Yard2Leaderboard_Snow2": 47.7353,
+  "Yard2Leaderboard_RibbonGold": 41.24,
+  "Yard2Leaderboard_Snow": 48.3358,
+  "Yard2Leaderboard_Snow2": 47.4334,
   "Yard2Leaderboard_StoneDark": 26.2266,
   "Yard2Leaderboard_Teal": 39.5484,
-  "Yard2Leaderboard_TrGold": 42.1514,
+  "Yard2Leaderboard_TrGold": 41.4641,
   "Yard2Leaderboard_TrGoldDark": 41.2448,
-  "Yard2Leaderboard_Wood": 40.2891,
-  "Yard2Leaderboard_WoodDark": 40.8589,
-  "Yard2Leaderboard_WoodLight": 34.4822
+  "Yard2Leaderboard_Wood": 38.5075,
+  "Yard2Leaderboard_WoodDark": 38.6837,
+  "Yard2Leaderboard_WoodLight": 35.7904
  },
- "tris": 129198,
+ "tris": 92515,
  "solids": [
   [
    9.653,
@@ -387,38 +368,6 @@
    10.3
   ],
   [
-   19.846,
-   14.572,
-   0.0,
-   1.6,
-   1.6,
-   10.8
-  ],
-  [
-   -19.846,
-   14.572,
-   0.0,
-   1.6,
-   1.6,
-   10.4
-  ],
-  [
-   -7.3,
-   -14.4,
-   14,
-   2.6,
-   2.4,
-   7.0
-  ],
-  [
-   7.3,
-   -14.4,
-   -14,
-   2.6,
-   2.4,
-   7.0
-  ],
-  [
    -10.9,
    -15.6,
    10,
@@ -467,22 +416,6 @@
    9.6
   ],
   [
-   -6.6,
-   -17.5,
-   196,
-   1.33,
-   1.33,
-   3.325
-  ],
-  [
-   6.6,
-   -17.5,
-   164,
-   1.33,
-   1.33,
-   3.325
-  ],
-  [
    -18.3,
    -8.6,
    0,
@@ -497,22 +430,6 @@
    1.7,
    1.7,
    1.6
-  ],
-  [
-   7.3,
-   14.4,
-   194,
-   2.6,
-   2.4,
-   7.0
-  ],
-  [
-   -7.3,
-   14.4,
-   166,
-   2.6,
-   2.4,
-   7.0
   ],
   [
    10.9,
@@ -563,22 +480,6 @@
    9.6
   ],
   [
-   6.6,
-   17.5,
-   376,
-   1.33,
-   1.33,
-   3.325
-  ],
-  [
-   -6.6,
-   17.5,
-   344,
-   1.33,
-   1.33,
-   3.325
-  ],
-  [
    18.3,
    8.6,
    180,
@@ -619,22 +520,6 @@
    4.0
   ],
   [
-   -19.6,
-   -5.9,
-   -80,
-   1.275,
-   1.36,
-   2.55
-  ],
-  [
-   -19.6,
-   5.9,
-   -100,
-   1.275,
-   1.36,
-   2.55
-  ],
-  [
    18.5,
    0,
    90,
@@ -659,124 +544,84 @@
    4.0
   ],
   [
-   19.6,
-   -5.9,
-   80,
-   1.275,
+   -8.356,
+   13.263,
+   202.813,
+   0.401,
+   0.401,
+   2.408
+  ],
+  [
+   6.776,
+   -16.385,
+   22.123,
    1.36,
-   2.55
-  ],
-  [
-   19.6,
-   5.9,
-   100,
-   1.275,
    1.36,
-   2.55
+   1.2
   ],
   [
-   8.551,
-   -16.658,
-   -22.924,
-   0.453,
-   0.453,
-   2.716
+   -5.857,
+   14.431,
+   182.823,
+   0.91,
+   0.91,
+   1.729
   ],
   [
-   5.648,
-   15.655,
-   201.818,
-   0.53,
-   0.53,
-   2.271
+   6.506,
+   15.994,
+   209.098,
+   0.52,
+   0.52,
+   2.229
   ],
   [
-   -9.745,
-   13.602,
-   145.424,
-   0.521,
-   0.521,
-   2.233
+   -7.379,
+   -16.819,
+   -33.776,
+   2.087,
+   2.087,
+   1.707
   ],
   [
-   -5.481,
-   -16.374,
-   16.082,
-   0.808,
-   0.808,
-   1.535
+   6.148,
+   14.502,
+   150.056,
+   1.267,
+   1.267,
+   1.118
   ],
   [
-   5.338,
-   -15.183,
-   30.023,
-   0.415,
-   0.415,
-   2.488
+   -8.113,
+   -13.492,
+   -6.926,
+   0.759,
+   0.759,
+   1.443
   ],
   [
-   8.957,
-   16.803,
-   172.761,
-   0.562,
-   0.562,
-   2.41
+   -7.293,
+   17.389,
+   196.302,
+   1.815,
+   1.815,
+   1.485
   ],
   [
-   -5.26,
-   -13.783,
-   31.263,
-   0.761,
-   0.761,
-   1.446
+   8.613,
+   15.283,
+   210.035,
+   0.421,
+   0.421,
+   2.525
   ],
   [
-   9.575,
-   -13.644,
-   -30.59,
-   0.884,
-   0.884,
-   1.68
-  ],
-  [
-   -5.622,
-   16.275,
-   150.399,
-   0.497,
-   0.497,
-   2.132
-  ],
-  [
-   -9.256,
-   -13.426,
-   3.409,
-   0.584,
-   0.584,
-   2.502
-  ],
-  [
-   -8.542,
-   17.065,
-   190.586,
-   0.849,
-   0.849,
-   1.613
-  ],
-  [
-   5.666,
-   -16.416,
-   -21.138,
-   0.573,
-   0.573,
-   2.454
-  ],
-  [
-   -8.323,
-   -16.807,
-   29.896,
-   1.614,
-   1.614,
-   1.321
+   6.225,
+   17.339,
+   173.006,
+   1.197,
+   1.197,
+   1.056
   ]
  ],
  "lights": [

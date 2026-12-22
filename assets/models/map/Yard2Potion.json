@@ -302,7 +302,7 @@
   "Yard2Potion_Moon": 37.2679,
   "Yard2Potion_Navy": 25.6718,
   "Yard2Potion_Paper": 41.1195,
-  "Yard2Potion_PineGreen": 49.9629,
+  "Yard2Potion_PineGreen": 29.2128,
   "Yard2Potion_Plum": 40.619,
   "Yard2Potion_PotionBlue": 40.8227,
   "Yard2Potion_PotionGreen": 30.9295,
@@ -322,11 +322,11 @@
   "Yard2Potion_StoneDark": 43.6047,
   "Yard2Potion_Teal": 43.1013,
   "Yard2Potion_Wood": 42.4,
-  "Yard2Potion_WoodDark": 44.5842,
+  "Yard2Potion_WoodDark": 42.6093,
   "Yard2Potion_WoodDeep": 30.0232,
   "Yard2Potion_WoodLight": 30.63
  },
- "tris": 113288,
+ "tris": 109292,
  "solids": [
   [
    10.434,
@@ -487,22 +487,6 @@
    0.7,
    0.7,
    10.3
-  ],
-  [
-   21.231,
-   14.207,
-   0.0,
-   1.6,
-   1.6,
-   10.6
-  ],
-  [
-   -22.154,
-   14.207,
-   0.0,
-   1.6,
-   1.6,
-   11.2
   ],
   [
    -9.0,
