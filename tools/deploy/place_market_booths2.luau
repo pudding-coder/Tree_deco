@@ -2,9 +2,9 @@
 -- 광장 둘레 눈밭에 새 마켓 부스 네 개(tools/blender/make_market_booths2.py)를 세운다. 옛 부스 18개(MarketBooths)는 지운다.
 -- 부스는 앞뒤 양면이라 하나씩만 세운다: 앞(간판·차양)은 광장(별 기둥)을, 뒤(같은 간판)는 바깥 트리 자리 쪽을 본다.
 --   가 구역(2~122도 길 사이): 룰렛 부스
---   나 구역(122~243도): 업그레이드 부스, 트리효과 부스
---   다 구역: 리더보드 부스 (tools/blender/make_leaderboard_booth.py, 색 표는 같은 폴더의 LeaderboardBooth_colors.json)
---   다 구역(-117~2도): 물약 부스, 리더보드 부스
+--   나 구역(122~243도): 트리효과 부스
+--   나 구역: 리더보드 부스 (tools/blender/make_leaderboard_booth.py, 색 표는 같은 폴더의 LeaderboardBooth_colors.json)
+--   다 구역(-117~2도): 물약 부스, 업그레이드 부스
 -- 하나만 넣거나 바꾸기: 환경변수 BOOTHS2_ONLY=Booth2Leaderboard (여럿이면 쉼표). 나머지 부스·광장 꾸밈은 건드리지 않는다.
 -- 부스마다 앞·뒤·안에 버튼 자리(PromptSpot)가 여럿 있다. src/client/BoothPrompts.luau가 가장 가까운 것 하나에만 버튼을 띄운다.
 -- 룰렛 부스 의자 여섯 개는 앉을 수 있다(Seat).
@@ -31,9 +31,9 @@ local Enum = roblox.Enum
 local BOOTHS = {
 	{ name = "Booth2Roulette", label = "룰렛 부스", sector = "가", angle = 62, dist = 58 },
 	{ name = "Booth2TreeFx", label = "트리효과 부스", sector = "나", angle = 200, dist = 59 },
-	{ name = "Booth2Leaderboard", label = "리더보드 부스", sector = "다", angle = -28, dist = 60 },
+	{ name = "Booth2Leaderboard", label = "리더보드 부스", sector = "나", angle = 153, dist = 60 },
 	{ name = "Booth2Potion", label = "물약 부스", sector = "다", angle = -80, dist = 60 },
-	{ name = "Booth2Upgrade", label = "업그레이드 부스", sector = "나", angle = 148, dist = 60 },
+	{ name = "Booth2Upgrade", label = "업그레이드 부스", sector = "다", angle = -36, dist = 60 },
 }
 
 -- Blender 좌표(x, y, z: y는 앞이 -, z는 위)를 부스 기준 Roblox 좌표로: x = -Blender x, y = Blender z, z = Blender y (앞이 -Z)
@@ -350,7 +350,12 @@ for _, info in BOOTHS do
 	local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 	local pos = Vector3.new(center.X + dir.X * info.dist, groundY, center.Z + dir.Z * info.dist)
 	local pivot = CFrame.lookAt(pos, Vector3.new(center.X, groundY, center.Z)) -- 앞(-Z)이 광장을 본다
-	pivots[info.name] = pivot -- 전구 줄(아래 4)은 안 바꾸는 부스 자리도 쓴다
+	pivots[info.name] = pivot -- 전구 줄(아래 4)과 눈(아래 2)은 안 바꾸는 부스 자리도 쓴다
+	local boxes = {}
+	for _, bx in spec.boxes do
+		table.insert(boxes, { center = bx.cf.Position, size = bx.size, cf = bx.cf })
+	end
+	table.insert(footprints, { inv = pivot:Inverse(), name = info.name, boxes = boxes })
 	if ONLY and not onlySet[info.name] then
 		continue
 	end
@@ -414,10 +419,8 @@ for _, info in BOOTHS do
 	local collision = Instance.new("Folder")
 	collision.Name = "Collision"
 	collision.Parent = model
-	local boxes = {}
 	for _, bx in spec.boxes do
 		hiddenPart(collision, bx.name, pivot * bx.cf, bx.size, true)
-		table.insert(boxes, { center = bx.cf.Position, size = bx.size, cf = bx.cf })
 	end
 
 	-- 불빛 (밤에 Weather.luau가 MapDecor 불빛을 밝힌다)
@@ -471,7 +474,6 @@ for _, info in BOOTHS do
 	end
 	model.WorldPivot = pivot
 	model.Parent = folder
-	table.insert(footprints, { inv = pivot:Inverse(), name = model.Name, boxes = boxes })
 	print(string.format("[%s] 메시 %d개, 배율 %.5f, %s 구역 %d도 거리 %.1f, 자리 (%.1f, %.1f, %.1f)", model.Name, #meshes, k, info.sector,
 		info.angle, info.dist, pos.X, pos.Y, pos.Z))
 end
@@ -499,6 +501,17 @@ if snow then
 	local keep = store:FindFirstChild("RemovedByBooths") or Instance.new("Folder")
 	keep.Name = "RemovedByBooths"
 	keep.Parent = store
+	-- 부스를 옮겨서 이제 안 겹치는 눈은 제자리로 돌려놓는다
+	for _, d in keep:GetChildren() do
+		local path = d:GetAttribute("OriginalParent")
+		if d:IsA("BasePart") and path and not inside(d.CFrame.Position, 1) then
+			local home = snow:FindFirstChild(string.match(path, "([^%.]+)$"))
+			if home then
+				d.Parent = home
+				print("[눈] 부스가 떠난 자리의 입체 눈 하나를 되돌렸습니다")
+			end
+		end
+	end
 	for _, d in snow:GetDescendants() do
 		if d:IsA("BasePart") and d.Parent and inside(d.CFrame.Position, 1) then
 			local top = d
@@ -594,7 +607,7 @@ local TIE = {
 	Booth2Upgrade = { depth = 4.4 + 1.1, z = 13.3 },
 	Booth2TreeFx = { depth = 5.6 + 0.6, z = 12.3 },
 }
--- 리더보드 부스는 TIE에 없다: 양옆 줄(-42도·-12도)이 지붕 끝보다 바깥·위로 지나가서 묶지 않아도 된다
+-- 리더보드 부스는 TIE에 없다: 양옆 줄(138도·168도)이 지붕 끝보다 바깥·위로 지나가서 묶지 않아도 된다
 local rects = {}
 for _, info in BOOTHS do
 	if not TIE[info.name] then
