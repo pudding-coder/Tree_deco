@@ -1,0 +1,335 @@
+{
+ "colors": {
+  "LbWood": [
+   122,
+   70,
+   44
+  ],
+  "LbWoodAlt": [
+   108,
+   60,
+   38
+  ],
+  "LbWoodDark": [
+   78,
+   42,
+   28
+  ],
+  "LbCrate": [
+   128,
+   78,
+   48
+  ],
+  "LbCrateDark": [
+   92,
+   54,
+   34
+  ],
+  "LbSnow": [
+   244,
+   246,
+   255
+  ],
+  "LbGold": [
+   246,
+   188,
+   62
+  ],
+  "LbGoldDark": [
+   206,
+   142,
+   38
+  ],
+  "LbSilver": [
+   206,
+   212,
+   226
+  ],
+  "LbSilverDark": [
+   150,
+   156,
+   176
+  ],
+  "LbBronze": [
+   214,
+   130,
+   78
+  ],
+  "LbBronzeDark": [
+   160,
+   88,
+   50
+  ],
+  "LbGreen": [
+   22,
+   70,
+   48
+  ],
+  "LbRow": [
+   26,
+   44,
+   40
+  ],
+  "LbRowEdge": [
+   62,
+   88,
+   74
+  ],
+  "LbRed": [
+   196,
+   30,
+   42
+  ],
+  "LbRedDark": [
+   142,
+   18,
+   32
+  ],
+  "LbCream": [
+   255,
+   240,
+   216
+  ],
+  "LbDrum": [
+   176,
+   24,
+   38
+  ],
+  "LbCarpet": [
+   178,
+   24,
+   36
+  ],
+  "LbCarpetIn": [
+   160,
+   18,
+   32
+  ],
+  "LbLeaf": [
+   44,
+   118,
+   62
+  ],
+  "LbLeafLight": [
+   84,
+   156,
+   82
+  ],
+  "LbTree": [
+   62,
+   140,
+   78
+  ],
+  "LbTreeDark": [
+   40,
+   110,
+   66
+  ],
+  "LbGiftGreen": [
+   74,
+   116,
+   62
+  ],
+  "LbGiftGold": [
+   232,
+   176,
+   84
+  ],
+  "LbGiftRed": [
+   200,
+   34,
+   46
+  ],
+  "LbRibbonCream": [
+   255,
+   232,
+   190
+  ],
+  "LbRibbonRed": [
+   206,
+   30,
+   44
+  ],
+  "LbRibbonGold": [
+   250,
+   200,
+   96
+  ],
+  "LbBar": [
+   150,
+   134,
+   126
+  ],
+  "LbBarFill": [
+   255,
+   240,
+   214
+  ],
+  "LbWhite": [
+   250,
+   250,
+   246
+  ],
+  "LbDigit": [
+   72,
+   48,
+   36
+  ],
+  "LbIron": [
+   44,
+   40,
+   48
+  ],
+  "LbStar": [
+   255,
+   224,
+   116
+  ],
+  "LbGlow": [
+   255,
+   214,
+   130
+  ],
+  "LbGlowStar": [
+   255,
+   240,
+   170
+  ],
+  "LbGlowGold": [
+   255,
+   200,
+   84
+  ],
+  "LbGlass": [
+   226,
+   238,
+   255
+  ],
+  "LbBerry": [
+   214,
+   36,
+   44
+  ]
+ },
+ "materials": {
+  "LbWood": "Wood",
+  "LbWoodAlt": "Wood",
+  "LbWoodDark": "Wood",
+  "LbCrate": "Wood",
+  "LbCrateDark": "Wood",
+  "LbSnow": "Snow",
+  "LbGold": "Metal",
+  "LbGoldDark": "Metal",
+  "LbSilver": "Metal",
+  "LbSilverDark": "Metal",
+  "LbBronze": "Metal",
+  "LbBronzeDark": "Metal",
+  "LbRed": "Fabric",
+  "LbRedDark": "Fabric",
+  "LbCream": "Fabric",
+  "LbCarpet": "Fabric",
+  "LbCarpetIn": "Fabric",
+  "LbLeaf": "Grass",
+  "LbLeafLight": "Grass",
+  "LbTree": "Grass",
+  "LbTreeDark": "Grass",
+  "LbIron": "Metal",
+  "LbGlow": "Neon",
+  "LbGlowStar": "Neon",
+  "LbGlowGold": "Neon",
+  "LbGlass": "Glass"
+ },
+ "transparency": {
+  "LbGlass": 0.72
+ },
+ "booths": {
+  "Booth2Leaderboard": {
+   "lo": [
+    -19.356,
+    -13.338,
+    -0.204
+   ],
+   "hi": [
+    19.356,
+    13.338,
+    18.433
+   ],
+   "tris": 225656,
+   "meshes": {
+    "Booth2Leaderboard_M1_LbBar": 9.9,
+    "Booth2Leaderboard_M2_LbBarFill": 4.388,
+    "Booth2Leaderboard_M3_LbBerry": 33.4316,
+    "Booth2Leaderboard_M4_LbBronze": 14.16,
+    "Booth2Leaderboard_M5_LbBronzeDark": 13.88,
+    "Booth2Leaderboard_M6_LbCarpet": 24.0,
+    "Booth2Leaderboard_M7_LbCarpetIn": 22.1,
+    "Booth2Leaderboard_M8_LbCrate": 29.16,
+    "Booth2Leaderboard_M9_LbCrateDark": 29.3,
+    "Booth2Leaderboard_M10_LbCream": 30.4856,
+    "Booth2Leaderboard_M11_LbDigit": 15.86,
+    "Booth2Leaderboard_M12_LbDrum": 15.4,
+    "Booth2Leaderboard_M13_LbGiftGold": 19.75,
+    "Booth2Leaderboard_M14_LbGiftGreen": 20.46,
+    "Booth2Leaderboard_M15_LbGiftRed": 30.31,
+    "Booth2Leaderboard_M16_LbGlass": 25.24,
+    "Booth2Leaderboard_M17_LbGlow": 35.9267,
+    "Booth2Leaderboard_M18_LbGlow": 35.9267,
+    "Booth2Leaderboard_M19_LbGlowGold": 33.3315,
+    "Booth2Leaderboard_M20_LbGlowStar": 28.7967,
+    "Booth2Leaderboard_M21_LbGold": 30.2115,
+    "Booth2Leaderboard_M22_LbGold": 36.4188,
+    "Booth2Leaderboard_M23_LbGold": 30.2115,
+    "Booth2Leaderboard_M24_LbGoldDark": 27.46,
+    "Booth2Leaderboard_M25_LbGreen": 13.4376,
+    "Booth2Leaderboard_M26_LbIron": 30.2142,
+    "Booth2Leaderboard_M27_LbLeaf": 31.5044,
+    "Booth2Leaderboard_M28_LbLeafLight": 31.0657,
+    "Booth2Leaderboard_M29_LbRed": 23.4,
+    "Booth2Leaderboard_M30_LbRedDark": 24.62,
+    "Booth2Leaderboard_M31_LbRibbonCream": 29.8079,
+    "Booth2Leaderboard_M32_LbRibbonGold": 30.3611,
+    "Booth2Leaderboard_M33_LbRibbonRed": 24.77,
+    "Booth2Leaderboard_M34_LbRow": 11.12,
+    "Booth2Leaderboard_M35_LbRowEdge": 11.2,
+    "Booth2Leaderboard_M36_LbSilver": 14.16,
+    "Booth2Leaderboard_M37_LbSilverDark": 13.88,
+    "Booth2Leaderboard_M38_LbSnow": 29.2398,
+    "Booth2Leaderboard_M39_LbSnow": 38.7114,
+    "Booth2Leaderboard_M40_LbSnow": 29.197,
+    "Booth2Leaderboard_M41_LbStar": 28.5912,
+    "Booth2Leaderboard_M42_LbTree": 35.9695,
+    "Booth2Leaderboard_M43_LbTreeDark": 36.5973,
+    "Booth2Leaderboard_M44_LbWhite": 11.1939,
+    "Booth2Leaderboard_M45_LbWood": 31.2,
+    "Booth2Leaderboard_M46_LbWoodAlt": 23.9985,
+    "Booth2Leaderboard_M47_LbWoodDark": 32.9
+   },
+   "bars": [
+    {
+     "rank": 1,
+     "x0": -0.25,
+     "x1": 4.95,
+     "y": -0.97,
+     "z": 9.95,
+     "h": 0.78
+    },
+    {
+     "rank": 2,
+     "x0": -0.25,
+     "x1": 4.95,
+     "y": -0.97,
+     "z": 8.55,
+     "h": 0.78
+    },
+    {
+     "rank": 3,
+     "x0": -0.25,
+     "x1": 4.95,
+     "y": -0.97,
+     "z": 7.15,
+     "h": 0.78
+    }
+   ]
+  }
+ }
+}

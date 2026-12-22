@@ -1651,7 +1651,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 | 모델 만드는 스크립트 | `tools/blender/make_market_booths2.py` (공통 조각 `tools/blender/booth_kit.py`) |
 | 모델 파일 | `assets/models/map/Booth2*.fbx`, `MarketBooths2.blend`, 색 표 `MarketBooths2_colors.json` |
 | 맵에 넣는 스크립트 | `tools/deploy/place_market_booths2.luau` |
-| 올린 모델 에셋 | 룰렛 `86183029264850`, 물약 `76725784312673`, 업그레이드 `129884085271448`, 트리효과 `121859545177503` |
+| 올린 모델 에셋 | 룰렛 `86183029264850`, 물약 `76725784312673`, 업그레이드 `129884085271448`, 트리효과 `121859545177503`, 리더보드 `127887128343244` |
 
 **모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다. Blender는 `pip install bpy`로 받은 Python 모듈을 쓴다)
 
@@ -1664,6 +1664,30 @@ python3 tools/deploy/upload_models.py assets/models/map build/models Booth2Roule
 ```bash
 MARKET_BOOTHS2=build/models tools/deploy/deploy.sh --publish
 ```
+
+### 리더보드 부스 `Booth2Leaderboard`
+
+시안 그림(`리더보드 부스`, 2026-12-22)을 그대로 옮긴 순위 부스. **가운데 벽을 두고 앞(광장)과 뒤(트리 구역)가 똑같은 정면**이라 양쪽에서 간판·순위 판·시상대가 다 보인다. 간판에는 시안처럼 글자가 없다(빛나는 트리와 월계수).
+
+- 자리: 나 구역 153도, 별 기둥에서 60 (트리효과 부스 옆). 크기(눈 더미 포함) 38.7 x 26.7, 높이 18.4. 양옆 전구 줄(String9·10)은 지붕 끝보다 위로 지나가서 묶지 않는다.
+- 있는 것(앞뒤 각각): 눈 덮인 둥근 지붕, 가랜드·큰 전구·리본, 금 테 초록 간판, 빨강·하양 차양 12줄, 순위 판(왕관·월계수 숫자·트리·막대), 걸개, 빛나는 눈꽃, 기둥 등불, 1·2·3위 시상대와 금·은·동 트로피, 레드카펫, 벨벳 줄, 빛나는 별, 선물, 스노볼, 눈 쌓인 트리 넷.
+- **순위 판에는 전체 서버 최고 트리 가치 1~3위의 이름과 값이 나온다** (`src/server/LeaderboardBooth.luau`, `LeaderboardService`가 목록을 새로 받을 때마다 고침). 밝은 막대 길이는 1위 값에 대한 비율이다. 글자 자리는 투명 파트 `RankBar`(속성 `Rank`)이고, 순위가 아직 없으면 모델의 기본 막대가 보인다.
+- 버튼 `순위 열기`: 앞뒤 레드카펫 위에서 순위 창(전체 트리 가치 탭)을 연다.
+- 미리보기: `assets/models/map/LeaderboardBooth_front.png`·`_side.png`·`_back.png`
+
+| 무엇 | 어디 |
+| --- | --- |
+| 모델 만드는 스크립트 | `tools/blender/make_leaderboard_booth.py` (공통 조각 `booth_kit.py`) |
+| 모델 파일 | `assets/models/map/Booth2Leaderboard.fbx`, `LeaderboardBooth.blend`, 색 표 `LeaderboardBooth_colors.json` |
+| 맵에 넣는 스크립트 | `tools/deploy/place_market_booths2.luau` (`BOOTHS2_ONLY=Booth2Leaderboard`면 이 부스만 넣고 나머지는 그대로 둔다. 여럿이면 쉼표) |
+
+```bash
+python tools/blender/make_leaderboard_booth.py -- assets/models/map          # 미리보기까지: 끝에 --render
+python3 tools/deploy/upload_models.py assets/models/map build/models Booth2Leaderboard
+LEADERBOARD_BOOTH=build/models tools/deploy/deploy.sh --publish               # main에서
+```
+
+부스를 모두 다시 넣을 때(`MARKET_BOOTHS2=`)는 `build/models`에 `Booth2Leaderboard.rbxm`도 있어야 한다.
 
 옛 부스 스크립트(`make_market_booths.py`, `place_market_booths.luau`, `MARKET_BOOTHS=`)는 남아 있지만 쓰면 새 부스를 옛 18개로 되돌리므로 쓰지 않는다.
 

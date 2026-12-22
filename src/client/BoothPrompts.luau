@@ -2,6 +2,7 @@
 -- - 룰렛 부스: 룰렛 창 (슬롯머신 의자마다)
 -- - 물약 부스·업그레이드 부스: 업그레이드 창 (물약은 업그레이드 창 안에 있다)
 -- - 트리효과 부스: 상점 창 (트리 효과·바닥 아이템)
+-- - 리더보드 부스: 순위 창 (전체 트리 가치 탭)
 -- 부스에서 멀어지면 그 부스로 연 창을 닫는다(룰렛이 돌아가는 중이면 그대로 둔다).
 -- 버튼 자리는 부스마다 여러 개 있는 투명 파트 PromptSpot이다(tools/deploy/place_market_booths2.luau가 만든다).
 -- 같은 키(E) 버튼은 가장 가까운 것 하나만 보인다(Exclusivity OnePerButton).
@@ -23,6 +24,7 @@ local KINDS = {
 	Potion = { kind = "potion", action = "물약 열기", object = "물약 부스" },
 	Upgrade = { kind = "upgrade", action = "업그레이드 열기", object = "업그레이드 부스" },
 	TreeFx = { kind = "treefx", action = "트리 효과 열기", object = "트리효과 부스" },
+	Leaderboard = { kind = "leaderboard", action = "순위 열기", object = "리더보드 부스" },
 }
 
 local opened = nil -- { kind, model } 부스 버튼으로 연 창
