@@ -271,6 +271,21 @@ Config.FOOD_PLATE_LINGER = 2 -- 다 먹은 빈 접시가 남아 있는 시간(�
 Config.FOOD_PLATE_WAIT = 90 -- 음식을 누르지 않고 이만큼(초) 지나면 먹다 만 접시를 치운다 (마지막으로 먹은 때부터)
 
 ----------------------------------------------------------------
+-- 눈뭉치 (GAME_RULES.md '눈뭉치'). 재미용이라 코인·장식에는 영향이 없다
+----------------------------------------------------------------
+Config.SNOWBALL_GROUND_COUNT = 40 -- 광장 바닥에 떨어져 있는 눈뭉치 수
+Config.SNOWBALL_RESPAWN_SECONDS = 2 -- 모자라면 이 시간(초)마다 하나씩 새로 떨어진다
+Config.SNOWBALL_AREA_RADIUS = 110 -- 광장 가운데에서 이 거리(스터드) 안에 떨어진다 (트리 자리 앞까지)
+Config.SNOWBALL_SPACING = 6 -- 눈뭉치끼리 최소 간격(스터드)
+Config.SNOWBALL_PICKUP_DISTANCE = 3.5 -- 이만큼 가까이 가면 저절로 줍는다
+Config.SNOWBALL_CARRY_MAX = 5 -- 한 번에 들 수 있는 수
+Config.SNOWBALL_THROW_COOLDOWN = 0.5 -- 던지고 다시 던질 수 있을 때까지(초)
+Config.SNOWBALL_SPEED = 80 -- 날아가는 빠르기(스터드/초)
+Config.SNOWBALL_GRAVITY = 60 -- 아래로 휘는 정도
+Config.SNOWBALL_RANGE = 90 -- 겨냥할 수 있는 최대 거리(스터드)
+Config.SNOWBALL_HIT_RADIUS = 2.8 -- 몸통 가운데에서 이 거리 안을 지나가면 맞은 것으로 친다
+
+----------------------------------------------------------------
 -- 로벅스
 -- 가격(_PRICE)은 화면 표시·문서용이다. 실제 결제 가격은 Roblox 크리에이터 대시보드에서
 -- 게임패스·개발자 상품마다 정하므로, 가격을 바꿀 때는 대시보드와 이 파일을 같이 고친다.
