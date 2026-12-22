@@ -674,7 +674,8 @@ local function onPlayerAdded(player: Player)
 	if PlayerData.IsListed(Config.TEST_GIFT_NAMES, player) then
 		giveTestGifts(profile)
 	end
-	if IS_STUDIO and Config.STUDIO_GIVE_ALL_TREE_EFFECTS then
+	-- 상점 트리 효과·바닥 아이템을 전부 산 상태로 (Studio, 또는 Config.TEST_GIFT_NAMES 계정은 실제 서버에서도)
+	if (IS_STUDIO and Config.STUDIO_GIVE_ALL_TREE_EFFECTS) or PlayerData.IsListed(Config.TEST_GIFT_NAMES, player) then
 		local given = {}
 		for _, fx in Catalog.TreeEffects do
 			if not fx.retired and not profile.ownedEffects[fx.id] then
@@ -683,7 +684,7 @@ local function onPlayerAdded(player: Player)
 			end
 		end
 		if #given > 0 then
-			print("[PlayerData] Studio 테스트: 상점 트리 효과를 전부 넣었습니다: " .. table.concat(given, ", "))
+			print("[PlayerData] 테스트: 상점 트리 효과를 전부 넣었습니다: " .. table.concat(given, ", "))
 		end
 	end
 	profiles[player] = profile

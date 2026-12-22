@@ -22,7 +22,7 @@ Config.DEMO_LUCK_NAMES = "" -- 시연용: 이 계정 이름 또는 UserId(여러
 Config.DEMO_LUCK_MULT = 10 -- 시연 계정 행운 배수에 곱하는 값
 Config.DEMO_GIVE_ALL_NAMES = "" -- 시연용: 이 계정 이름 또는 UserId(여러 명이면 쉼표로 구분)가 접속하면 Studio·실제 서버 모두에서 뽑을 수 있는 모든 장식을 하나씩(기본 특성) 가방에 넣고 가방 칸을 늘린다. 이미 가진 장식은 건너뛴다. 끄려면 ""
 Config.STUDIO_GIVE_ALL_TREE_EFFECTS = true -- Studio 테스트: 접속하면 상점의 트리 효과·바닥 아이템을 전부 산 상태로 만든다(켜기는 상점에서). 실제 서버에서는 동작하지 않는다
-Config.TEST_GIFT_NAMES = "buuuooogg" -- 테스트용: 이 계정 이름 또는 UserId(쉼표로 구분)가 접속하면 Studio·실제 서버 모두에서 TEST_GIFT_DECORATIONS를 하나씩(기본 특성) 가방에 넣는다. 이미 가방이나 트리에 있는 장식은 건너뛴다. 끄려면 ""
+Config.TEST_GIFT_NAMES = "buuuuuuooog" -- 테스트용: 이 계정 이름 또는 UserId(쉼표로 구분)가 접속하면 Studio·실제 서버 모두에서 TEST_GIFT_DECORATIONS를 하나씩(기본 특성) 가방에 넣고, 상점의 트리 효과·바닥 아이템을 전부 산 상태로 만든다(켜기는 상점에서). 이미 가방이나 트리에 있는 장식은 건너뛴다. 끄려면 ""
 Config.TEST_GIFT_DECORATIONS = "LuckyFish,TakeLKeycap,BreadSeullangi,DubaiCookieKeyring,HanMochi,BukangiKeyring,EnterKey,GoldenKeyboard" -- 테스트로 넣어 줄 장식 id (쉼표로 구분)
 
 ----------------------------------------------------------------
