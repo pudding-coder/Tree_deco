@@ -44,14 +44,14 @@ local ICONS = {
 	music = "rbxassetid://97340698373521", -- 설정 창 배경음악 줄 (팩 CarolMusic)
 	settings = "rbxassetid://138953308128297", -- 코인 칸 오른쪽 설정 버튼 (팩 WinterSettings)
 	goTree = "rbxassetid://105422012481831", -- 이동: 내 트리 (팩 GingerbreadHome)
-	goPlaza = "rbxassetid://98206181675035", -- 이동: 광장 (assets/textures/ui/IconPlaza.png)
-	goFishing = "rbxassetid://88240616717801", -- 이동: 빙어 체험 (assets/textures/ui/IconFishing.png)
+	goPlaza = "rbxassetid://98727369297434", -- 이동: 광장 (Creator Store PinPointer 108900641027782, 빨간 핀)
+	goFishing = "rbxassetid://102305201020426", -- 이동: 빙어 체험 (Creator Store 낚싯대 꽂힌 양동이 96387211429214)
 }
 -- 위 아이콘을 못 불러오면(이 게임에 사용 권한이 없을 때 등) 대신 쓰는 예전 아이콘 (Basic_UI_Pack 등)
 local ICONS_FALLBACK = {
 	bag = "rbxassetid://95338657327605",
 	upgrade = "rbxassetid://113532507482722",
-	tree = "rbxassetid://123924284491684",
+	tree = "rbxassetid://138698277249654", -- Creator Store 초록 트리 (84377319257324)
 	roulette = "rbxassetid://104915011936755",
 	shop = "rbxassetid://132000942692847",
 	coins = "rbxassetid://132123388448433",
@@ -87,17 +87,17 @@ local DEFAULT_FRAME = "cane" -- panel()에 Frame을 안 주면 쓰는 테두리.
 
 -- 룰렛 창의 금색 슬롯머신 틀 (Creator Store 95758913233385, 오른쪽 손잡이 포함). 릴 3칸을 이 틀의 창 3개에 맞춘다
 -- 원본 그림 549x452 기준 픽셀: windows는 창 3개의 왼쪽·오른쪽 x, top/bottom은 창의 위·아래 y
--- scaleX: 가로 배율 (세로는 릴 높이에 맞춰 정해진다). 크면 칸이 넓어지고 틀이 창 밖으로 더 나간다
+-- 가로 배율은 틀(손잡이 포함)이 룰렛 창 폭(SLOT_WINDOW_W)에 꼭 맞게, 세로는 릴 높이에 맞춰 정해진다
 local SLOT_FRAME = {
 	image = "rbxassetid://77226824233071",
 	size = Vector2.new(549, 452),
 	windows = { { 57, 144 }, { 189, 286 }, { 336, 418 } },
 	top = 176,
 	bottom = 395,
-	scaleX = 1.15,
 	inset = 3, -- 칸을 창보다 이만큼 안쪽으로 (금색 테두리가 보이게)
 	cropLeft = 18, -- 원본 왼쪽 위에 검은 세로줄이 있어 왼쪽 18px은 잘라 쓴다
 }
+local SLOT_WINDOW_W = 660 -- 룰렛 창 폭. 넓히면 슬롯머신 틀과 릴 칸이 같이 커진다
 
 local MENU_ICON_SIZE = 54 -- 오른쪽 메뉴 칸 아이콘 크기(픽셀)
 
@@ -513,7 +513,7 @@ local REEL_ROW_H = 74 -- 슬롯 한 칸 높이(픽셀). 칸 안에서 위에서 
 local function buildSlot(gui)
 	local slot = panel({
 		Name = "Slot",
-		Size = UDim2.fromOffset(520, 358),
+		Size = UDim2.fromOffset(SLOT_WINDOW_W, 394),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -20),
 		Visible = false, -- 룰렛 버튼으로 열고 닫는다
@@ -538,29 +538,40 @@ local function buildSlot(gui)
 		Parent = slot,
 	})
 
+	-- 닫기 버튼: 오른쪽 위는 슬롯머신 손잡이 자리라, 창 오른쪽 위 모서리에 걸쳐 놓는다
+	ui.slotClose = button({
+		Text = "X",
+		TextSize = 20,
+		Size = UDim2.fromOffset(40, 40),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, 6, 0, -6), -- 창 안쪽 여백(12) 바깥, 모서리 위
+		Parent = slot,
+	})
+	ui.slotClose.ZIndex = 3 -- 손잡이·테두리 그림보다 앞
+
 	-- 오른쪽 위: 지금 행운 배수와 한 번 돌리는 데 걸리는 시간 (업그레이드·물약이 반영된 값)
 	ui.spinStats = label({
 		Text = "",
 		TextSize = 13,
 		TextColor3 = COLORS.subText,
-		Size = UDim2.new(0.5, 0, 0, 28),
+		Size = UDim2.new(0.5, -80, 0, 28),
 		Position = UDim2.fromScale(0.5, 0),
-		TextXAlignment = Enum.TextXAlignment.Right,
+		TextXAlignment = Enum.TextXAlignment.Right, -- 오른쪽 끝은 슬롯머신 손잡이 자리
 		Parent = slot,
 	})
 
 	-- 슬롯 3칸: 특성 · 크기 · 장식. 금색 슬롯머신 틀(SLOT_FRAME)의 창 3개에 맞춰 놓는다
-	local REELS_TOP = 44
+	local REELS_TOP = 80 -- 손잡이 끝이 창 안에 들어오게
 	local REELS_H = 96
-	local sx = SLOT_FRAME.scaleX
+	-- 틀(손잡이 포함)이 창 안쪽 폭(창 폭 - 여백 24)에 꼭 맞게 가로 배율을 정한다
+	local sx = (SLOT_WINDOW_W - 24) / (SLOT_FRAME.size.X - SLOT_FRAME.cropLeft)
 	local sy = REELS_H / (SLOT_FRAME.bottom - SLOT_FRAME.top)
 	local firstX = SLOT_FRAME.windows[1][1]
 	local reelsW = (SLOT_FRAME.windows[3][2] - firstX) * sx
 	local reels = create("Frame", {
 		Name = "Reels",
 		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, REELS_TOP),
+		Position = UDim2.fromOffset((firstX - SLOT_FRAME.cropLeft) * sx, REELS_TOP),
 		Size = UDim2.fromOffset(reelsW, REELS_H),
 		Parent = slot,
 	})
@@ -666,7 +677,7 @@ local function buildSlot(gui)
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.subText,
 		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 166),
+		Position = UDim2.fromOffset(0, 202),
 		Parent = slot,
 	})
 
@@ -675,7 +686,7 @@ local function buildSlot(gui)
 		Text = "무료 돌리기",
 		Color = COLORS.green,
 		Size = UDim2.new(0.5, -6, 0, 54),
-		Position = UDim2.fromOffset(0, 194),
+		Position = UDim2.fromOffset(0, 230),
 		Parent = slot,
 	})
 	ui.coinButton = button({
@@ -683,7 +694,7 @@ local function buildSlot(gui)
 		Text = "코인 돌리기",
 		Color = COLORS.gold,
 		Size = UDim2.new(0.5, -6, 0, 54),
-		Position = UDim2.new(0.5, 6, 0, 194),
+		Position = UDim2.new(0.5, 6, 0, 230),
 		Parent = slot,
 	})
 
@@ -694,7 +705,7 @@ local function buildSlot(gui)
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.subText,
 		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 256),
+		Position = UDim2.fromOffset(0, 292),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = slot,
 	})
@@ -702,7 +713,7 @@ local function buildSlot(gui)
 		Name = "AutoSell",
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 34),
-		Position = UDim2.fromOffset(0, 274),
+		Position = UDim2.fromOffset(0, 310),
 		Parent = slot,
 	})
 	create("UIListLayout", {
@@ -759,7 +770,7 @@ local function buildSlot(gui)
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.errorText,
 		Size = UDim2.new(1, 0, 0, 20),
-		Position = UDim2.fromOffset(0, 312),
+		Position = UDim2.fromOffset(0, 348),
 		Parent = slot,
 	})
 end
@@ -1814,7 +1825,7 @@ local function buildUI()
 		ui.coins.Size = UDim2.new(1, -40, 1, 0)
 		ui.coins.Position = UDim2.fromOffset(40, 0)
 	end
-	for _, btn in { ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose, ui.leaderboardClose, ui.settingsClose } do
+	for _, btn in { ui.slotClose, ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose, ui.leaderboardClose, ui.settingsClose } do
 		useCloseIcon(btn)
 	end
 	for _, area in TREE_AREAS do
@@ -3697,6 +3708,9 @@ function GachaUI.Start()
 	end)
 	ui.rouletteButton.Activated:Connect(function()
 		setRouletteOpen(not ui.slot.Visible)
+	end)
+	ui.slotClose.Activated:Connect(function()
+		setRouletteOpen(false)
 	end)
 	ui.bagButton.Activated:Connect(function()
 		setInventoryOpen(not ui.inventory.Visible)
