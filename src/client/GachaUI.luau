@@ -4112,7 +4112,7 @@ end
 -- 룰렛을 돌리기 시작하면 부른다 (릴이 도는 시간, 초). SlotReels.luau가 정한다
 GachaUI.OnReelSpin = nil :: ((duration: number) -> ())?
 
--- 광장 부스 버튼(BoothPrompts)이 부른다. kind: "roulette" | "potion" | "upgrade" | "treefx"
+-- 광장 부스 버튼(BoothPrompts)이 부른다. kind: "roulette" | "potion" | "upgrade" | "treefx" | "leaderboard"
 -- 물약은 업그레이드 창 안에 있으므로 물약 부스도 업그레이드 창을 연다. 트리효과 부스는 상점 창(트리 효과·바닥 아이템)
 function GachaUI.OpenBoothWindow(kind: string)
 	if not ui.slot then
@@ -4122,6 +4122,9 @@ function GachaUI.OpenBoothWindow(kind: string)
 		setRouletteOpen(true)
 	elseif kind == "treefx" then
 		setShopOpen(true)
+	elseif kind == "leaderboard" then
+		leaderboardTab = "globalValue" -- 부스 판과 같은 순위(전체 서버 트리 가치)를 먼저 보여 준다
+		setLeaderboardOpen(true)
 	else
 		setUpgradeOpen(true)
 	end
@@ -4138,6 +4141,8 @@ function GachaUI.CloseBoothWindow(kind: string)
 		end
 	elseif kind == "treefx" then
 		setShopOpen(false)
+	elseif kind == "leaderboard" then
+		setLeaderboardOpen(false)
 	else
 		setUpgradeOpen(false)
 	end
@@ -4187,6 +4192,8 @@ function GachaUI.IsBoothWindowOpen(kind: string): boolean
 		return ui.slot.Visible
 	elseif kind == "treefx" then
 		return ui.shopWindow.Visible
+	elseif kind == "leaderboard" then
+		return ui.leaderboardWindow.Visible
 	end
 	return ui.upgradeWindow.Visible
 end

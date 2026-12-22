@@ -1627,10 +1627,10 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 | 룰렛 부스 `Booth2Roulette` | 가 구역(2~122도 길 사이), 62도, 별 기둥에서 58 | 38 x 21, 높이 20.3 | 카지노·카니발: 지붕선 마키 전구(금 테 + 큰 전구), 간판 옆 큰 주사위, 보 밑 트럼프 카드·주사위·금 별, 입구 금 기둥 + 빨간 벨벳 줄, 큰 카드·주사위 더미·보물상자·금화 더미·풍선. 안에 슬롯머신 여섯 대(원래 `SlotMachine.blend`, 0.7배, 면 수 40%): 세 대는 광장, 세 대는 트리 쪽을 보고 등을 맞댐. 슬롯머신마다 앞에 **앉을 수 있는 의자**(`SlotChair`, Seat, 앞면에서 2.4) |
 | 트리효과 부스 `Booth2TreeFx` | 나 구역(122~243도), 200도, 59 | 35 x 18, 높이 17.8 | 겨울 정원 유리 온실(앞뒤 입구): 가운데 큰 트리와 마법진, 양 날개에 딸기 러그·낙엽·잔디밭·벼락 트리·불 트리·컨페티 트리. 밖에 눈사람, 작은 가로등, 포인세티아 화단, 썰매, 새집, 화분 트리 |
 | 물약 부스 `Booth2Potion` | 다 구역(-117~2도), -80도, 60 | 35 x 15, 높이 19.2 | 마녀 상점: 보라·파랑 수정 방울 가랜드, 간판 옆 초승달과 별, 보 밑 물약병·달·약초·별·수정, 기둥에 병 등불, 가마솥, 버섯, 수정 덩어리, 빗자루, 부엉이, 마법책 더미와 촛불 |
-| 업그레이드 부스 `Booth2Upgrade` | 다 구역, -36도, 60 | 35 x 15, 높이 19.2 | 엘프 공방: 빨간 열매·나무 별 가랜드, 간판 옆 큰 톱니바퀴, 보 밑 종·톱니·사탕지팡이·진저브레드, 기둥 양말, 호두까기 인형, 나무통, 상자, 손수레, 공구판, 모루, 트로피 |
+| 업그레이드 부스 `Booth2Upgrade` | 나 구역, 148도, 60 | 35 x 15, 높이 19.2 | 엘프 공방: 빨간 열매·나무 별 가랜드, 간판 옆 큰 톱니바퀴, 보 밑 종·톱니·사탕지팡이·진저브레드, 기둥 양말, 호두까기 인형, 나무통, 상자, 손수레, 공구판, 모루, 트로피 |
 
 - 자리는 `tools/deploy/place_market_booths2.luau`의 `BOOTHS`(각도·거리).
-- **별 기둥 전구 줄**(`MapLamps.Strings`)보다 부스가 높으므로, 부스를 지나는 줄(지금 다섯 개: String2·3·6·7·11)은 같은 스크립트가 **부스 앞뒤 지붕 처마 끝에 묶는다**: 별 기둥에서 앞 처마까지, 뒤 처마에서 가로등까지 두 토막으로 처지게 하고, 부스 위를 지나던 전선·전구는 `ServerStorage.RemovedByBooths.Strings`로 옮긴다. 묶는 자리는 스크립트 맨 아래 `TIE`(처마 앞뒤 거리·높이). 줄 양 끝은 줄 속성 `EndA`·`EndB`, 전선·전구의 줄 위 자리는 속성 `T0`·`T1`·`T`에 적어 두어 여러 번 돌려도 같다. (2026-12-22까지는 부스 위로 들어 올렸는데, 게임에서 줄이 꺾여 보여 바꿨다.)
+- **별 기둥 전구 줄**(`MapLamps.Strings`)보다 부스가 높으므로, 부스를 지나는 줄(지금 다섯 개: String2·6·7·9·11)은 같은 스크립트가 **부스 앞뒤 지붕 처마 끝에 묶는다**: 별 기둥에서 앞 처마까지, 뒤 처마에서 가로등까지 두 토막으로 처지게 하고, 부스 위를 지나던 전선·전구는 `ServerStorage.RemovedByBooths.Strings`로 옮긴다. 묶는 자리는 스크립트 맨 아래 `TIE`(처마 앞뒤 거리·높이). 줄 양 끝은 줄 속성 `EndA`·`EndB`, 전선·전구의 줄 위 자리는 속성 `T0`·`T1`·`T`에 적어 두어 여러 번 돌려도 같다. (2026-12-22까지는 부스 위로 들어 올렸는데, 게임에서 줄이 꺾여 보여 바꿨다.)
 - **부스 둘레 눈밭 꾸미기** (`tools/deploy/booth_decor.luau`, 같은 스크립트가 부른다. 결과는 부스 모델의 `Decor` 폴더). **지금은 트리효과 부스에 입구 앞뒤 오너먼트 공 아치(파트, 지나갈 수 있음)와 큰 크리스마스 트리 하나(광장 `MapDecor["map deco"]` 트리를 12로 줄여 복사)만** 둔다.
   - **광장 꾸밈**(`MapDecor["map deco"]`의 눈사람·크리스마스 트리·식탁·과일 케이크·핫초코·산타 오리·산타·큰 전구 줄 `lamp line`, `MapDecor`의 접시 음식·책·리스)은 사용자 요청으로 뺐다(2026-12-22). 같은 스크립트가 `ServerStorage.RemovedPlazaDeco`로 옮긴다(지우지 않음, 되돌리려면 Studio에서 `Workspace.MapDecor["map deco"]`로 다시 옮기고 스크립트 3-1 목록에서 뺀다). 별 기둥 `StarPole`은 그대로. 트리효과 부스 옆 큰 트리는 여기 있는 트리를 복사한다.
   - 2026-12-22에 네 부스 둘레를 테마별(사탕·장난감·마법 정원·오너먼트 숲)로 꾸몄다가 사용자 요청으로 모두 뺐다(Creator Store 모델 파일도 지웠다). 식탁에 광장 음식을 올리는 방법(`foods`)은 스크립트에 남아 있다.
@@ -1646,7 +1646,7 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 | 모델 만드는 스크립트 | `tools/blender/make_market_booths2.py` (공통 조각 `tools/blender/booth_kit.py`) |
 | 모델 파일 | `assets/models/map/Booth2*.fbx`, `MarketBooths2.blend`, 색 표 `MarketBooths2_colors.json` |
 | 맵에 넣는 스크립트 | `tools/deploy/place_market_booths2.luau` |
-| 올린 모델 에셋 | 룰렛 `86183029264850`, 물약 `76725784312673`, 업그레이드 `129884085271448`, 트리효과 `121859545177503` |
+| 올린 모델 에셋 | 룰렛 `86183029264850`, 물약 `76725784312673`, 업그레이드 `129884085271448`, 트리효과 `121859545177503`, 리더보드 `127887128343244` |
 
 **모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다. Blender는 `pip install bpy`로 받은 Python 모듈을 쓴다)
 
@@ -1659,6 +1659,30 @@ python3 tools/deploy/upload_models.py assets/models/map build/models Booth2Roule
 ```bash
 MARKET_BOOTHS2=build/models tools/deploy/deploy.sh --publish
 ```
+
+### 리더보드 부스 `Booth2Leaderboard`
+
+시안 그림(`리더보드 부스`, 2026-12-22)을 그대로 옮긴 순위 부스. **가운데 벽을 두고 앞(광장)과 뒤(트리 구역)가 똑같은 정면**이라 양쪽에서 간판·순위 판·시상대가 다 보인다. 간판에는 시안처럼 글자가 없다(빛나는 트리와 월계수).
+
+- 자리: 다 구역 -28도, 별 기둥에서 60 (물약 부스 옆. 전에 여기 있던 업그레이드 부스는 나 구역 148도로 옮김). 크기(눈 더미 포함) 38.7 x 26.7, 높이 18.4. 양옆 전구 줄(String3·4)은 지붕 끝보다 위로 지나가서 묶지 않는다.
+- 있는 것(앞뒤 각각): 눈 덮인 둥근 지붕, 가랜드·큰 전구·리본, 금 테 초록 간판, 빨강·하양 차양 12줄, 순위 판(왕관·월계수 숫자·트리·막대), 걸개, 빛나는 눈꽃, 기둥 등불, 1·2·3위 시상대와 금·은·동 트로피, 레드카펫, 벨벳 줄, 빛나는 별, 선물, 스노볼, 눈 쌓인 트리 넷.
+- **순위 판에는 전체 서버 최고 트리 가치 1~3위의 이름과 값이 나온다** (`src/server/LeaderboardBooth.luau`, `LeaderboardService`가 목록을 새로 받을 때마다 고침). 밝은 막대 길이는 1위 값에 대한 비율이다. 글자 자리는 투명 파트 `RankBar`(속성 `Rank`)이고, 순위가 아직 없으면 모델의 기본 막대가 보인다.
+- 버튼 `순위 열기`: 앞뒤 레드카펫 위에서 순위 창(전체 트리 가치 탭)을 연다.
+- 미리보기: `assets/models/map/LeaderboardBooth_front.png`·`_side.png`·`_back.png`
+
+| 무엇 | 어디 |
+| --- | --- |
+| 모델 만드는 스크립트 | `tools/blender/make_leaderboard_booth.py` (공통 조각 `booth_kit.py`) |
+| 모델 파일 | `assets/models/map/Booth2Leaderboard.fbx`, `LeaderboardBooth.blend`, 색 표 `LeaderboardBooth_colors.json` |
+| 맵에 넣는 스크립트 | `tools/deploy/place_market_booths2.luau` (`BOOTHS2_ONLY=Booth2Leaderboard`면 이 부스만 넣고 나머지는 그대로 둔다. 여럿이면 쉼표) |
+
+```bash
+python tools/blender/make_leaderboard_booth.py -- assets/models/map          # 미리보기까지: 끝에 --render
+python3 tools/deploy/upload_models.py assets/models/map build/models Booth2Leaderboard
+LEADERBOARD_BOOTH=build/models tools/deploy/deploy.sh --publish               # main에서
+```
+
+부스를 모두 다시 넣을 때(`MARKET_BOOTHS2=`)는 `build/models`에 `Booth2Leaderboard.rbxm`도 있어야 한다.
 
 옛 부스 스크립트(`make_market_booths.py`, `place_market_booths.luau`, `MARKET_BOOTHS=`)는 남아 있지만 쓰면 새 부스를 옛 18개로 되돌리므로 쓰지 않는다.
 

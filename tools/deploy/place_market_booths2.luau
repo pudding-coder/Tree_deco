@@ -2,13 +2,15 @@
 -- 광장 둘레 눈밭에 새 마켓 부스 네 개(tools/blender/make_market_booths2.py)를 세운다. 옛 부스 18개(MarketBooths)는 지운다.
 -- 부스는 앞뒤 양면이라 하나씩만 세운다: 앞(간판·차양)은 광장(별 기둥)을, 뒤(같은 간판)는 바깥 트리 자리 쪽을 본다.
 --   가 구역(2~122도 길 사이): 룰렛 부스
---   나 구역(122~243도): 트리효과 부스
---   다 구역(-117~2도): 물약 부스, 업그레이드 부스
+--   나 구역(122~243도): 업그레이드 부스, 트리효과 부스
+--   다 구역: 리더보드 부스 (tools/blender/make_leaderboard_booth.py, 색 표는 같은 폴더의 LeaderboardBooth_colors.json)
+--   다 구역(-117~2도): 물약 부스, 리더보드 부스
+-- 하나만 넣거나 바꾸기: 환경변수 BOOTHS2_ONLY=Booth2Leaderboard (여럿이면 쉼표). 나머지 부스·광장 꾸밈은 건드리지 않는다.
 -- 부스마다 앞·뒤·안에 버튼 자리(PromptSpot)가 여럿 있다. src/client/BoothPrompts.luau가 가장 가까운 것 하나에만 버튼을 띄운다.
 -- 룰렛 부스 의자 여섯 개는 앉을 수 있다(Seat).
 --
 -- 사용법: lune run tools/deploy/place_market_booths2.luau <플레이스.rbxl> <결과.rbxl> <모델 폴더> <색 표.json>
---   <모델 폴더>: tools/deploy/upload_models.py로 받은 Booth2Roulette·Booth2Potion·Booth2Upgrade·Booth2TreeFx.rbxm이 든 폴더
+--   <모델 폴더>: tools/deploy/upload_models.py로 받은 Booth2Roulette·Booth2Potion·Booth2Upgrade·Booth2TreeFx·Booth2Leaderboard.rbxm이 든 폴더
 --   <색 표.json>: assets/models/map/MarketBooths2_colors.json
 --   [스토어 모델 폴더]: assets/models/store. 주면 부스 둘레 눈밭을 테마별로 꾸민다 (tools/deploy/booth_decor.luau, 각 부스 모델의 Decor)
 -- 여러 번 돌려도 같다(MapDecor.MarketBooths를 지우고 다시 만든다).
@@ -29,8 +31,9 @@ local Enum = roblox.Enum
 local BOOTHS = {
 	{ name = "Booth2Roulette", label = "룰렛 부스", sector = "가", angle = 62, dist = 58 },
 	{ name = "Booth2TreeFx", label = "트리효과 부스", sector = "나", angle = 200, dist = 59 },
+	{ name = "Booth2Leaderboard", label = "리더보드 부스", sector = "다", angle = -28, dist = 60 },
 	{ name = "Booth2Potion", label = "물약 부스", sector = "다", angle = -80, dist = 60 },
-	{ name = "Booth2Upgrade", label = "업그레이드 부스", sector = "다", angle = -36, dist = 60 },
+	{ name = "Booth2Upgrade", label = "업그레이드 부스", sector = "나", angle = 148, dist = 60 },
 }
 
 -- Blender 좌표(x, y, z: y는 앞이 -, z는 위)를 부스 기준 Roblox 좌표로: x = -Blender x, y = Blender z, z = Blender y (앞이 -Z)
@@ -163,6 +166,44 @@ for _, x in SLOT_XS do
 		table.insert(SPECS.Booth2Roulette.spots, { x, sy * CHAIR_Y })
 	end
 end
+
+-- 리더보드 부스 (make_leaderboard_booth.py): 가운데 벽 하나를 두고 앞뒤가 똑같다. 앞쪽 상자를 180도 돌려 뒤에도 놓는다.
+-- 레드카펫·눈 더미·걸개는 지나갈 수 있다.
+local function leaderboardBoxes()
+	local list = { box("Wall", -13.0, -0.5, 0, 13.0, 0.5, 12.0) }
+	for _, p in {
+		{ "Post", -12.9, -2.7, 1.5, 1.5, 12.0 }, { "Post", 12.9, -2.7, 1.5, 1.5, 12.0 },
+		{ "Podium1", 0, -4.9, 5.2, 5.2, 3.3 }, { "Podium2", -5.05, -4.75, 3.9, 3.9, 2.5 }, { "Podium3", 5.05, -4.75, 3.9, 3.9, 2.3 },
+		{ "Trophy1", 0, -4.9, 1.8, 1.8, 6.2 }, { "Trophy2", -5.05, -4.75, 1.4, 1.4, 4.7 }, { "Trophy3", 5.05, -4.75, 1.4, 1.4, 4.4 },
+		{ "Tree", -8.9, -2.4, 2.7, 2.7, 7.5 }, { "Tree", 8.9, -2.4, 2.7, 2.7, 7.5 },
+		{ "Tree", -16.0, -5.2, 2.4, 2.4, 6.5 }, { "Tree", 16.0, -5.2, 2.4, 2.4, 6.5 },
+		{ "Crate", -11.35, -5.2, 2.6, 2.4, 5.1 }, { "Crate", -13.1, -7.9, 3.1, 2.7, 2.6 }, { "Star", -13.1, -7.9, 2.4, 0.8, 5.2 },
+		{ "Gift", -9.0, -5.6, 1.9, 1.9, 2.8 }, { "Gift", -14.0, -10.55, 2.3, 2.2, 1.9 },
+		{ "Crate", 11.35, -5.2, 3.2, 2.8, 6.4 }, { "Crate", 13.2, -8.4, 2.9, 2.5, 2.2 }, { "Star", 13.2, -8.4, 2.4, 0.8, 4.8 },
+		{ "Gift", 8.35, -5.0, 1.8, 1.7, 3.2 }, { "Gift", 9.4, -7.4, 1.7, 1.6, 2.9 },
+		{ "Rope", -8.75, -11.1, 0.8, 0.8, 3.8 }, { "Rope", -7.75, -8.0, 0.8, 0.8, 3.8 },
+		{ "Rope", 8.75, -11.1, 0.8, 0.8, 3.8 }, { "Rope", 7.75, -8.0, 0.8, 0.8, 3.8 },
+	} do
+		local name, x, y, w, d, h = table.unpack(p)
+		for _, s in { 1, -1 } do
+			table.insert(list, box(name, s * x - w / 2, s * y - d / 2, 0, s * x + w / 2, s * y + d / 2, h))
+		end
+	end
+	for _, s in { 1, -1 } do -- 벨벳 줄
+		for _, sx in { 1, -1 } do
+			table.insert(list, wall("Rope", s * sx * 8.75, s * -11.1, s * sx * 7.75, s * -8.0, 0.4, 0, 2.9))
+		end
+	end
+	return list
+end
+SPECS.Booth2Leaderboard = {
+	boxes = leaderboardBoxes(),
+	spots = { { 0, -9.6 }, { -5, -9.6 }, { 5, -9.6 }, { 0, 9.6 }, { -5, 9.6 }, { 5, 9.6 } }, -- 레드카펫 위 (앞뒤)
+	lights = {
+		{ -7, -7.8, 10.2, 18, 1.2 }, { 7, -7.8, 10.2, 18, 1.2 }, { 0, -10.5, 14.5, 16, 1.0 },
+		{ -7, 7.8, 10.2, 18, 1.2 }, { 7, 7.8, 10.2, 18, 1.2 }, { 0, 10.5, 14.5, 16, 1.0 },
+	},
+}
 local FOOT_TOP = 18
 
 local basePath, outPath, modelDir, colorsPath, storeDir = process.args[1], process.args[2], process.args[3], process.args[4], process.args[5]
@@ -177,6 +218,25 @@ local function fail(msg: string)
 end
 
 local palette = serde.decode("json", fs.readFile(colorsPath))
+do -- 리더보드 부스는 만드는 스크립트가 따로라 색 표도 따로다 (색 이름이 모두 Lb로 시작해 겹치지 않는다)
+	local extra = serde.decode("json", fs.readFile((string.gsub(colorsPath, "[^/]+$", "LeaderboardBooth_colors.json"))))
+	for _, part in { "colors", "materials", "transparency", "booths" } do
+		for key, value in extra[part] do
+			palette[part][key] = value
+		end
+	end
+end
+local ONLY = process.env.BOOTHS2_ONLY
+if ONLY == "" then
+	ONLY = nil
+end
+local onlySet = {}
+for name in string.gmatch(ONLY or "", "[^,]+") do
+	if not SPECS[name] then
+		fail("BOOTHS2_ONLY에 없는 부스 이름: " .. name)
+	end
+	onlySet[name] = true
+end
 local game = roblox.deserializePlace(fs.readFile(basePath))
 local ws = game:GetService("Workspace")
 local decor = ws:FindFirstChild("MapDecor")
@@ -208,12 +268,24 @@ end
 
 -- 1. 옛 부스 지우기 (옛 부스가 ServerStorage로 옮겨 둔 입체 눈은 그대로 둔다)
 local old = decor:FindFirstChild("MarketBooths")
-if old then
-	old:Destroy()
-	print("[지움] MapDecor.MarketBooths")
+local folder
+if ONLY then
+	folder = old or fail("MapDecor.MarketBooths가 없습니다. BOOTHS2_ONLY 없이 먼저 돌려 주세요")
+	for name in onlySet do
+		local before = folder:FindFirstChild(name)
+		if before then
+			before:Destroy()
+			print("[지움] MapDecor.MarketBooths." .. name)
+		end
+	end
+else
+	if old then
+		old:Destroy()
+		print("[지움] MapDecor.MarketBooths")
+	end
+	folder = Instance.new("Folder")
+	folder.Name = "MarketBooths"
 end
-local folder = Instance.new("Folder")
-folder.Name = "MarketBooths"
 
 local function hiddenPart(parent: any, name: string, cf: any, size: any, collide: boolean)
 	local p = Instance.new("Part")
@@ -278,6 +350,10 @@ for _, info in BOOTHS do
 	local dir = Vector3.new(math.cos(a), 0, math.sin(a))
 	local pos = Vector3.new(center.X + dir.X * info.dist, groundY, center.Z + dir.Z * info.dist)
 	local pivot = CFrame.lookAt(pos, Vector3.new(center.X, groundY, center.Z)) -- 앞(-Z)이 광장을 본다
+	pivots[info.name] = pivot -- 전구 줄(아래 4)은 안 바꾸는 부스 자리도 쓴다
+	if ONLY and not onlySet[info.name] then
+		continue
+	end
 	local meshes, k = loadMeshes(info.name)
 
 	-- 룰렛 부스 릴: 릴마다 모델(R<대><릴>)과 축 파트(Axle, RightVector = 축). src/client/SlotReels.luau가 돌린다
@@ -381,17 +457,27 @@ for _, info in BOOTHS do
 		end
 	end
 
+	-- 리더보드 판 막대: 서버(src/server/LeaderboardBooth.luau)가 1~3위 이름과 값을 적는 자리. 앞면(-Z)이 보는 쪽
+	for _, r in palette.booths[info.name].bars or {} do
+		local x, y = (r.x0 + r.x1) / 2, r.y - 0.045
+		for _, s in { 1, -1 } do
+			local cf = pivot * CFrame.new(B(s * x, s * y, r.z)) * CFrame.Angles(0, if s < 0 then math.pi else 0, 0)
+			hiddenPart(model, "RankBar", cf, Vector3.new(r.x1 - r.x0, r.h, 0.05), false):SetAttribute("Rank", r.rank)
+		end
+	end
+
 	if reelsFolder then
 		reelsFolder.Parent = model
 	end
 	model.WorldPivot = pivot
-	pivots[info.name] = pivot
 	model.Parent = folder
 	table.insert(footprints, { inv = pivot:Inverse(), name = model.Name, boxes = boxes })
 	print(string.format("[%s] 메시 %d개, 배율 %.5f, %s 구역 %d도 거리 %.1f, 자리 (%.1f, %.1f, %.1f)", model.Name, #meshes, k, info.sector,
 		info.angle, info.dist, pos.X, pos.Y, pos.Z))
 end
-folder.Parent = decor
+if not ONLY then
+	folder.Parent = decor
+end
 
 -- 2. 부스 자리의 입체 눈(MapSnow)은 마루를 뚫고 나오므로 ServerStorage로 옮긴다 (지우지 않는다)
 local function inside(q: any, margin: number): string?
@@ -461,7 +547,7 @@ print(string.format("[겹침] %d개 (손으로 옮기거나 그대로 둔다)", 
 
 -- 3-1. 광장 꾸밈(눈사람·크리스마스 트리·식탁·음식·산타·오리·리스·책·큰 전구 줄)을 사용자 요청으로 뺀다 (2026-12-22).
 -- 지우지 않고 ServerStorage.RemovedPlazaDeco로 옮긴다 (트리효과 부스 옆 큰 트리가 여기 트리를 복사해 쓴다). 별 기둥(StarPole)은 그대로.
-do
+if not ONLY then
 	local store = game:GetService("ServerStorage")
 	local keep = store:FindFirstChild("RemovedPlazaDeco") or Instance.new("Folder")
 	keep.Name = "RemovedPlazaDeco"
@@ -485,7 +571,7 @@ do
 end
 
 -- 3-2. 부스 둘레 눈밭 꾸미기 (테마별 Creator Store 모델 + 광장 눈사람·트리·식탁 복사). tools/deploy/booth_decor.luau
-if storeDir then
+if storeDir and not ONLY then
 	require("./booth_decor")({
 		game = game,
 		folder = folder,
@@ -508,8 +594,12 @@ local TIE = {
 	Booth2Upgrade = { depth = 4.4 + 1.1, z = 13.3 },
 	Booth2TreeFx = { depth = 5.6 + 0.6, z = 12.3 },
 }
+-- 리더보드 부스는 TIE에 없다: 양옆 줄(-42도·-12도)이 지붕 끝보다 바깥·위로 지나가서 묶지 않아도 된다
 local rects = {}
 for _, info in BOOTHS do
+	if not TIE[info.name] then
+		continue
+	end
 	local spec = palette.booths[info.name]
 	-- 부스 기준 좌표의 바닥 사각형: x = -Blender x, z = Blender y
 	table.insert(rects, {
