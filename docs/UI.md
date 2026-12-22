@@ -22,10 +22,12 @@ local ICONS = {
 	music = "rbxassetid://97340698373521", -- 설정 창 배경음악 줄 (CarolMusic)
 	settings = "rbxassetid://138953308128297", -- 코인 칸 오른쪽 설정 버튼 (WinterSettings)
 	goTree = "rbxassetid://105422012481831", -- 이동: 내 트리 (GingerbreadHome)
-	goPlaza = "rbxassetid://98206181675035", -- 이동: 광장 (assets/textures/ui/IconPlaza.png)
-	goFishing = "rbxassetid://88240616717801", -- 이동: 빙어 체험 (assets/textures/ui/IconFishing.png)
+	goPlaza = "rbxassetid://98727369297434", -- 이동: 광장 (Creator Store PinPointer, 빨간 핀)
+	goFishing = "rbxassetid://102305201020426", -- 이동: 빙어 체험 (Creator Store 낚싯대 꽂힌 양동이)
 }
 ```
+
+광장·빙어 체험 아이콘은 Creator Store의 공개 이미지(빨간 핀 PinPointer 108900641027782, 낚싯대 꽂힌 양동이 96387211429214)다. 직접 그려 올린 `assets/textures/ui/IconPlaza.png`·`IconFishing.png`·`IconTree.png`(98206181675035 등)는 게임에서 보이지 않아 뺐다.
 
 **팩 이미지 사용 권한**: 이 팩의 이미지는 만든 사람 계정에 비공개로 올라가 있어서, Studio에서 Toolbox로 팩을 **한 번 넣고 Publish**해야 이 게임에서 보인다(넣은 모델은 지워도 된다). 권한이 없어 못 불러오면 `ICONS_FALLBACK`의 예전 아이콘(Basic_UI_Pack)이 대신 나온다.
 
@@ -126,18 +128,18 @@ local ICONS = {
 - 모든 창 기본값은 `DEFAULT_FRAME`.
 - `scale`은 테두리 두께 배율, `out`은 창 바깥으로 내미는 픽셀, `slice`는 원본 그림에서 늘이지 않는 모서리를 뺀 가운데 칸(픽셀).
 
-## 2-3. 룰렛 창 슬롯머신 틀 (`SLOT_FRAME`)
+## 2-3. 룰렛 창 슬롯머신 틀 (`SLOT_FRAME`, `SLOT_WINDOW_W`)
 
-룰렛 창의 릴 3칸(특성·크기·장식)은 금색 슬롯머신 틀(Creator Store 95758913233385, 오른쪽 손잡이)의 창 3개에 맞춰 놓는다. 칸 폭은 틀의 창 폭을 따른다(장식 칸도 다른 칸과 비슷한 폭이라 긴 이름은 글자가 작아진다).
+룰렛 창의 릴 3칸(특성·크기·장식)은 금색 슬롯머신 틀(Creator Store 95758913233385, 오른쪽 손잡이)의 창 3개에 맞춰 놓는다. 틀은 손잡이까지 룰렛 창 안에 꼭 맞게 늘어나고, 칸 폭은 틀의 창 폭을 따른다.
 
 | 이름 | 뜻 |
 | --- | --- |
-| `scaleX` | 틀 가로 배율. 크면 칸이 넓어지고 틀이 창 밖으로 더 나간다 (지금 1.15) |
+| `SLOT_WINDOW_W` | 룰렛 창 폭 (지금 660). 넓히면 틀과 릴 칸이 같이 커진다 |
 | `inset` | 칸을 틀의 창보다 안쪽으로 들이는 픽셀 (금색 테두리가 보이게) |
 | `windows` / `top` / `bottom` | 원본 그림(549x452)에서 창 3개의 위치. 틀 그림을 바꾸면 같이 고친다 |
 | `cropLeft` | 원본 왼쪽 위 검은 줄을 잘라 내는 폭 |
 
-틀 세로 크기는 릴 높이(96)에 맞춰 정해진다. 룰렛 창 높이는 358이다.
+틀 세로 크기는 릴 높이(96)에 맞춰 정해진다. 룰렛 창 높이는 394이고, 오른쪽 위 행운·회전 글자는 손잡이 자리를 비워 둔다.
 
 ## 3. 글자 바꾸기
 
