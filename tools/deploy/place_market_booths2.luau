@@ -23,13 +23,13 @@ local CFrame = roblox.CFrame
 local Color3 = roblox.Color3
 local Enum = roblox.Enum
 
--- 자리: 별 기둥에서 본 방향(도, atan2(z, x))과 부스 가운데까지 거리.
--- 길·장식 탁자·전구 줄(간판 꼭대기 메달이 줄 밑에 걸리지 않게)을 피한 자리다 (docs/MAP.md 2-6).
+-- 자리: 별 기둥에서 본 방향(도, atan2(z, x))과 부스 가운데까지 거리. 길·장식 탁자를 피한 자리다 (docs/MAP.md 2-6).
+-- 부스가 별 기둥 전구 줄(MapLamps.Strings)보다 높으므로, 부스 위를 지나는 줄은 아래 4에서 지붕 위로 들어 올린다.
 local BOOTHS = {
-	{ name = "Booth2Roulette", label = "룰렛 부스", sector = "가", angle = 62, dist = 59 },
+	{ name = "Booth2Roulette", label = "룰렛 부스", sector = "가", angle = 62, dist = 58 },
 	{ name = "Booth2TreeFx", label = "트리효과 부스", sector = "나", angle = 200, dist = 59 },
-	{ name = "Booth2Potion", label = "물약 부스", sector = "다", angle = -78, dist = 58 },
-	{ name = "Booth2Upgrade", label = "업그레이드 부스", sector = "다", angle = -38, dist = 58 },
+	{ name = "Booth2Potion", label = "물약 부스", sector = "다", angle = -80, dist = 60 },
+	{ name = "Booth2Upgrade", label = "업그레이드 부스", sector = "다", angle = -36, dist = 60 },
 }
 
 -- Blender 좌표(x, y, z: y는 앞이 -, z는 위)를 부스 기준 Roblox 좌표로: x = -Blender x, y = Blender z, z = Blender y (앞이 -Z)
@@ -55,6 +55,7 @@ local function wall(name: string, x0: number, y0: number, x1: number, y1: number
 end
 
 local FLOOR = 0.5 -- 마루 윗면 (make_market_booths2.py FLOOR)
+local EZ = 13 -- 가판대 부스 처마 높이 (make_market_booths2.py configure의 ez)
 
 -- 충돌 상자 (메시는 닿지 않는다). 가판대 부스: 마루·기둥·옆 낮은 벽·앞 계산대·가운데 양면 진열대.
 -- 뒤(트리 쪽)는 열려 있어 들어가서 진열대 앞뒤에 설 수 있다. 진열대 양 끝과 옆벽 사이로 앞 통로에 간다.
@@ -67,17 +68,18 @@ local function stallBoxes(hw: number, d: number)
 	for _, sx in { -1, 1 } do
 		table.insert(list, box("SideWall", sx * hw - 0.3, -d, 0, sx * hw + 0.3, d, 3.25))
 		for _, sy in { -1, 1 } do
-			table.insert(list, box("Post", sx * hw - 0.4, sy * d - 0.4, 0, sx * hw + 0.4, sy * d + 0.4, 10))
+			table.insert(list, box("Post", sx * hw - 0.4, sy * d - 0.4, 0, sx * hw + 0.4, sy * d + 0.4, EZ))
 		end
 	end
 	return list
 end
 
--- 룰렛 부스 (make_market_booths2.py: 크기 11.5 x 5.6, 슬롯머신 0.7배 x -7·0·7, 앞줄 원점 y -1.445, 뒷줄 +1.445)
-local R_HW, R_D = 11.5, 5.6
-local SLOT_XS = { -7, 0, 7 }
+-- 룰렛 부스 (make_market_booths2.py: 크기 14.5 x 7.0, 슬롯머신 0.7배 x -8.5·0·8.5, 앞줄 원점 y -1.445, 뒷줄 +1.445,
+-- 의자는 슬롯머신 앞면에서 CHAIR_GAP 2.4)
+local R_HW, R_D = 14.5, 7.0
+local SLOT_XS = { -8.5, 0, 8.5 }
 local SLOT_Y0 = 1.85 * 0.7 + 0.15
-local CHAIR_Y = SLOT_Y0 + 2.4 * 0.7 + 1.35
+local CHAIR_Y = SLOT_Y0 + 2.4 * 0.7 + 2.4
 local SEAT_TOP = FLOOR + 2.3
 local function rouletteBoxes()
 	local list = {
@@ -86,9 +88,9 @@ local function rouletteBoxes()
 	}
 	for _, sx in { -1, 1 } do
 		table.insert(list, box("SideWall", sx * R_HW - 0.3, -R_D, 0, sx * R_HW + 0.3, R_D, 3.25))
-		table.insert(list, box("Gifts", sx * 10 - 0.8, -2.0, 0, sx * 10 + 0.8, 2.0, 2.1))
+		table.insert(list, box("Gifts", sx * 12.6 - 0.8, -2.0, 0, sx * 12.6 + 0.8, 2.0, 2.1))
 		for _, sy in { -1, 1 } do
-			table.insert(list, box("Post", sx * R_HW - 0.4, sy * R_D - 0.4, 0, sx * R_HW + 0.4, sy * R_D + 0.4, 10))
+			table.insert(list, box("Post", sx * R_HW - 0.4, sy * R_D - 0.4, 0, sx * R_HW + 0.4, sy * R_D + 0.4, EZ))
 		end
 	end
 	for _, x in SLOT_XS do
@@ -100,12 +102,12 @@ local function rouletteBoxes()
 	return list
 end
 
--- 트리효과 부스: 팔각 유리 온실 (GH_HW 12, GH_D 4.9, GH_CH 2.4, GH_CX 8.6, 앞뒤 입구 반쪽 폭 4.2, 처마 9.2)
-local GH_HW, GH_D, GH_CH, GH_CX, DOOR_X, GH_EZ = 12.0, 4.9, 2.4, 8.6, 4.2, 9.2
+-- 트리효과 부스: 팔각 유리 온실 (GH_HW 14.5, GH_D 5.6, GH_CH 2.8, GH_CX 10.6, 앞뒤 입구 반쪽 폭 5.0·높이 10.8, 처마 12)
+local GH_HW, GH_D, GH_CH, GH_CX, DOOR_X, GH_EZ, DOOR_Z = 14.5, 5.6, 2.8, 10.6, 5.0, 12.0, 10.8
 local function treeBoxes()
 	local list = {
 		box("Floor", -GH_HW, -GH_D, 0, GH_HW, GH_D, FLOOR),
-		box("Tree", -2.0, -2.0, 0, 2.0, 2.0, 9.6),
+		box("Tree", -2.0, -2.0, 0, 2.0, 2.0, 11.5),
 		box("Platform", -2.7, -2.7, 0, 2.7, 2.7, FLOOR + 0.55),
 	}
 	for _, sy in { -1, 1 } do
@@ -113,40 +115,46 @@ local function treeBoxes()
 			table.insert(list, wall("Wall", sx * DOOR_X, sy * GH_D, sx * GH_CX, sy * GH_D, 0.4, 0, GH_EZ))
 			table.insert(list, wall("Wall", sx * GH_CX, sy * GH_D, sx * GH_HW, sy * GH_CH, 0.4, 0, GH_EZ))
 		end
-		table.insert(list, box("DoorTop", -DOOR_X, sy * GH_D - 0.2, 8.2, DOOR_X, sy * GH_D + 0.2, GH_EZ))
+		table.insert(list, box("DoorTop", -DOOR_X, sy * GH_D - 0.2, DOOR_Z, DOOR_X, sy * GH_D + 0.2, GH_EZ))
 	end
 	for _, sx in { -1, 1 } do
 		table.insert(list, wall("Wall", sx * GH_HW, -GH_CH, sx * GH_HW, GH_CH, 0.4, 0, GH_EZ))
 	end
-	for _, p in { { -9.4, -1.6 }, { -9.6, 1.4 }, { -6.0, 2.6 }, { 9.4, -1.6 }, { 9.4, 1.6 }, { 6.0, 2.6 } } do
+	for _, p in { { -11.6, -1.9 }, { -11.8, 1.9 }, { -7.6, 3.2 }, { 11.6, -1.9 }, { 11.6, 1.9 }, { 7.6, 3.2 } } do
 		table.insert(list, box("Display", p[1] - 1.0, p[2] - 1.0, 0, p[1] + 1.0, p[2] + 1.0, 2.6))
 	end
 	table.insert(list, box("Roof", -GH_HW, -GH_D, GH_EZ, GH_HW, GH_D, GH_EZ + 0.6))
 	return list
 end
 
+local STALL_SPOTS = {
+	{ -7.5, -6.2 }, { 0, -6.2 }, { 7.5, -6.2 }, -- 계산대 앞
+	{ -7.5, -0.85 }, { 0, -0.85 }, { 7.5, -0.85 }, -- 안 통로
+	{ -7.5, 3.4 }, { 0, 3.4 }, { 7.5, 3.4 }, -- 진열대 뒤
+}
+local STALL_LIGHTS = { { -6, -1.2, 11.5, 18, 1.2 }, { 6, -1.2, 11.5, 18, 1.2 }, { 0, 3.2, 11.5, 18, 1.0 } }
 local SPECS = {
 	Booth2Potion = {
-		boxes = stallBoxes(11.0, 3.8),
+		boxes = stallBoxes(13.5, 4.4),
 		-- 버튼 자리: 계산대 앞(광장 쪽), 안 통로, 진열대 뒤(트리 쪽). 각각 가운데와 양쪽
-		spots = { { -6, -5.6 }, { 0, -5.6 }, { 6, -5.6 }, { -6, -0.55 }, { 0, -0.55 }, { 6, -0.55 }, { -6, 3.4 }, { 0, 3.4 }, { 6, 3.4 } },
-		lights = { { 0, -1.0, 9.0, 18, 1.2 }, { 0, 3.0, 9.0, 16, 1.0 } },
+		spots = STALL_SPOTS,
+		lights = STALL_LIGHTS,
 	},
 	Booth2Upgrade = {
-		boxes = stallBoxes(11.0, 3.8),
-		spots = { { -6, -5.6 }, { 0, -5.6 }, { 6, -5.6 }, { -6, -0.55 }, { 0, -0.55 }, { 6, -0.55 }, { -6, 3.4 }, { 0, 3.4 }, { 6, 3.4 } },
-		lights = { { 0, -1.0, 9.0, 18, 1.2 }, { 0, 3.0, 9.0, 16, 1.0 } },
+		boxes = stallBoxes(13.5, 4.4),
+		spots = STALL_SPOTS,
+		lights = STALL_LIGHTS,
 	},
 	Booth2Roulette = {
 		boxes = rouletteBoxes(),
 		spots = {}, -- 의자마다 (아래에서 채운다)
-		lights = { { -6, -3.5, 9.0, 16, 1.1 }, { 6, -3.5, 9.0, 16, 1.1 }, { -6, 3.5, 9.0, 16, 1.1 }, { 6, 3.5, 9.0, 16, 1.1 } },
+		lights = { { -7, -4.5, 11.5, 18, 1.1 }, { 7, -4.5, 11.5, 18, 1.1 }, { -7, 4.5, 11.5, 18, 1.1 }, { 7, 4.5, 11.5, 18, 1.1 } },
 	},
 	Booth2TreeFx = {
 		boxes = treeBoxes(),
 		-- 입구 밖(앞뒤), 트리 앞뒤, 양 날개
-		spots = { { 0, -6.6 }, { 0, 6.6 }, { 0, -3.6 }, { 0, 3.6 }, { -7.5, 0 }, { 7.5, 0 } },
-		lights = { { 0, -2.5, 8.0, 20, 1.3 }, { 0, 2.5, 8.0, 20, 1.3 }, { -8, 0, 7.5, 14, 1.0 }, { 8, 0, 7.5, 14, 1.0 } },
+		spots = { { 0, -7.3 }, { 0, 7.3 }, { 0, -3.8 }, { 0, 3.8 }, { -9.5, 0 }, { 9.5, 0 } },
+		lights = { { 0, -3.0, 10.5, 22, 1.3 }, { 0, 3.0, 10.5, 22, 1.3 }, { -10, 0, 9.5, 16, 1.0 }, { 10, 0, 9.5, 16, 1.0 } },
 	},
 }
 for _, x in SLOT_XS do
@@ -262,6 +270,7 @@ local function loadMeshes(name: string): ({ any }, number)
 end
 
 local footprints = {}
+local pivots = {} -- 부스 이름 -> 바닥 가운데 CFrame (아래 4에서 쓴다)
 for _, info in BOOTHS do
 	local spec = SPECS[info.name]
 	local a = math.rad(info.angle)
@@ -347,6 +356,7 @@ for _, info in BOOTHS do
 	end
 
 	model.WorldPivot = pivot
+	pivots[info.name] = pivot
 	model.Parent = folder
 	table.insert(footprints, { inv = pivot:Inverse(), name = model.Name, boxes = boxes })
 	print(string.format("[%s] 메시 %d개, 배율 %.5f, %s 구역 %d도 거리 %.1f, 자리 (%.1f, %.1f, %.1f)", model.Name, #meshes, k, info.sector,
@@ -393,7 +403,7 @@ local hits = {}
 for _, d in ws:GetDescendants() do
 	if d:IsA("BasePart") and not d:IsDescendantOf(folder) and d.Transparency < 1 then
 		local skip = false
-		for _, name in { "MapPaths", "MapSnow", "Baseplate", "Terrain", "ChristmasVillageExterior" } do
+		for _, name in { "MapPaths", "MapSnow", "Baseplate", "Terrain", "ChristmasVillageExterior", "Strings" } do
 			local f = ws:FindFirstChild(name, true)
 			if f and (d == f or d:IsDescendantOf(f)) then
 				skip = true
@@ -419,6 +429,110 @@ for key in hits do
 	n += 1
 end
 print(string.format("[겹침] %d개 (손으로 옮기거나 그대로 둔다)", n))
+
+-- 4. 별 기둥 전구 줄(MapLamps.Strings)이 부스를 지나면 그 부분만 지붕 위로 들어 올린다 (줄·전구 파트는 그대로, 자리만 바꾼다).
+-- 줄은 tools/studio/lamps_ring.lua가 별 기둥 쪽 끝 a에서 가로등 쪽 끝 b까지 SAG만큼 처지게 만든 것이다.
+local SAG = 0.06 -- lamps_ring.lua의 SAG
+local CLEAR = 1.2 -- 부스 꼭대기 위 여유
+local RAMP = 9 -- 부스 바깥으로 이만큼 가며 원래 높이로 돌아온다
+local boothTops = {}
+for _, info in BOOTHS do
+	local spec = palette.booths[info.name]
+	local pivot = pivots[info.name]
+	-- 부스 기준 좌표의 바닥 사각형: x = -Blender x, z = Blender y
+	table.insert(boothTops, {
+		inv = pivot:Inverse(),
+		x0 = -spec.hi[1], x1 = -spec.lo[1], z0 = spec.lo[2], z1 = spec.hi[2],
+		top = groundY + spec.hi[3] + CLEAR,
+	})
+end
+local function liftAt(p: any): number
+	local best = -math.huge
+	for _, bt in boothTops do
+		local l = bt.inv * p
+		local dx = math.max(bt.x0 - l.X, 0, l.X - bt.x1)
+		local dz = math.max(bt.z0 - l.Z, 0, l.Z - bt.z1)
+		local out = math.sqrt(dx * dx + dz * dz)
+		local w = math.clamp(1 - out / RAMP, 0, 1)
+		w = w * w * (3 - 2 * w)
+		if w > 0 then
+			best = math.max(best, bt.top - (1 - w) * 40) -- 바깥으로 갈수록 요구 높이가 낮아진다
+		end
+	end
+	return best
+end
+local lamps = ws:FindFirstChild("MapLamps")
+local stringsFolder = lamps and lamps:FindFirstChild("Strings")
+local lifted = 0
+if stringsFolder then
+	local flat = Vector3.new(1, 0, 1)
+	for _, str in stringsFolder:GetChildren() do
+		local wires, bulbs = {}, {}
+		for _, d in str:GetChildren() do
+			if d:IsA("BasePart") and d.Name == "Wire" then
+				table.insert(wires, d)
+			elseif d:IsA("BasePart") and d.Name == "Bulb" then
+				table.insert(bulbs, d)
+			end
+		end
+		if #wires == 0 then
+			continue
+		end
+		-- 줄 두 끝: 전선 끝점 중 별 기둥에서 가장 가까운 것(a)과 가장 먼 것(b)
+		local a, b = nil, nil
+		local thick = wires[1].Size.X
+		for _, w in wires do
+			local half = w.CFrame.LookVector * (w.Size.Z - thick) / 2
+			for _, q in { w.CFrame.Position - half, w.CFrame.Position + half } do
+				local r = ((q - center) * flat).Magnitude
+				if not a or r < ((a - center) * flat).Magnitude then
+					a = q
+				end
+				if not b or r > ((b - center) * flat).Magnitude then
+					b = q
+				end
+			end
+		end
+		local length = (b - a).Magnitude
+		local flatAB = (b - a) * flat
+		local function tOf(q: any): number
+			return math.clamp(((q - a) * flat):Dot(flatAB) / flatAB:Dot(flatAB), 0, 1)
+		end
+		local function orig(t: number): any
+			return a:Lerp(b, t) - Vector3.new(0, length * SAG * 4 * t * (1 - t), 0)
+		end
+		local function lifted_(t: number): any
+			local p = orig(t)
+			return Vector3.new(p.X, math.max(p.Y, liftAt(p)), p.Z)
+		end
+		local changed = false
+		for i = 0, 100 do
+			local p = orig(i / 100)
+			if liftAt(p) > p.Y + 0.05 then
+				changed = true
+				break
+			end
+		end
+		if not changed then
+			continue
+		end
+		for _, w in wires do
+			local half = w.CFrame.LookVector * (w.Size.Z - thick) / 2
+			local p0, p1 = lifted_(tOf(w.CFrame.Position - half)), lifted_(tOf(w.CFrame.Position + half))
+			local seg = (p1 - p0).Magnitude
+			w.Size = Vector3.new(w.Size.X, w.Size.Y, seg + thick)
+			w.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
+		end
+		for _, bl in bulbs do
+			local t = tOf(bl.CFrame.Position)
+			local drop = orig(t).Y - bl.CFrame.Position.Y
+			bl.CFrame = CFrame.new(lifted_(t) - Vector3.new(0, drop, 0))
+		end
+		lifted += 1
+		print("[전구 줄] " .. str.Name .. "을 부스 위로 들어 올렸습니다")
+	end
+end
+print(string.format("[전구 줄] %d개를 들어 올렸습니다", lifted))
 
 fs.writeFile(outPath, roblox.serializePlace(game))
 print("저장: " .. outPath)

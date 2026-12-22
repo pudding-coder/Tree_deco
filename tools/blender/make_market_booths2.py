@@ -23,7 +23,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import booth_kit as K  # noqa: E402
-from booth_kit import (COLORS, MATERIAL, TRANSPARENCY, Builder, T, S, rot_x, rot_y, rot_z,  # noqa: E402
+from booth_kit import (heart_outline, COLORS, MATERIAL, TRANSPARENCY, Builder, T, S, rot_x, rot_y, rot_z,  # noqa: E402
                        circle_outline, star_outline, banner_outline, gear_outline, flask_outline)
 import bpy  # noqa: E402
 import bmesh  # noqa: E402
@@ -62,17 +62,19 @@ COLORS.update({
     "Apple": (200, 30, 40),
     "Herb": (110, 140, 70),
     "Frame": (120, 76, 40),
+    "Card": (250, 248, 240),
+    "Moon": (255, 238, 170),
 })
 MATERIAL.update({
     "Purple": "Fabric", "PurpleDark": "Fabric", "PurplePlank": "Wood",
     "FrameGreen": "Metal", "FrameGreenDark": "Metal", "GlassWarm": "Glass",
     "TreeGreen": "Grass", "TreeGreenLight": "Grass", "Leaf1": "Fabric", "Leaf2": "Fabric", "Leaf3": "Fabric",
     "Flame": "Neon", "Bolt": "Neon", "Magic": "Neon",
-    "Wicker": "Fabric", "WickerDark": "Fabric", "Velvet": "Fabric", "Terracotta": "Slate", "Herb": "Grass",
+    "Moon": "Neon", "Wicker": "Fabric", "WickerDark": "Fabric", "Velvet": "Fabric", "Terracotta": "Slate", "Herb": "Grass",
 })
 TRANSPARENCY.update({"GlassWarm": 0.55})
 
-MAX_TOP = 18.0  # 전구 줄 밑
+MAX_TOP = 21.5  # 별 기둥 전구 줄은 place_market_booths2.luau가 부스 위로 들어 올린다
 
 # ---------------------------------------------------------------- 가판대 부스 (룰렛·물약·업그레이드) 크기
 HW = 7.0  # 기둥 가운데 반쪽 폭
@@ -95,15 +97,21 @@ COUNTER_TOP = 3.6
 
 
 
-def configure(hw, d, sign_w):
-    """부스 크기를 정한다 (가판대 부스마다 다르다: 룰렛은 슬롯머신을 앞뒤로 놓아 더 깊다). 여러 함수가 이 값을 읽는다."""
+def configure(hw, d, sign_w, ez=13.0):
+    """부스 크기를 정한다 (가판대 부스마다 다르다: 룰렛은 슬롯머신을 앞뒤로 놓아 더 깊다). 여러 함수가 이 값을 읽는다.
+    ez: 처마 높이. 안에서 카메라가 지붕에 가리지 않게 높였다 (예전 10). 간판·차양·메달은 같이 올라간다."""
     global HW, D, RX, RY, SIGN_Y, SIGN_W, AWN_BACK, AWN_FRONT, AWN_X, STRIPES, COUNTER_Y, F
+    global EZ, RZ, SIGN_Z0, SIGN_Z1, SIGN_Z2, MED_Z
+    dz = ez - 10.0
+    EZ, RZ = ez, 12.6 + dz
+    SIGN_Z0, SIGN_Z1, SIGN_Z2 = 9.5 + dz, 12.5 + dz, 13.9 + dz
+    MED_Z = 14.65 + dz
     HW, D = hw, d
     RX, RY = hw + 1.5, d + 1.1
     SIGN_Y = -RY - 0.8
     SIGN_W = sign_w
-    AWN_BACK = (SIGN_Y + 0.3, 9.45)
-    AWN_FRONT = (SIGN_Y - 1.6, 8.1)
+    AWN_BACK = (SIGN_Y + 0.3, 9.45 + dz)
+    AWN_FRONT = (SIGN_Y - 1.6, 8.1 + dz)
     AWN_X = hw + 0.9
     STRIPES = 2 * round(AWN_X / 2.0)
     COUNTER_Y = -d + 0.5
@@ -114,13 +122,13 @@ F = 1.0
 KINDS = {
     "Roulette": {"text": "룰렛 부스", "main": "Red", "dark": "RedDark", "plank": "RedPlank",
                  "awning": ("Red", "White"), "icon": "star", "counter": False,
-                 "size": (11.5, 5.6, 17.0)},
+                 "size": (14.5, 7.0, 19.0)},
     "Potion": {"text": "물약 부스", "main": "Purple", "dark": "PurpleDark", "plank": "PurplePlank",
                "awning": ("Purple", "White"), "icon": "wands", "counter": True,
-               "size": (11.0, 3.8, 16.4)},
+               "size": (13.5, 4.4, 18.0)},
     "Upgrade": {"text": "업그레이드 부스", "main": "GreenDark", "dark": "Garland", "plank": "Wood",
                 "awning": ("Red", "White", "Green", "White"), "icon": "hammers", "counter": True,
-                "size": (11.0, 3.8, 17.6)},
+                "size": (13.5, 4.4, 19.5)},
 }
 
 
@@ -130,7 +138,8 @@ def roof_z(x):
     return EZ + (RZ - EZ) * max(0.0, 1 - abs(x) / RX)
 
 
-def gable_roof(b, color, trim, rx=RX, ry=RY, ez=EZ, rz=RZ, t=ROOF_T, seed=1):
+def gable_roof(b, color, trim, rx=None, ry=None, ez=None, rz=None, t=ROOF_T, seed=1):
+    rx, ry, ez, rz = rx or RX, ry or RY, ez or EZ, rz or RZ  # 기본값은 configure()가 정한 지금 값
     """앞뒤로 긴 박공지붕: 가운데(x=0)가 용마루. 색 판 + 진한 테두리 + 눈 덮개 + 처마 고드름 눈."""
     for sx in (-1, 1):
         slab = [(sx * rx, ez), (0, rz), (0, rz + t), (sx * rx, ez + t)]
@@ -161,8 +170,9 @@ def gable_roof(b, color, trim, rx=RX, ry=RY, ez=EZ, rz=RZ, t=ROOF_T, seed=1):
             b.sphere("Snow", (x, yy, z), rnd.uniform(0.38, 0.52), seg=8, rings=5, scale=(1.3, 0.9, 0.85))
 
 
-def eave_lights(b, rx=RX, ry=RY, ez=EZ, rz=RZ, ends=True, sides=True):
+def eave_lights(b, rx=None, ry=None, ez=None, rz=None, ends=True, sides=True):
     """처마 전구: 지붕 앞뒤 끝(박공선)과 옆 처마를 따라 늘어진 전구."""
+    rx, ry, ez, rz = rx or RX, ry or RY, ez or EZ, rz or RZ
     if ends:
         nb = int(2 * rx / 1.0)
         for yy in (-ry - 0.35, ry + 0.35):
@@ -222,8 +232,10 @@ def bow(b, c, s):
     b.sphere("RedDark", (x, y - 0.05, z), 0.28 * s, seg=8, rings=5, scale=(1, 0.8, 1))
 
 
-def house_sign(b, k, w=SIGN_W, z0=SIGN_Z0, z1=SIGN_Z1, z2=SIGN_Z2, y=SIGN_Y, med_z=MED_Z, med_r=MED_R, text_color="Letter"):
+def house_sign(b, k, w=None, z0=None, z1=None, z2=None, y=None, med_z=None, med_r=None, text_color="Letter"):
     """집 모양 간판 (정면 기준, 앞면이 y). 뒤 간판은 통째로 180도 돌려 붙인다."""
+    w, z0, z1, z2 = w or SIGN_W, z0 or SIGN_Z0, z1 or SIGN_Z1, z2 or SIGN_Z2
+    y, med_z, med_r = y or SIGN_Y, med_z or MED_Z, med_r or MED_R
     outer = house_outline(w, z0, z1, z2)
     b.prism("WoodDeep", outer, y, y + 0.5)
     b.prism("Wood", K.shrink(outer, 0.14), y - 0.06, y + 0.05)
@@ -294,7 +306,7 @@ def awning(b, k):
     b.cylinder("Gold", (-AWN_X, AWN_FRONT[0] - 0.12, zf), (AWN_X, AWN_FRONT[0] - 0.12, zf), 0.07, seg=6)
     # 차양을 받치는 쇠 막대 (기둥에서)
     for sx in (-1, 1):
-        b.cylinder("Iron", (sx * (AWN_X - 0.2), -D, 7.4), (sx * (AWN_X - 0.2), AWN_FRONT[0] + 0.2, az(AWN_FRONT[0]) - 0.25), 0.06, seg=5)
+        b.cylinder("Iron", (sx * (AWN_X - 0.2), -D, EZ - 2.6), (sx * (AWN_X - 0.2), AWN_FRONT[0] + 0.2, az(AWN_FRONT[0]) - 0.25), 0.06, seg=5)
 
 
 def back_valance(b):
@@ -332,7 +344,7 @@ def stall_frame(b, k):
             b.box("WoodDark", (x - POST / 2, y - POST / 2, FLOOR), (x + POST / 2, y + POST / 2, roof_z(x)))
             b.box("WoodDeep", (x - 0.55, y - 0.55, FLOOR), (x + 0.55, y + 0.55, FLOOR + 0.5))
             b.box("WoodDeep", (x - 0.55, y - 0.55, EZ - 1.0), (x + 0.55, y + 0.55, EZ - 0.6))
-            K.lantern(b, x + sx * POST / 2, y, 7.0, sx)
+            K.lantern(b, x + sx * POST / 2, y, EZ - 3.0, sx)
         # 옆 가로 보 (처마) + 옆 아래 판자 벽 (허리 높이까지: 앞뒤로 들여다보이게 옆만 낮게 막는다)
         b.box("WoodDark", (sx * HW - 0.3, -D, EZ - 0.75), (sx * HW + 0.3, D, EZ - 0.2))
         z = FLOOR
@@ -536,10 +548,11 @@ def props_upgrade(b, k):
 
 
 SLOT_SCALE = 0.7  # 원래 높이 11.4 -> 8.0, 폭 7.1 -> 5.0, 깊이 4.25 -> 3.0
-SLOT_XS = (-7.0, 0.0, 7.0)  # 한 줄 세 대
+SLOT_XS = (-8.5, 0.0, 8.5)  # 한 줄 세 대
 SLOT_DECIMATE = 0.4  # 여섯 대라 면 수를 줄인다 (한 대 약 3.3만 -> 1.3만 삼각형)
 SLOT_BACK_GAP = 0.15  # 앞줄과 뒷줄 등 사이 반쪽
 SEAT_TOP = 2.3  # 의자 방석 윗면 높이 (마루 위)
+CHAIR_GAP = 2.4  # 슬롯머신 앞면에서 의자 가운데까지 (앉은 다리가 슬롯머신에 묻히지 않게)
 
 
 def chair(b, c, facing):
@@ -583,36 +596,36 @@ def props_roulette(b, k):
                            turn=0.0 if side < 0 else math.pi, decimate=SLOT_DECIMATE)
             extra.append(mb)
             # 의자: 슬롯머신 앞 (앞줄은 -Y쪽에서 -Y의 반대, 즉 슬롯머신을 본다)
-            front = side * (y0 + 2.4 * SLOT_SCALE + 1.35)  # 슬롯머신 앞면(원래 -2.4) 앞 1.35
+            front = side * (y0 + 2.4 * SLOT_SCALE + CHAIR_GAP)  # 슬롯머신 앞면(원래 -2.4) 앞 CHAIR_GAP
             chair(b, (x, front, FLOOR), 0.0 if side > 0 else math.pi)
     # 등 사이 칸막이 (얇은 빨간 판 + 금 별, 위로 살짝)
     top = FLOOR + 11.41 * SLOT_SCALE
     b.box("RedDark", (-HW + 1.2, -0.12, FLOOR), (HW - 1.2, 0.12, top - 0.6))
-    for x in (-10.0, 10.0):
-        K.gift(b, (x * HW / 11.5, -1.2, FLOOR), (1.4, 1.3, 1.1), "Red", "Gold", 0.2)
-        K.gift(b, (x * HW / 11.5, 1.2, FLOOR), (1.3, 1.2, 1.0), "GreenDark", "Gold", -0.2)
-        K.gift(b, (x * HW / 11.5, 1.2, FLOOR + 1.0), (0.8, 0.8, 0.7), "Gold", "Red", 0.3)
+    for x in (-12.6, 12.6):
+        K.gift(b, (x * HW / 14.5, -1.2, FLOOR), (1.4, 1.3, 1.1), "Red", "Gold", 0.2)
+        K.gift(b, (x * HW / 14.5, 1.2, FLOOR), (1.3, 1.2, 1.0), "GreenDark", "Gold", -0.2)
+        K.gift(b, (x * HW / 14.5, 1.2, FLOOR + 1.0), (0.8, 0.8, 0.7), "Gold", "Red", 0.3)
     # 매단 진저브레드·하트 쿠키 (앞뒤 모두) + 기둥 화환
     for sy in (-1, 1):
-        for x, kind in ((-3.5, "ginger"), (3.5, "heart")):
+        for x, kind in ((-4.25, "ginger"), (4.25, "heart")):
             y = sy * (D - 0.6)
-            K.hang(b, x, y, EZ - 0.2, 9.2)
+            K.hang(b, x, y, EZ - 0.2, EZ - 0.8)
             if kind == "ginger":
-                K.gingerbread(b, (x, y, 8.5), 1.1, facing=0 if sy < 0 else math.pi)
+                K.gingerbread(b, (x, y, EZ - 1.5), 1.1, facing=0 if sy < 0 else math.pi)
             else:
-                K.heart_cookie(b, (x, y, 8.8), 0.9, facing=0 if sy < 0 else math.pi)
+                K.heart_cookie(b, (x, y, EZ - 1.2), 0.9, facing=0 if sy < 0 else math.pi)
         for sx in (-1, 1):
-            K.wreath(b, (sx * HW, sy * (D + 0.5), 5.2), 0.55, seed=320 + sx + sy * 3, facing=0 if sy < 0 else math.pi)
+            K.wreath(b, (sx * HW, sy * (D + 0.5), 6.2), 0.55, seed=320 + sx + sy * 3, facing=0 if sy < 0 else math.pi)
     return extra
 
 
 # ---------------------------------------------------------------- 트리효과 부스 (유리 온실)
-GH_HW, GH_D = 12.0, 4.9  # 옆벽 x, 앞뒤 y
-GH_CH, GH_CX = 2.4, 8.6  # 모서리 깎은 곳: 옆벽은 y ±GH_CH까지, 앞뒤 벽은 x ±GH_CX까지
-GH_EZ, GH_RZ = 9.2, 13.0  # 처마, 용마루
-GH_RIDGE_X = 6.8
-DOOR_X = 4.2  # 가운데 입구 반쪽 폭 (앞뒤 모두 열림)
-DOOR_Z = 8.2
+GH_HW, GH_D = 14.5, 5.6  # 옆벽 x, 앞뒤 y
+GH_CH, GH_CX = 2.8, 10.6  # 모서리 깎은 곳: 옆벽은 y ±GH_CH까지, 앞뒤 벽은 x ±GH_CX까지
+GH_EZ, GH_RZ = 12.0, 16.0  # 처마, 용마루
+GH_RIDGE_X = 8.3
+DOOR_X = 5.0  # 가운데 입구 반쪽 폭 (앞뒤 모두 열림)
+DOOR_Z = 10.8
 KICK = 1.4  # 아래 철판 높이
 
 PLAN = [(-GH_CX, -GH_D), (GH_CX, -GH_D), (GH_HW, -GH_CH), (GH_HW, GH_CH), (GH_CX, GH_D), (-GH_CX, GH_D),
@@ -663,7 +676,7 @@ def wall_segment(b, p0, p1, door=False, mull=3):
         verts = [(x, y, FLOOR) for x, y in quad] + [(x, y, KICK) for x, y in quad]
         b.add("FrameGreenDark", verts, [(0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)])
         # 가로살 (허리·위)
-        for z in (KICK, 5.2):
+        for z in (KICK, 6.4):
             bar(b, at(t0, z), at(t1, z), 0.1)
     bar(b, at(0, GH_EZ), at(1, GH_EZ), 0.2)  # 처마 보
     if door:  # 입구 위 가로 보 + 아치
@@ -696,8 +709,8 @@ def greenhouse_roof(b):
     bar(b, r1, r2, 0.2)
     # 눈: 용마루와 처마 따라
     rnd = random.Random(5)
-    for i in range(9):
-        x = -GH_RIDGE_X + 2 * GH_RIDGE_X * i / 8
+    for i in range(11):
+        x = -GH_RIDGE_X + 2 * GH_RIDGE_X * i / 10
         b.sphere("Snow", (x, 0, GH_RZ + 0.35), rnd.uniform(0.5, 0.7), seg=8, rings=5, scale=(1.3, 1.5, 0.6))
     for i in range(len(PLAN)):
         (x0, y0), (x1, y1) = PLAN[i], PLAN[(i + 1) % len(PLAN)]
@@ -722,7 +735,7 @@ def tree_sign(b):
     """입구 위 간판 (정면 기준): 초록 판 + 금 글자 + 위 리본. 뒤는 돌려 붙인다."""
     k = {"text": "트리효과 부스", "main": "GreenDark", "dark": "FrameGreenDark", "icon": "bow"}
     y = -GH_D - 0.35
-    w, z0, z1, z2 = 15.0, 9.5, 12.2, 13.4
+    w, z0, z1, z2 = 17.0, 12.3, 15.0, 16.2
     outer = house_outline(w, z0, z1, z2)
     b.prism("FrameGreenDark", outer, y, y + 0.5)
     b.prism("Gold", K.shrink(outer, 0.2), y - 0.08, y)
@@ -742,8 +755,8 @@ def tree_sign(b):
         K.garland_run(b, [(sx * DOOR_X, -GH_D - 0.3, FLOOR + 0.3), (sx * DOOR_X, -GH_D - 0.3, DOOR_Z)], seed=90 + sx, blob_r=0.24,
                       bulbs=True, baubles=("Red",))
     K.garland_run(b, K.sag(-DOOR_X, DOOR_X, -GH_D - 0.3, DOOR_Z, 0.5, 10), seed=95, blob_r=0.24)
-    K.lantern(b, -DOOR_X - 0.3, -GH_D - 0.2, 6.6, -1)
-    K.lantern(b, DOOR_X + 0.3, -GH_D - 0.2, 6.6, 1)
+    K.lantern(b, -DOOR_X - 0.3, -GH_D - 0.2, 8.0, -1)
+    K.lantern(b, DOOR_X + 0.3, -GH_D - 0.2, 8.0, 1)
 
 
 def xmas_tree(b, c, h, seed=1, lights=True):
@@ -844,8 +857,8 @@ def make_treefx():
     n = len(PLAN)
     faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
     b.add("WoodDark", verts, faces)
-    for i in range(14):  # 마루 판자 줄
-        x = -GH_HW + 0.8 + i * (2 * GH_HW - 1.6) / 13
+    for i in range(16):  # 마루 판자 줄
+        x = -GH_HW + 0.8 + i * (2 * GH_HW - 1.6) / 15
         span = GH_D if abs(x) <= GH_CX else GH_CH + (GH_D - GH_CH) * (GH_HW - abs(x)) / (GH_HW - GH_CX)
         b.box("WoodLight", (x - 0.04, -span * 0.98, FLOOR), (x + 0.04, span * 0.98, FLOOR + 0.02))
     rnd = random.Random(9)
@@ -872,26 +885,26 @@ def make_treefx():
         a = math.pi / 2 + 2 * math.pi * i / 5
         b.cylinder("Magic", (math.cos(a) * ring_r, math.sin(a) * ring_r, FLOOR + 0.03),
                    (math.cos(a + 4 * math.pi / 5) * ring_r, math.sin(a + 4 * math.pi / 5) * ring_r, FLOOR + 0.03), 0.05, seg=4)
-    xmas_tree(b, (0, 0, FLOOR + 0.55), 8.6, seed=4)
+    xmas_tree(b, (0, 0, FLOOR + 0.55), 10.5, seed=4)
     for i, (x, y, c1, c2) in enumerate(((-1.6, -1.6, "Red", "Gold"), (1.7, -1.4, "GreenDark", "Red"), (1.6, 1.6, "Gold", "Red"),
                                          (-1.7, 1.5, "Red", "Gold"))):
         K.gift(b, (x, y, FLOOR + 0.55), (1.0, 1.0, 0.85), c1, c2, 0.3 * i)
     # 왼쪽 날개: 딸기 러그 (비스듬히 세운 받침대) + 낙엽 더미 + 잔디밭 조각
-    z = pedestal(b, (-9.4, -1.6, FLOOR), 1.0, 1.4)
-    strawberry_rug(b, (-9.4, -1.6, z + 0.35), 0.9, tilt=-0.6)
-    leaf_pile(b, (-9.6, 1.4, FLOOR), 1.3, seed=2)
-    z = pedestal(b, (-6.0, 2.6, FLOOR), 0.9, 0.9)
-    grass_patch(b, (-6.0, 2.6, z), 0.85)
+    z = pedestal(b, (-11.6, -1.9, FLOOR), 1.0, 1.4)
+    strawberry_rug(b, (-11.6, -1.9, z + 0.35), 0.9, tilt=-0.6)
+    leaf_pile(b, (-11.8, 1.9, FLOOR), 1.3, seed=2)
+    z = pedestal(b, (-7.6, 3.2, FLOOR), 0.9, 0.9)
+    grass_patch(b, (-7.6, 3.2, z), 0.85)
     # 오른쪽 날개: 벼락 맞는 작은 트리 + 불타는 작은 트리 + 컨페티 트리
-    z = pedestal(b, (9.4, -1.6, FLOOR), 0.95, 1.2)
-    xmas_tree(b, (9.4, -1.6, z), 2.6, seed=7, lights=False)
-    bolt(b, (8.9, -1.6, z + 4.6), 1.8)
-    z = pedestal(b, (9.4, 1.6, FLOOR), 0.95, 1.2)
-    xmas_tree(b, (9.4, 1.6, z), 2.4, seed=9, lights=False)
-    flame(b, (9.4, 1.6, z + 0.4), 1.3, seed=3)
-    z = pedestal(b, (6.0, 2.6, FLOOR), 0.9, 0.9)
-    xmas_tree(b, (6.0, 2.6, z), 2.2, seed=11, lights=False)
-    confetti(b, (6.0, 2.6, z + 1.2), 1.5, seed=5)
+    z = pedestal(b, (11.6, -1.9, FLOOR), 0.95, 1.2)
+    xmas_tree(b, (11.6, -1.9, z), 2.6, seed=7, lights=False)
+    bolt(b, (11.1, -1.9, z + 4.6), 1.8)
+    z = pedestal(b, (11.6, 1.9, FLOOR), 0.95, 1.2)
+    xmas_tree(b, (11.6, 1.9, z), 2.4, seed=9, lights=False)
+    flame(b, (11.6, 1.9, z + 0.4), 1.3, seed=3)
+    z = pedestal(b, (7.6, 3.2, FLOOR), 0.9, 0.9)
+    xmas_tree(b, (7.6, 3.2, z), 2.2, seed=11, lights=False)
+    confetti(b, (7.6, 3.2, z + 1.2), 1.5, seed=5)
     decorate_tree(b)
     return b.finish()
 
@@ -1121,53 +1134,385 @@ def balloons(b, anchor, seed=1):
         b.sphere(col, (bx, by, bz), 0.55, seg=10, rings=7, scale=(1, 1, 1.2))
 
 
-def face_decor(b, k, kind, back):
-    """한쪽 면(앞 기준 좌표) 장식. 뒤는 같은 것을 돌려 붙인다."""
-    sd = 100 if back else 0
-    # 보 밑 매단 줄 (앞 보 바로 안쪽)
-    hanging_row(b, -HW + 1.0, HW - 1.0, -D + 0.15, EZ - 0.8, seed=31 + sd)
-    # 지붕 끝 가랜드 (빨간 열매 + 나무 별), 박공선 따라
+# ---------------------------------------------------------------- 부스마다 다른 테마 장식
+# 룰렛: 카지노·카니발(주사위·카드·마키 전구·벨벳 줄), 물약: 마녀 상점(달·수정·버섯·부엉이·빗자루),
+# 업그레이드: 엘프 공방(톱니바퀴·종·통·손수레·호두까기 인형·열매 가랜드), 트리효과: 겨울 정원(눈사람·썰매·화단·새집·가로등).
+# 앞뒤는 같은 테마지만 좌우를 바꾸고 소품을 달리해 똑같아 보이지 않게 한다.
+def dice(b, c, s, rot=0.0, tilt=0.0, pip="Black", body="White"):
+    m = T(*c) @ rot_z(rot) @ rot_y(tilt) @ T(0, 0, s / 2)
+    h = s / 2
+    b.box(body, (-h, -h, -h), (h, h, h), m)
+    q = s * 0.26
+    faces = {  # 면 방향 -> 눈 자리 (u, v)
+        (0, -1, 0): [(0, 0)], (0, 1, 0): [(-q, -q), (q, q), (0, 0), (-q, q), (q, -q), (0, 0)][:5],
+        (0, 0, 1): [(-q, -q), (q, q)], (0, 0, -1): [(-q, -q), (q, q), (-q, q), (q, -q)],
+        (1, 0, 0): [(-q, -q), (0, 0), (q, q)], (-1, 0, 0): [(-q, -q), (-q, 0), (-q, q), (q, -q), (q, 0), (q, q)],
+    }
+    for (nx, ny, nz), pts in faces.items():
+        for u, v in pts:
+            if nx:
+                p = (nx * (h + 0.01), u, v)
+            elif ny:
+                p = (u, ny * (h + 0.01), v)
+            else:
+                p = (u, v, nz * (h + 0.01))
+            b.sphere(pip, tuple(m @ Vector(p)), s * 0.09, seg=6, rings=3,
+                     scale=(0.35 if nx else 1, 0.35 if ny else 1, 0.35 if nz else 1))
+
+
+def diamond_outline(r, cx=0.0, cz=0.0):
+    return [(cx, cz - r), (cx + r * 0.72, cz), (cx, cz + r), (cx - r * 0.72, cz)]
+
+
+def card(b, c, w, h, facing=0.0, suit="heart", lean=0.0):
+    """세운 트럼프 카드: 흰 판 + 빨강/검정 무늬 (앞뒤 모두)."""
+    m = T(*c) @ rot_z(facing) @ rot_x(lean)
+    b.box("Card", (-w / 2, -0.06, 0), (w / 2, 0.06, h), m)
+    b.box("Red" if suit in ("heart", "diamond") else "Black", (-w / 2 + 0.08, -0.07, 0.08), (w / 2 - 0.08, -0.065, 0.14), m)
+    col = "Red" if suit in ("heart", "diamond") else "Black"
+    for y0, y1 in ((-0.1, -0.06), (0.06, 0.1)):
+        if suit in ("heart", "spade"):
+            out = heart_outline(w * 0.3, 0, h * 0.5)
+            if suit == "spade":
+                out = [(x, h - z) for x, z in out]
+            b.prism(col, out, y0, y1, m)
+        else:
+            b.prism(col, diamond_outline(w * 0.32, 0, h * 0.5), y0, y1, m)
+        for sx in (-1, 1):  # 모서리 작은 무늬
+            b.prism(col, diamond_outline(w * 0.07, sx * (w / 2 - 0.22), h * (0.5 + sx * 0.38)), y0, y1, m)
+
+
+def stanchion_rope(b, x0, x1, y):
+    for x in (x0, x1):
+        b.cylinder("Gold", (x, y, 0), (x, y, 0.1), 0.4, seg=12)
+        b.cylinder("Gold", (x, y, 0.1), (x, y, 2.6), 0.08, seg=8)
+        b.sphere("Gold", (x, y, 2.7), 0.16, seg=8, rings=5)
+    pts = K.sag(x0, x1, y, 2.45, 0.55, 10)
+    for i in range(len(pts) - 1):
+        b.cylinder("Velvet", pts[i], pts[i + 1], 0.09, seg=6)
+
+
+def marquee_run(b, pts, seed=0):
+    """금 테 + 큰 전구 줄 (카지노 간판 전구)."""
+    path = [Vector(p) for p in pts]
+    for i in range(len(path) - 1):
+        b.cylinder("Gold", tuple(path[i]), tuple(path[i + 1]), 0.12, seg=6)
+    total = sum((path[i + 1] - path[i]).length for i in range(len(path) - 1))
+    n = max(2, int(total / 0.75))
+    for i in range(n + 1):
+        d = total * i / n
+        for j in range(len(path) - 1):
+            seg = (path[j + 1] - path[j]).length
+            if d <= seg + 1e-6:
+                p = path[j].lerp(path[j + 1], min(1.0, d / seg))
+                break
+            d -= seg
+        b.sphere("GlowWarm" if (i + seed) % 2 else "GlowRed", (p.x, p.y - 0.12, p.z + 0.12), 0.2, seg=8, rings=5)
+
+
+def coin_pile(b, c, r, seed=1):
+    x, y, z = c
+    b.cylinder("Gold", (x, y, z), (x, y, z + r * 0.7), r, seg=14, r2=r * 0.15)
+    rnd = random.Random(seed)
+    for i in range(10):
+        a, rr = rnd.uniform(0, 2 * math.pi), r * rnd.uniform(0.9, 1.5)
+        p = (x + math.cos(a) * rr, y + math.sin(a) * rr, z)
+        b.cylinder("Gold", p, (p[0], p[1], p[2] + 0.08), 0.22, seg=10)
+
+
+def treasure_chest(b, c, facing=0.0):
+    m = T(*c) @ rot_z(facing)
+    b.box("WoodDark", (-0.9, -0.6, 0), (0.9, 0.6, 0.9), m)
+    b.prism("WoodDark", [(-0.9, 0.9), (0.9, 0.9), (0.9, 1.15), (0.6, 1.35), (-0.6, 1.35), (-0.9, 1.15)], -0.6, 0.6, m)
+    for x in (-0.7, 0.7):
+        b.box("Gold", (x - 0.08, -0.62, 0), (x + 0.08, 0.62, 1.37), m)
+    b.box("Gold", (-0.15, -0.66, 0.65), (0.15, -0.6, 1.0), m)
+    for i in range(7):
+        b.cylinder("Gold", tuple(m @ Vector((-0.6 + i * 0.2, -0.2 + (i % 2) * 0.3, 1.3))), tuple(m @ Vector((-0.6 + i * 0.2, -0.2 + (i % 2) * 0.3, 1.38))), 0.17, seg=8)
+
+
+def moon(b, c, r, facing=0.0, color="Moon"):
+    out = [(math.cos(t) * r, math.sin(t) * r) for t in [math.pi * 0.25 + 1.5 * math.pi * i / 16 for i in range(17)]]
+    inner = [(r * 0.35 + math.cos(t) * r * 0.78, math.sin(t) * r * 0.78) for t in [math.pi * 1.62 - 1.24 * math.pi * i / 14 for i in range(15)]]
+    pts = out + inner
+    b.prism(color, pts, -0.12, 0.12, T(*c) @ rot_z(facing))
+
+
+def crystal_cluster(b, c, s=1.0, seed=1):
+    x, y, z = c
+    rnd = random.Random(seed)
+    b.sphere("Iron", (x, y, z), 0.6 * s, seg=8, rings=4, scale=(1.2, 1.0, 0.4))
+    for i in range(6):
+        a = 2 * math.pi * i / 6 + rnd.uniform(-0.3, 0.3)
+        lean = 0.25 if i else 0.0
+        h = s * rnd.uniform(0.9, 1.8) * (1.4 if i == 0 else 1)
+        base = (x + math.cos(a) * 0.25 * s * (i > 0), y + math.sin(a) * 0.25 * s * (i > 0), z + 0.1)
+        tip = (base[0] + math.cos(a) * h * lean, base[1] + math.sin(a) * h * lean, base[2] + h)
+        b.cylinder(("PotionPurple", "PotionBlue", "PotionPink")[i % 3], base, tip, 0.2 * s, seg=6, r2=0.02)
+
+
+def mushroom(b, c, s=1.0, cap="Red", seed=1):
+    x, y, z = c
+    b.cylinder("White", (x, y, z), (x, y, z + 0.8 * s), 0.22 * s, seg=8, r2=0.17 * s)
+    b.sphere(cap, (x, y, z + 0.85 * s), 0.55 * s, seg=12, rings=6, scale=(1, 1, 0.6))
+    rnd = random.Random(seed)
+    for i in range(6):
+        a = 2 * math.pi * i / 6 + rnd.uniform(0, 0.5)
+        b.sphere("White", (x + math.cos(a) * 0.38 * s, y + math.sin(a) * 0.38 * s, z + 0.98 * s), 0.08 * s, seg=5, rings=3)
+
+
+def broom(b, base, top):
+    bx, by, bz = base
+    b.cylinder("WoodLight", base, top, 0.07, seg=6)
+    d = Vector(top) - Vector(base)
+    end = Vector(base) - d.normalized() * 1.0
+    b.cylinder("Burlap", tuple(end), base, 0.32, seg=10, r2=0.12)
+    b.cylinder("Red", tuple(Vector(base) - d.normalized() * 0.05), tuple(Vector(base) + d.normalized() * 0.1), 0.14, seg=8)
+
+
+def owl(b, c, s=1.0, facing=0.0):
+    m = T(*c) @ rot_z(facing) @ S(s)
+    def P(x, y, z):
+        return tuple(m @ Vector((x, y, z)))
+    b.sphere("Cookie", P(0, 0, 0.55), 0.5 * s, seg=12, rings=7, scale=(1, 0.9, 1.15))
+    b.sphere("Cream", P(0, -0.3, 0.45), 0.32 * s, seg=10, rings=6, scale=(1, 0.5, 1.1))
     for sx in (-1, 1):
-        berry_garland(b, [(sx * (RX - 0.2), -RY - 0.5, EZ - 0.1), (sx * (SIGN_W / 2 + 0.3), -RY - 0.5, roof_z(SIGN_W / 2) - 0.1)], seed=41 + sx + sd)
-    # 간판 양옆 진저브레드 (시안 1)
+        b.sphere("Gold", P(sx * 0.18, -0.4, 0.82), 0.14 * s, seg=8, rings=5)
+        b.sphere("Black", P(sx * 0.18, -0.52, 0.82), 0.07 * s, seg=6, rings=4)
+        b.cylinder("WoodDeep", P(sx * 0.25, 0, 1.15), P(sx * 0.32, 0, 1.4), 0.08 * s, seg=4, r2=0.01)
+    b.cylinder("Gold", P(0, -0.45, 0.7), P(0, -0.58, 0.64), 0.05 * s, seg=4, r2=0.01)
+
+
+def bell(b, c, r=0.35):
+    x, y, z = c
+    b.cylinder("Gold", (x, y, z), (x, y, z + r * 1.2), r, seg=12, r2=r * 0.45)
+    b.sphere("Gold", (x, y, z + r * 1.25), r * 0.3, seg=6, rings=4)
+    b.sphere("Iron", (x, y, z - 0.05), r * 0.22, seg=6, rings=4)
+    b.cylinder("Red", (x - r * 0.4, y, z + r * 1.3), (x + r * 0.4, y, z + r * 1.3), 0.08, seg=6)
+
+
+def barrel(b, c, r=0.7, h=1.5):
+    x, y, z = c
+    b.cylinder("Wood", (x, y, z), (x, y, z + h / 2), r * 0.88, seg=14, r2=r)
+    b.cylinder("Wood", (x, y, z + h / 2), (x, y, z + h), r, seg=14, r2=r * 0.88)
+    for t in (0.12, 0.5, 0.88):
+        rr = r * (0.9 + 0.1 * (1 - abs(t - 0.5) * 2)) + 0.03
+        b.cylinder("Iron", (x, y, z + h * t - 0.06), (x, y, z + h * t + 0.06), rr, seg=14)
+
+
+def wheelbarrow(b, c, facing=0.0, seed=1):
+    m = T(*c) @ rot_z(facing)
+    def P(x, y, z):
+        return tuple(m @ Vector((x, y, z)))
+    b.prism("Red", [(-0.8, 0.6), (0.8, 0.6), (1.0, 1.4), (-1.0, 1.4)], -0.7, 0.7, m @ rot_z(0))
+    b.cylinder("Iron", P(-1.3, -0.15, 0.45), P(-1.3, 0.15, 0.45), 0.45, seg=12)
+    for sy in (-1, 1):
+        b.cylinder("WoodLight", P(-1.3, sy * 0.5, 0.45), P(1.9, sy * 0.55, 1.1), 0.07, seg=6)
+        b.cylinder("WoodDark", P(0.7, sy * 0.5, 0), P(0.7, sy * 0.5, 0.75), 0.07, seg=6)
+    K.gift(b, P(-0.2, 0, 1.35), (0.8, 0.8, 0.7), "GreenDark", "Gold", 0.3)
+    K.gift(b, P(0.45, 0.1, 1.35), (0.6, 0.6, 0.55), "Red", "White", -0.4)
+
+
+def tool_board(b, c, facing=0.0):
+    """망치·톱니를 건 벽판 (세운 판자)."""
+    m = T(*c) @ rot_z(facing)
+    b.box("WoodLight", (-1.0, -0.08, 0), (1.0, 0.08, 2.8), m)
     for sx in (-1, 1):
-        x = sx * (SIGN_W / 2 + 1.0)
-        K.gingerbread(b, (x, SIGN_Y - 0.1, roof_z(x) + 1.0), 1.5)
-    # 앞 기둥 양말 (화환 밑)
+        b.box("WoodDark", (sx * 1.0 - 0.1, -0.12, 0), (sx * 1.0 + 0.1, 0.12, 2.9), m)
+    b.prism("Gold", gear_outline(0.38), -0.2, -0.1, m @ T(-0.45, 0, 2.1))
+    b.prism("Iron", gear_outline(0.28, teeth=6), -0.2, -0.1, m @ T(0.4, 0, 2.25))
+    for i, x in enumerate((-0.5, 0.0, 0.5)):
+        b.cylinder("WoodLight", tuple(m @ Vector((x, -0.18, 1.5))), tuple(m @ Vector((x, -0.18, 0.6))), 0.06, seg=5)
+        b.box("Iron", (x - 0.2, -0.26, 1.45), (x + 0.2, -0.1, 1.65), m)
+
+
+def snowman(b, c, s=1.0, facing=0.0, scarf="Red"):
+    m = T(*c) @ rot_z(facing) @ S(s)
+    def P(x, y, z):
+        return tuple(m @ Vector((x, y, z)))
+    for z, r in ((0.7, 0.8), (1.85, 0.58), (2.75, 0.42)):
+        b.sphere("Snow", P(0, 0, z), r * s, seg=12, rings=8)
+    b.cylinder(scarf, P(0, 0, 2.3), P(0, 0, 2.48), 0.5 * s, seg=12)
+    b.box(scarf, (0.15, -0.5, 1.6), (0.38, -0.36, 2.35), m)
+    for sx in (-1, 1):
+        b.sphere("Black", P(sx * 0.14, -0.37, 2.85), 0.05 * s, seg=5, rings=3)
+        b.cylinder("WoodDark", P(sx * 0.5, 0, 2.0), P(sx * 1.2, 0, 2.5), 0.05 * s, seg=4)
+    b.cylinder("Leaf1", P(0, -0.38, 2.72), P(0, -0.78, 2.7), 0.07 * s, seg=6, r2=0.01)
+    for z in (1.7, 1.95, 2.2):
+        b.sphere("Black", P(0, -0.57 if z < 1.9 else -0.55, z), 0.05 * s, seg=5, rings=3)
+    b.cylinder("Black", P(0, 0, 3.08), P(0, 0, 3.14), 0.5 * s, seg=12)
+    b.cylinder("Black", P(0, 0, 3.12), P(0, 0, 3.65), 0.32 * s, seg=12)
+    b.cylinder("Red", P(0, 0, 3.2), P(0, 0, 3.3), 0.33 * s, seg=12)
+
+
+def lamp_post(b, c, h=4.2):
+    x, y, z = c
+    b.cylinder("Iron", (x, y, z), (x, y, z + 0.3), 0.3, seg=10)
+    b.cylinder("Iron", (x, y, z), (x, y, z + h), 0.09, seg=8)
+    b.box("Iron", (x - 0.32, y - 0.32, z + h), (x + 0.32, y + 0.32, z + h + 0.08))
+    b.box("GlowWarm", (x - 0.24, y - 0.24, z + h + 0.08), (x + 0.24, y + 0.24, z + h + 0.7))
+    b.cylinder("Iron", (x, y, z + h + 0.7), (x, y, z + h + 1.0), 0.38, seg=4, r2=0.05)
+    K.wreath(b, (x, y - 0.12, z + h - 0.9), 0.32, seed=int(x * 10) % 97, facing=0)
+
+
+def planter(b, c, w=2.6, seed=1):
+    x, y, z = c
+    b.box("WoodDark", (x - w / 2, y - 0.45, z), (x + w / 2, y + 0.45, z + 0.8))
+    b.box("WoodLight", (x - w / 2 - 0.08, y - 0.53, z + 0.75), (x + w / 2 + 0.08, y + 0.53, z + 0.88))
+    n = max(2, int(w / 0.85))
+    for i in range(n):
+        px = x - w / 2 + 0.45 + i * (w - 0.9) / (n - 1)
+        if i % 2 == 0:
+            poinsettia(b, (px, y, z + 0.3), 0.85, seed=seed + i)
+        else:
+            b.sphere("Garland", (px, y, z + 1.05), 0.35, seg=8, rings=5, scale=(1, 1, 0.8))
+
+
+def sled(b, c, facing=0.0):
+    m = T(*c) @ rot_z(facing)
+    for sy in (-0.55, 0.55):
+        b.box("Red", (-1.3, sy - 0.06, 0.05), (1.1, sy + 0.06, 0.15), m)
+        b.cylinder("Red", tuple(m @ Vector((1.1, sy, 0.1))), tuple(m @ Vector((1.5, sy, 0.6))), 0.07, seg=6)
+        for x in (-0.9, 0.6):
+            b.box("Red", (x - 0.05, sy - 0.05, 0.1), (x + 0.05, sy + 0.05, 0.55), m)
+    b.box("WoodLight", (-1.2, -0.7, 0.55), (1.15, 0.7, 0.7), m)
+    K.gift(b, tuple(m @ Vector((-0.5, 0, 0.7))), (0.9, 0.9, 0.8), "BookBlue", "White", 0.2)
+    K.gift(b, tuple(m @ Vector((0.4, 0.1, 0.7))), (0.7, 0.7, 0.6), "Red", "Gold", -0.3)
+
+
+def birdhouse(b, c):
+    x, y, z = c
+    b.cylinder("WoodDark", (x, y, z), (x, y, z + 3.0), 0.08, seg=6)
+    b.box("WoodLight", (x - 0.4, y - 0.35, z + 3.0), (x + 0.4, y + 0.35, z + 3.7))
+    b.prism("Red", [(-0.55, 3.65), (0.55, 3.65), (0, 4.1)], -0.45, 0.45, T(x, y, z))
+    b.sphere("Black", (x, y - 0.35, z + 3.4), 0.12, seg=8, rings=4, scale=(1, 0.2, 1))
+    b.sphere("Snow", (x, y, z + 4.05), 0.4, seg=8, rings=4, scale=(1.2, 1.1, 0.3))
+
+
+def hanging_set(b, x0, x1, y, z_top, seed, makers):
+    rnd = random.Random(seed)
+    n = max(2, int((x1 - x0) / 1.3))
+    for i in range(n + 1):
+        x = x0 + (x1 - x0) * i / n
+        z = z_top - rnd.uniform(0.4, 1.0)
+        K.hang(b, x, y, z_top, z + 0.3)
+        makers[i % len(makers)](b, (x, y, z), rnd)
+
+
+def roof_line(sx, y):
+    """박공 끝선 (처마 끝 -> 간판 옆)."""
+    return [(sx * (RX - 0.2), y, EZ - 0.1), (sx * (SIGN_W / 2 + 0.3), y, roof_z(SIGN_W / 2) - 0.1)]
+
+
+def theme_roulette(b, back):
+    f = -1 if back else 1  # 뒤는 좌우를 바꾼다
+    for sx in (-1, 1):
+        marquee_run(b, roof_line(sx, -RY - 0.45), seed=sx)
+        x = sx * (SIGN_W / 2 + 1.2)
+        dice(b, (x, SIGN_Y - 0.3, roof_z(x) + 0.2), 1.3, rot=0.4 * sx, tilt=0.15 * sx)
+    hanging_set(b, -HW + 1.0, HW - 1.0, -D + 0.15, EZ - 0.8, 31 + back, [
+        lambda b, p, r: card(b, (p[0], p[1], p[2] - 0.9), 0.75, 1.05, suit=("heart", "spade", "diamond")[r.randint(0, 2)]),
+        lambda b, p, r: dice(b, (p[0], p[1], p[2] - 0.5), 0.5, rot=r.uniform(0, 1), tilt=r.uniform(0, 1), pip="White", body="Red"),
+        lambda b, p, r: K.star3d(b, p, 0.35, 0.1, "Gold"),
+    ])
+    stanchion_rope(b, f * (HW - 3.2), f * (HW + 0.2), -D - 1.4)
+    stanchion_rope(b, -f * (HW + 0.2), -f * (HW - 2.4), -D - 1.4)
+    if not back:
+        card(b, (-HW - 2.3, -D - 0.8, 0), 1.6, 2.3, facing=0.35, suit="heart", lean=-0.15)
+        card(b, (-HW - 3.3, -D + 0.6, 0), 1.6, 2.3, facing=0.8, suit="spade", lean=-0.1)
+        dice(b, (HW + 2.0, -D - 1.3, 0), 1.3, rot=0.3)
+        dice(b, (HW + 2.0, -D - 1.25, 1.3), 1.0, rot=-0.4)
+        dice(b, (HW + 3.3, -D - 0.2, 0), 1.1, rot=0.9, pip="White", body="Red")
+        balloons(b, (HW + 3.0, -D + 1.0, 0.2), seed=9)
+    else:
+        treasure_chest(b, (HW + 2.4, -D - 1.2, 0), facing=-0.3)
+        coin_pile(b, (HW + 3.0, -D + 0.6, 0), 0.9, seed=4)
+        coin_pile(b, (-HW - 2.4, -D - 1.0, 0), 0.7, seed=5)
+        balloons(b, (-HW - 2.8, -D + 0.6, 0.2), seed=11)
+        card(b, (-HW - 3.6, -D - 1.8, 0), 1.5, 2.1, facing=-0.5, suit="diamond", lean=-0.12)
+
+
+def theme_potion(b, back):
+    f = -1 if back else 1
+    for sx in (-1, 1):
+        K.garland_run(b, roof_line(sx, -RY - 0.5), seed=51 + sx + back, bulbs=False,
+                      baubles=("PotionPurple", "PotionBlue", "PotionPink"), blob_r=0.26, step=0.45)
+    moon(b, (-f * (SIGN_W / 2 + 1.1), SIGN_Y - 0.2, roof_z(SIGN_W / 2 + 1.1) + 1.0), 1.0, facing=0)
+    K.star3d(b, (f * (SIGN_W / 2 + 1.1), SIGN_Y - 0.2, roof_z(SIGN_W / 2 + 1.1) + 1.0), 0.9, 0.2, "PotionYellow")
+    hanging_set(b, -HW + 1.0, HW - 1.0, -D + 0.15, EZ - 0.8, 61 + back, [
+        lambda b, p, r: K.flask(b, (p[0], p[1], p[2] - 0.6), 0.28, POTIONS[r.randint(0, 5)]),
+        lambda b, p, r: moon(b, p, 0.4, color="Moon"),
+        lambda b, p, r: herb_bundle(b, (p[0], p[1], p[2] + 0.2)),
+        lambda b, p, r: K.star3d(b, p, 0.3, 0.08, "PotionYellow"),
+        lambda b, p, r: b.cylinder("PotionBlue", (p[0], p[1], p[2] + 0.1), (p[0], p[1], p[2] - 0.6), 0.14, seg=6, r2=0.01),
+    ])
+    for sx in (-1, 1):  # 기둥에 건 병 등불
+        x = sx * (HW + 0.55)
+        b.cylinder("Iron", (sx * HW, -D, 6.0), (x, -D, 6.0), 0.05, seg=4)
+        K.hang(b, x, -D, 6.0, 5.4)
+        K.flask(b, (x, -D, 4.6), 0.35, "PotionGreen" if sx > 0 else "PotionPink")
+    if not back:
+        cauldron(b, (-f * (HW + 2.6), -D - 1.4, 0))
+        for i, (dx, dy, cap) in enumerate(((0, 0, "Red"), (0.8, 0.5, "PotionPurple"), (-0.5, 0.7, "Red"))):
+            mushroom(b, (f * (HW + 2.2) + dx, -D - 1.2 + dy, 0), 1.0 - 0.25 * i, cap=cap, seed=i)
+        crystal_cluster(b, (f * (HW + 3.4), -D + 0.4, 0), 1.0, seed=2)
+        broom(b, (-f * (HW + 0.6), -D - 0.6, 0.6), (-f * (HW + 0.2), -D - 0.4, 5.2))
+    else:
+        crystal_cluster(b, (-f * (HW + 2.4), -D - 1.0, 0), 1.3, seed=5)
+        for i in range(3):  # 책 더미 + 촛불
+            K.book(b, (f * (HW + 2.4), -D - 1.2, i * 0.35), (1.3 - i * 0.15, 0.9, 0.33), ("BookBlue", "Purple", "BookRed")[i], rot=0.2 * i)
+        candle(b, (f * (HW + 2.4), -D - 1.2, 1.05), 0.7)
+        owl(b, (f * (HW + 3.2), -D + 0.4, 0), 1.0)
+        mushroom(b, (-f * (HW + 3.4), -D + 0.5, 0), 0.9, cap="PotionPurple", seed=7)
+
+
+def theme_upgrade(b, back):
+    f = -1 if back else 1
+    for sx in (-1, 1):
+        berry_garland(b, roof_line(sx, -RY - 0.5), seed=41 + sx + back)
+        x = sx * (SIGN_W / 2 + 1.1)
+        z = roof_z(x) + 1.0
+        b.prism("Gold", gear_outline(0.9, teeth=10), SIGN_Y - 0.35, SIGN_Y - 0.1, T(x, 0, z))
+        b.cylinder("Iron", (x, SIGN_Y - 0.4, z), (x, SIGN_Y - 0.05, z), 0.3, seg=10)
+    hanging_set(b, -HW + 1.0, HW - 1.0, -D + 0.15, EZ - 0.8, 71 + back, [
+        lambda b, p, r: bell(b, (p[0], p[1], p[2] - 0.5), 0.32),
+        lambda b, p, r: b.prism("Gold", gear_outline(0.35), p[1] - 0.06, p[1] + 0.06, T(p[0], 0, p[2] - 0.2)),
+        lambda b, p, r: candy_cane(b, (p[0], p[1], p[2] - 0.3), 0.5),
+        lambda b, p, r: wood_star(b, p, 0.3),
+        lambda b, p, r: K.gingerbread(b, (p[0], p[1], p[2] - 0.2), 0.55),
+    ])
     for sx, col in ((-1, "Red"), (1, "GreenDark")):
         stocking(b, (sx * HW, -D - 0.5, 4.2), 1.0, color=col)
-    # 바깥 모서리: 왼쪽 호두까기 인형 + 바구니, 오른쪽 산타 인형 + 포인세티아, 화분 트리
-    nutcracker(b, (-HW - 1.7, -D - 1.6, 0), 1.0)
-    basket(b, (-HW - 2.9, -D + 0.4, 0), 0.65, seed=3 + sd)
-    santa_figure(b, (HW + 1.7, -D - 1.6, 0), 1.0)
-    poinsettia(b, (HW + 2.9, -D + 0.4, 0), 1.2, seed=5 + sd)
-    potted_tree(b, (-HW - 2.6, -D - 2.9, 0), 3.4, seed=7 + sd) if kind != "Roulette" else balloons(b, (-HW - 2.4, -D - 2.6, 0.2), seed=7 + sd)
-    if kind == "Roulette":
-        balloons(b, (HW + 2.6, -D - 2.6, 0.2), seed=9 + sd)
-        K.gift(b, (HW + 3.0, -D - 1.0, 0), (1.3, 1.2, 1.1), "Red", "Gold", 0.3)
-        K.gift(b, (-HW - 3.3, -D - 1.4, 0), (1.2, 1.2, 1.0), "Gold", "Red", -0.2)
+    if not back:
+        nutcracker(b, (f * (HW + 1.8), -D - 1.6, 0), 1.0)
+        barrel(b, (-f * (HW + 2.0), -D - 1.0, 0))
+        barrel(b, (-f * (HW + 3.0), -D + 0.4, 0), 0.6, 1.3)
+        K.crate(b, (f * (HW + 3.1), -D + 0.2, 0), (1.4, 1.2, 1.0))
+        K.crate(b, (f * (HW + 3.1), -D + 0.2, 1.0), (1.0, 0.9, 0.8))
     else:
-        K.gift(b, (HW + 2.8, -D - 2.8, 0), (1.3, 1.2, 1.1), "Red", "Gold", 0.3)
-        K.gift(b, (HW + 2.8, -D - 2.8, 1.1), (0.8, 0.8, 0.7), "GreenDark", "Red", -0.2)
+        wheelbarrow(b, (f * (HW + 2.6), -D - 1.2, 0), facing=0.4)
+        tool_board(b, (-f * (HW + 2.4), -D + 0.2, 0), facing=-0.2 * f)
+        nutcracker(b, (-f * (HW + 1.6), -D - 1.8, 0), 0.9)
+        bell(b, (f * (HW + 3.5), -D + 0.8, 0), 0.6)
 
 
 def decorate_stall(b, k, kind):
+    theme = {"Roulette": theme_roulette, "Potion": theme_potion, "Upgrade": theme_upgrade}[kind]
     for back in (False, True):
         s = Builder("tmp")
-        face_decor(s, k, kind, back)
+        theme(s, back)
         mirror_into(b, s, back)
     if kind == "Potion":
-        cauldron(b, (-HW - 2.4, 0.0, 0))
         crystal_ball(b, (-1.0 * F, -2.6, COUNTER_TOP))
         for x in (1.0 * F, 1.3 * F, 5.2 * F):
             candle(b, (x, -2.2, COUNTER_TOP), 0.5 + (x % 0.3))
         for x in (-4.0, -1.5, 1.5, 4.0):  # 진열대 위 말린 약초 (양면)
             for sy in (-1, 1):
                 herb_bundle(b, (x * F, 1.4 + sy * 0.9, 8.2))
-        for sy in (-1, 1):  # 진열대 칸막이 위 액자 (물약 그림)
-            for j, x in enumerate((-4.5, 4.5)):
-                frame_picture(b, (x * F, 1.4 + sy * 0.12, 7.55), 1.1, 0.8, facing=0 if sy < 0 else math.pi, art="PotionPurple", seed=j)
-        K.wreath(b, (HW + 0.25, 0.0, 6.5), 0.7, seed=444, facing=math.pi / 2)
+        owl(b, (0, 1.4, 8.05), 1.0)  # 진열대 위 부엉이
+        crystal_ball(b, (-3.0 * F, 1.4, 8.05))
+        for sx in (-1, 1):
+            moon(b, (sx * (HW + 0.3), 0.0, 6.5), 0.8, facing=sx * math.pi / 2)
     elif kind == "Upgrade":
         anvil(b, (HW + 2.4, 0.0, 0))
         for x in (-4.5 * F, 4.5 * F):
@@ -1175,46 +1520,45 @@ def decorate_stall(b, k, kind):
         for sy in (-1, 1):
             for j, x in enumerate((-2.6, 2.6)):
                 frame_picture(b, (x * F, 1.4 + sy * 0.12, 7.55), 1.2, 0.8, facing=0 if sy < 0 else math.pi, art="BookBlue", seed=j + 2)
-        for x in (-2.0 * F, 2.0 * F):  # 진열대 옆 매단 톱니바퀴
+        for x in (-2.0 * F, 2.0 * F):
             b.prism("Gold", gear_outline(0.5), -0.06 + 1.4, 0.06 + 1.4, T(x, 0, 8.9))
         K.wreath(b, (-HW - 0.25, 0.0, 6.5), 0.7, seed=555, facing=-math.pi / 2)
-    else:  # 룰렛: 슬롯머신 위 금화 더미, 옆벽 화환, 칸막이 위 별
+    else:
         for side in (-1, 1):
             for x in SLOT_XS:
                 coin_stack(b, (x - 1.2, side * 2.0, FLOOR + 11.41 * SLOT_SCALE - 0.05), 4)
-        for sx in (-1, 1):
-            K.wreath(b, (sx * (HW + 0.25), 0.0, 6.5), 0.7, seed=600 + sx, facing=sx * math.pi / 2)
         for x in (-3.5, 3.5):
             K.star3d(b, (x, 0, FLOOR + 11.41 * SLOT_SCALE - 0.1), 0.6, 0.2, "Gold")
+        for sx in (-1, 1):  # 옆벽: 큰 주사위 한 쌍 대신 금 별 메달
+            K.star3d(b, (sx * (HW + 0.3), 0.0, 6.5), 0.8, 0.2, "Gold", facing=sx * math.pi / 2)
 
 
 def decorate_tree(b):
     rnd = random.Random(21)
-    # 지붕 밑 매단 방울 (안)
-    for i in range(22):
+    for i in range(22):  # 지붕 밑 매단 방울 (안)
         x, y = rnd.uniform(-GH_HW + 2.5, GH_HW - 2.5), rnd.uniform(-GH_D + 1.0, GH_D - 1.0)
         if abs(x) < 3.2 and abs(y) < 3.2:
             continue
-        z = rnd.uniform(7.4, 8.6)
+        z = rnd.uniform(10.0, 11.2)
         K.hang(b, x, y, GH_EZ + 0.6, z + 0.25)
         K.bauble(b, (x, y, z), rnd.uniform(0.18, 0.3), ("Red", "Gold", "BookBlue", "White")[i % 4])
     for back in (False, True):
         s = Builder("tmp")
-        # 입구 양옆 호두까기 인형, 그 바깥 화분 트리·포인세티아·선물
-        nutcracker(s, (-DOOR_X - 1.0, -GH_D - 1.1, 0), 1.1)
-        nutcracker(s, (DOOR_X + 1.0, -GH_D - 1.1, 0), 1.1)
-        potted_tree(s, (-GH_CX - 0.6, -GH_D - 1.6, 0), 3.6, seed=31 + back)
-        potted_tree(s, (GH_CX + 0.6, -GH_D - 1.6, 0), 3.6, seed=33 + back)
-        poinsettia(s, (-DOOR_X - 2.6, -GH_D - 0.9, 0), 1.2, seed=35 + back)
-        poinsettia(s, (DOOR_X + 2.6, -GH_D - 0.9, 0), 1.2, seed=37 + back)
-        K.gift(s, (-GH_CX + 1.4, -GH_D - 2.2, 0), (1.3, 1.2, 1.1), "Red", "Gold", 0.2)
-        K.gift(s, (GH_CX - 1.4, -GH_D - 2.2, 0), (1.2, 1.2, 1.0), "GreenDark", "Red", -0.3)
-        basket(s, (GH_CX - 2.8, -GH_D - 1.9, 0), 0.6, fill="Red", seed=39 + back)
-        # 앞 벽 처마 가랜드 (빨간 열매 + 나무 별)
-        for sx in (-1, 1):
-            berry_garland(s, [(sx * DOOR_X, -GH_D - 0.35, GH_EZ - 0.1), (sx * GH_CX, -GH_D - 0.35, GH_EZ - 0.1)], seed=41 + sx + back)
+        f = -1 if back else 1
+        snowman(s, (-f * (DOOR_X + 1.2), -GH_D - 1.3, 0), 1.0, facing=0.2 * f, scarf="Red" if not back else "BookBlue")
+        lamp_post(s, (f * (DOOR_X + 0.8), -GH_D - 1.0, 0))
+        planter(s, (f * (GH_CX - 1.2), -GH_D - 1.0, 0), 3.0, seed=35 + back)
+        if not back:
+            sled(s, (-f * (GH_CX + 0.4), -GH_D - 2.0, 0), facing=0.5)
+            birdhouse(s, (f * (GH_CX + 1.6), -GH_D - 0.6, 0))
+        else:
+            potted_tree(s, (-f * (GH_CX + 0.2), -GH_D - 1.8, 0), 3.6, seed=33)
+            snowman(s, (f * (GH_CX + 1.4), -GH_D - 1.4, 0), 0.7, facing=-0.4, scarf="GreenDark")
+            K.gift(s, (f * (GH_CX + 0.2), -GH_D - 2.6, 0), (1.2, 1.2, 1.0), "Red", "Gold", 0.3)
+        for sx in (-1, 1):  # 처마 가랜드: 앞은 빨강·하양 방울, 뒤는 금·파랑
+            K.garland_run(s, [(sx * DOOR_X, -GH_D - 0.35, GH_EZ - 0.1), (sx * GH_CX, -GH_D - 0.35, GH_EZ - 0.1)], seed=41 + sx + back,
+                          baubles=("Red", "White") if not back else ("Gold", "BookBlue"))
         mirror_into(b, s, back)
-    # 옆 유리벽 바깥 화환
     for sx in (-1, 1):
         K.wreath(b, (sx * (GH_HW + 0.3), 0.0, 6.0), 0.8, seed=700 + sx, facing=-sx * math.pi / 2)
 
@@ -1327,7 +1671,7 @@ def render(groups):
         scene.collection.objects.link(o)
         lights.append(o)
     paths = {}
-    views = (("front", (0, -45, 10.0), (0, 0, 8.4)), ("side", (-31, -33, 19.0), (0, 0, 6.8)), ("back", (0, 45, 10.0), (0, 0, 8.4)))
+    views = (("front", (0, -52, 11.5), (0, 0, 9.6)), ("side", (-36, -38, 22.0), (0, 0, 7.8)), ("back", (0, 52, 11.5), (0, 0, 9.6)))
     for name, objs in groups.items():
         for o in scene.objects:
             if o.type == "MESH" and o.name != "ground":
