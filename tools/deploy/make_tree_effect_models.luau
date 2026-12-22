@@ -263,30 +263,61 @@ do
 	save(model, "")
 end
 
--- 오로라: 하늘 전체 크기(폭 1000)를 트리 위에 걸 커튼 크기로 줄인다. 어디서 봐도 커튼이 서 보이게 카메라를 보게 한다
+-- 오로라: 빛 띠(Beam) 다섯 장의 그림·색은 그대로 두고, 트리를 빙 두르는 세로 커튼 고리로 바꾼다
+-- 고리 하나 = 반원 띠 두 장. 띠는 양 끝이 투명해지므로 고리마다 이음매를 돌려 놓아 서로 가린다
 do
-	local K = 0.04 -- 줄이는 배율 (폭 40스터드)
-	local HEIGHT = 27 -- 커튼 가운데 높이(스터드)
+	-- 원본 띠 순서대로. radius: 고리 반지름, height: 커튼 높이, y: 커튼 가운데 높이, turn: 이음매 방향(도), wave: 이음매끼리 높이 차
+	-- 트리는 반지름 약 5.5, 높이 약 13.6스터드
+	local RINGS = {
+		{ radius = 7.2, height = 13, y = 7.5, turn = 36, wave = 1.2 },
+		{ radius = 6.8, height = 9, y = 6, turn = 108, wave = -1.5 },
+		{ radius = 8.4, height = 15, y = 8.5, turn = 72, wave = 1 },
+		{ radius = 7.6, height = 14, y = 8, turn = 0, wave = -1 },
+		{ radius = 8, height = 13, y = 7.5, turn = 90, wave = 1.4 },
+	}
 	local model = newModel("Aurora")
-	local part = load(4556126742)
-	for _, c in part:GetChildren() do
-		if c:IsA("Attachment") then
-			c.CFrame = CFrame.new(c.CFrame.Position * K) * c.CFrame.Rotation
-		elseif c:IsA("Beam") then
-			for _, k in { "Width0", "Width1", "CurveSize0", "CurveSize1", "TextureLength" } do
-				c[k] *= K
-			end
-			c.FaceCamera = true
-			c.Segments = 24
-		else
-			c:Destroy()
+	local source = load(4556126742)
+	local sky = Instance.new("Part")
+	sky.Name = "Sky"
+	sky.Size = Vector3.new(1, 1, 1)
+	sky.Transparency = 1
+	sky.CFrame = CFrame.new()
+	still(sky)
+	sky.Parent = model
+	local index = 0
+	for _, beam in source:GetChildren() do
+		if not beam:IsA("Beam") then
+			continue
+		end
+		index += 1
+		local ring = RINGS[index]
+		-- 원본처럼 Attachment의 위(Y)를 아래로 뒤집어야 그림의 위아래가 맞다. 이때 X축은 -X
+		local function attach(z: number, side: number)
+			local a = Instance.new("Attachment")
+			a.CFrame = CFrame.new(0, ring.y, 0)
+				* CFrame.Angles(0, math.rad(ring.turn), 0)
+				* CFrame.new(0, ring.wave * side, z)
+				* CFrame.Angles(0, 0, math.pi)
+			a.Parent = sky
+			return a
+		end
+		local a0, a1 = attach(ring.radius, 1), attach(-ring.radius, -1)
+		local curve = ring.radius * 4 / 3 -- 곡선 하나로 반원을 만드는 값
+		for half = 1, 2 do
+			local b = beam:Clone()
+			b.Attachment0 = if half == 1 then a0 else a1
+			b.Attachment1 = if half == 1 then a1 else a0
+			local sign = if half == 1 then 1 else -1
+			b.CurveSize0 = curve * sign
+			b.CurveSize1 = -curve * sign
+			b.Width0 = ring.height
+			b.Width1 = ring.height
+			b.TextureLength = beam.TextureLength * 0.04 -- 원본은 하늘 전체 크기(폭 1000)
+			b.FaceCamera = false -- 카메라를 보게 하면 고리가 비틀린다
+			b.Segments = 40
+			b.Parent = sky
 		end
 	end
-	part.Name = "Sky"
-	part.Size = Vector3.new(1, 1, 1)
-	part.Transparency = 1
-	part.CFrame = CFrame.new(0, HEIGHT, 0) * CFrame.Angles(0, math.pi / 2, 0)
-	still(part)
-	part.Parent = model
+	assert(index == #RINGS, "오로라 띠 수가 다릅니다: " .. index)
 	save(model, "")
 end
