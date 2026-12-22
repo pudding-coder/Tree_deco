@@ -1253,14 +1253,17 @@ def export(name, objs):
                              apply_unit_scale=True, apply_scale_options="FBX_SCALE_NONE", mesh_smooth_type="FACE",
                              object_types={"MESH"})
     total = 0
+    sizes = {}
     for o in objs:
+        l, h = bounds([o])
+        sizes[o.name] = round(max(h - l), 4)  # Roblox가 FBX를 키운 배율을 되찾을 때 쓴다 (place_market_booths2.luau)
         tris = sum(len(p.vertices) - 2 for p in o.data.polygons)
         total += tris
         assert tris < 20000, f"{o.name}: 삼각형 {tris} (Roblox 메시 한 개 한도 20,000)"
     lo, hi = bounds(objs)
     print(f"[{name}] 물체 {len(objs)}개, 삼각형 {total}, 크기 x {hi.x - lo.x:.2f} y {hi.y - lo.y:.2f} z {hi.z - lo.z:.2f} (꼭대기 {hi.z:.2f})")
     assert hi.z < MAX_TOP, f"{name} 꼭대기 {hi.z:.2f}가 {MAX_TOP}를 넘는다"
-    return {"lo": [round(v, 3) for v in lo], "hi": [round(v, 3) for v in hi], "tris": total}
+    return {"lo": [round(v, 3) for v in lo], "hi": [round(v, 3) for v in hi], "tris": total, "meshes": sizes}
 
 
 LABELS = {"Booth2Roulette": "룰렛 부스", "Booth2Potion": "물약 부스", "Booth2Upgrade": "업그레이드 부스", "Booth2TreeFx": "트리효과 부스"}
