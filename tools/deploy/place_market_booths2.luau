@@ -459,6 +459,31 @@ for key in hits do
 end
 print(string.format("[겹침] %d개 (손으로 옮기거나 그대로 둔다)", n))
 
+-- 3-1. 광장 꾸밈(눈사람·크리스마스 트리·식탁·음식·산타·오리·리스·책·큰 전구 줄)을 사용자 요청으로 뺀다 (2026-12-22).
+-- 지우지 않고 ServerStorage.RemovedPlazaDeco로 옮긴다 (트리효과 부스 옆 큰 트리가 여기 트리를 복사해 쓴다). 별 기둥(StarPole)은 그대로.
+do
+	local store = game:GetService("ServerStorage")
+	local keep = store:FindFirstChild("RemovedPlazaDeco") or Instance.new("Folder")
+	keep.Name = "RemovedPlazaDeco"
+	keep.Parent = store
+	local plaza = decor:FindFirstChild("map deco")
+	local moved = 0
+	for _, name in {
+		"Snowman", "Christmas Tree", "Festive Table", "Christmas Fruitcake", "Christmas Hot Cocoa",
+		"Owens Santa Duck of Christmas", "Santa Claus", "lamp line",
+		"christmas food with bowl", "christmas journal", "christmas liss",
+	} do
+		for _, from in { plaza, decor } do
+			local m = from and from:FindFirstChild(name)
+			if m and m ~= plaza then
+				m.Parent = keep
+				moved += 1
+			end
+		end
+	end
+	print(string.format("[광장 꾸밈] %d개를 ServerStorage.RemovedPlazaDeco로 옮겼습니다", moved))
+end
+
 -- 3-2. 부스 둘레 눈밭 꾸미기 (테마별 Creator Store 모델 + 광장 눈사람·트리·식탁 복사). tools/deploy/booth_decor.luau
 if storeDir then
 	require("./booth_decor")({

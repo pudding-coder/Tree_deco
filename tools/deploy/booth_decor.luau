@@ -148,7 +148,9 @@ end
 return function(args: any)
 	local game, folder, pivots, groundY, storeDir = args.game, args.folder, args.pivots, args.groundY, args.storeDir
 	local ws = game:GetService("Workspace")
-	local plazaDeco = ws:FindFirstChild("MapDecor") and ws.MapDecor:FindFirstChild("map deco")
+	-- 광장 꾸밈은 ServerStorage.RemovedPlazaDeco로 옮겨 두었다 (place_market_booths2.luau 3-1). 거기서 복사한다
+	local plazaDeco = game:GetService("ServerStorage"):FindFirstChild("RemovedPlazaDeco")
+		or (ws:FindFirstChild("MapDecor") and ws.MapDecor:FindFirstChild("map deco"))
 	local storeCache = {}
 
 	-- 부스 기준 자리 -> 세계 CFrame (바닥 높이)
@@ -284,7 +286,7 @@ return function(args: any)
 				error("식탁에 접시(Plate)가 없어 윗면을 모릅니다")
 			end
 			for _, f in e.foods do
-				local food = plazaDeco:FindFirstChild(f.name) or ws.MapDecor:FindFirstChild(f.name)
+				local food = plazaDeco:FindFirstChild(f.name)
 				if not food then
 					error("음식 모델이 없습니다: " .. f.name)
 				end
