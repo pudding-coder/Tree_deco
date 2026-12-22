@@ -104,7 +104,7 @@ local MENU_ICON_SIZE = 54 -- 오른쪽 메뉴 칸 아이콘 크기(픽셀)
 local COLORS = {
 	panel = Color3.fromRGB(44, 112, 214), -- 창 배경 (밝은 파랑)
 	panelLight = Color3.fromRGB(78, 152, 240), -- 창 안 버튼·칸 배경 (하늘색)
-	panelHover = Color3.fromRGB(120, 190, 255), -- 고른 칸·끄기 버튼
+	panelHover = Color3.fromRGB(120, 190, 255), -- 고른 칸
 	text = Color3.fromRGB(255, 255, 255),
 	subText = Color3.fromRGB(205, 225, 250),
 	green = Color3.fromRGB(56, 204, 92),
@@ -503,6 +503,70 @@ local function setButton(btn: TextButton, text: string, enabled: boolean, color:
 	btn.TextColor3 = if enabled then COLORS.text else COLORS.subText
 end
 
+-- 켜고 끄는 스위치: 손잡이가 오른쪽·초록이면 켜짐, 왼쪽·회색이면 꺼짐. 빈 쪽에 지금 상태를 글자로 쓴다
+local SWITCH = { width = 104, height = 42, gap = 5 } -- gap: 손잡이와 테두리 사이
+
+local function makeSwitch(props): TextButton
+	local track = create("TextButton", {
+		Name = props.Name or "Switch",
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = COLORS.disabled,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(SWITCH.width, SWITCH.height),
+		AnchorPoint = props.AnchorPoint,
+		Position = props.Position,
+		Visible = props.Visible,
+		Parent = props.Parent,
+	})
+	corner(track, SWITCH.height / 2)
+	create("UIStroke", {
+		Color = THEME.outline,
+		Thickness = THEME.buttonOutline,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = track,
+	})
+	label({
+		Name = "StateLabel",
+		Text = "",
+		FontFace = THEME.font,
+		TextSize = 17,
+		Size = UDim2.new(1, -SWITCH.height, 1, 0),
+		Parent = track,
+	})
+	local knobSize = SWITCH.height - SWITCH.gap * 2
+	local knob = create("Frame", {
+		Name = "Knob",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(knobSize, knobSize),
+		Position = UDim2.fromOffset(SWITCH.gap, SWITCH.gap),
+		Parent = track,
+	})
+	corner(knob, knobSize / 2)
+	create("UIStroke", { Color = THEME.outline, Thickness = 2, Parent = knob })
+	return track
+end
+
+local function setSwitch(track: TextButton, on: boolean)
+	if track:GetAttribute("On") == on then
+		return
+	end
+	local first = track:GetAttribute("On") == nil -- 처음 그릴 때는 움직이지 않고 바로 놓는다
+	track:SetAttribute("On", on)
+	local stateLabel = track:FindFirstChild("StateLabel") :: TextLabel
+	stateLabel.Text = if on then "켜짐" else "꺼짐"
+	stateLabel.Position = UDim2.fromOffset(if on then 4 else SWITCH.height - 4, 0)
+	local info = TweenInfo.new(if first then 0 else 0.15, Enum.EasingStyle.Quad)
+	TweenService:Create(track, info, { BackgroundColor3 = if on then COLORS.green else COLORS.disabled }):Play()
+	TweenService:Create(track:FindFirstChild("Knob") :: Frame, info, {
+		Position = UDim2.fromOffset(
+			if on then SWITCH.width - SWITCH.height + SWITCH.gap else SWITCH.gap,
+			SWITCH.gap
+		),
+	}):Play()
+end
+
 ----------------------------------------------------------------
 -- 화면 만들기
 ----------------------------------------------------------------
@@ -800,8 +864,8 @@ local function buildOdds(gui)
 	local frame = panel({
 		Name = "Odds",
 		Size = UDim2.fromOffset(220, height),
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -20), -- 오른쪽 아래
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -20), -- 가로 화면: 왼쪽 아래. 세로 화면은 placeOdds가 룰렛 창 왼쪽 위로 옮긴다
 		Visible = false, -- 룰렛과 같이 열고 닫는다
 		Parent = gui,
 	})
@@ -1219,7 +1283,14 @@ local function buildShopWindow(gui)
 			Position = UDim2.fromScale(1, 0.5),
 			Parent = frame,
 		})
-		ui.shopRows[fx.id] = { frame = frame, title = title, info = info, button = btn }
+		-- 산 효과는 구매 버튼 대신 스위치가 보인다 (refreshShop)
+		local switch = makeSwitch({
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -4, 0.5, 0),
+			Visible = false,
+			Parent = frame,
+		})
+		ui.shopRows[fx.id] = { frame = frame, title = title, info = info, button = btn, switch = switch }
 	end
 end
 
@@ -1818,6 +1889,18 @@ local function buildUI()
 
 	buildSlot(gui)
 	buildOdds(gui)
+	-- 확률표 자리: 가로 화면은 왼쪽 아래, 세로 화면은 룰렛 창 바로 위에 왼쪽 끝을 맞춰 띄운다
+	local function placeOdds()
+		local size = camera.ViewportSize
+		if size.X < size.Y then
+			local slotSize = ui.slot.Size
+			ui.odds.Position = UDim2.new(0.5, -slotSize.X.Offset / 2, 1, -20 - slotSize.Y.Offset - 36)
+		else
+			ui.odds.Position = UDim2.new(0, 16, 1, -20)
+		end
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(placeOdds)
+	placeOdds()
 	buildCoins(gui)
 	buildBagButton(gui)
 	buildUpgradeButton(gui)
@@ -2331,13 +2414,15 @@ local function refreshShop()
 
 		local areaName = Catalog.TREE_EFFECT_AREAS[fx.area]
 		local info = "[" .. areaName .. "]"
+		row.button.Visible = not has
+		row.switch.Visible = has
 		if has then
 			local on = isEffectOn(fx)
-			info ..= if on then " 켜져 있습니다" else " 가지고 있습니다"
+			info ..= if on then " 내 트리에 켜져 있습니다" else " 꺼져 있습니다"
 			if not on and fx.area == "Floor" and floorCount >= Config.MAX_FLOOR_ITEMS then
 				info ..= string.format(" (바닥 %d개가 모두 켜져 있습니다)", Config.MAX_FLOOR_ITEMS)
 			end
-			setButton(row.button, if on then "끄기" else "켜기", true, if on then COLORS.panelHover else COLORS.green)
+			setSwitch(row.switch, on)
 		else
 			if fx.robux then
 				info ..= string.format(" 로벅스 %d (준비 중)", fx.robux)
@@ -3496,8 +3581,42 @@ local function travel(place: string)
 	end
 end
 
+-- 창 하나를 열면 나머지 창은 닫는다. keep: 남길 창 ("roulette", "inventory", "upgrade", "shop", "leaderboard", "tree", "settings")
+local function closeOthers(keep: string)
+	if keep ~= "roulette" then
+		ui.slot.Visible = false
+		ui.odds.Visible = false
+		ui.rouletteStroke.Enabled = false
+	end
+	if keep ~= "inventory" then
+		ui.inventory.Visible = false
+	end
+	if keep ~= "upgrade" then
+		ui.upgradeWindow.Visible = false
+	end
+	if keep ~= "shop" then
+		ui.shopWindow.Visible = false
+	end
+	if keep ~= "leaderboard" then
+		ui.leaderboardWindow.Visible = false
+	end
+	if keep ~= "tree" then
+		ui.treeWindow.Visible = false
+		ui.treePicker.Visible = false
+	end
+	if keep ~= "settings" then
+		ui.settingsWindow.Visible = false
+	end
+	if keep ~= "inventory" then
+		selectedKey = nil
+	end
+end
+
 -- 룰렛 창과 확률표. 열려 있으면 버튼 테두리를 금색으로 표시한다
 local function setRouletteOpen(open: boolean)
+	if open then
+		closeOthers("roulette")
+	end
 	ui.slot.Visible = open
 	ui.odds.Visible = open
 	ui.rouletteStroke.Enabled = open
@@ -3506,40 +3625,30 @@ local function setRouletteOpen(open: boolean)
 end
 
 local function setTreeOpen(open: boolean)
+	if open then
+		closeOthers("tree")
+	end
 	ui.treeWindow.Visible = open
 	selectedSlots = {}
 	pickingSlot = nil
-	if open then
-		ui.inventory.Visible = false
-		ui.upgradeWindow.Visible = false
-		ui.shopWindow.Visible = false
-		ui.leaderboardWindow.Visible = false
-		selectedKey = nil
-	end
 	if state then
 		refreshTree()
 	end
 end
 
 local function setUpgradeOpen(open: boolean)
-	ui.upgradeWindow.Visible = open
 	if open then
-		ui.inventory.Visible = false
-		ui.treeWindow.Visible = false
-		ui.shopWindow.Visible = false
-		ui.leaderboardWindow.Visible = false
-		selectedKey = nil
+		closeOthers("upgrade")
 	end
+	ui.upgradeWindow.Visible = open
 end
 
 local function setShopOpen(open: boolean)
+	if open then
+		closeOthers("shop")
+	end
 	ui.shopWindow.Visible = open
 	if open then
-		ui.inventory.Visible = false
-		ui.treeWindow.Visible = false
-		ui.upgradeWindow.Visible = false
-		ui.leaderboardWindow.Visible = false
-		selectedKey = nil
 		if state then
 			refreshShop()
 		end
@@ -3663,23 +3772,18 @@ local function selectLeaderboardTab(id: string)
 end
 
 local function setLeaderboardOpen(open: boolean)
+	if open then
+		closeOthers("leaderboard")
+	end
 	ui.leaderboardWindow.Visible = open
 	if open then
-		ui.inventory.Visible = false
-		ui.treeWindow.Visible = false
-		ui.upgradeWindow.Visible = false
-		ui.shopWindow.Visible = false
-		selectedKey = nil
 		selectLeaderboardTab(leaderboardTab)
 	end
 end
 
 local function setInventoryOpen(open: boolean)
 	if open then
-		ui.upgradeWindow.Visible = false
-		ui.treeWindow.Visible = false
-		ui.shopWindow.Visible = false
-		ui.leaderboardWindow.Visible = false
+		closeOthers("inventory")
 	end
 	ui.inventory.Visible = open
 	if not open then
@@ -3818,7 +3922,11 @@ function GachaUI.Start()
 		end)
 	end
 	ui.settingsButton.Activated:Connect(function()
-		ui.settingsWindow.Visible = not ui.settingsWindow.Visible
+		local open = not ui.settingsWindow.Visible
+		if open then
+			closeOthers("settings")
+		end
+		ui.settingsWindow.Visible = open
 	end)
 	ui.settingsClose.Activated:Connect(function()
 		ui.settingsWindow.Visible = false
@@ -3856,6 +3964,9 @@ function GachaUI.Start()
 	end)
 	for _, fx in Catalog.TreeEffects do
 		ui.shopRows[fx.id].button.Activated:Connect(function()
+			shopPress(fx)
+		end)
+		ui.shopRows[fx.id].switch.Activated:Connect(function()
 			shopPress(fx)
 		end)
 	end

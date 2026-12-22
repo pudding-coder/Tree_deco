@@ -16,7 +16,7 @@
 return {
 	-- 트리 효과 (하나만)
 	{ id = "Confetti", name = "컨페티", area = "Effect" },
-	{ id = "Fire", name = "불타는 트리", area = "Effect" },
+	{ id = "Fire", name = "불타는 트리", area = "Effect", retired = true },
 	{ id = "Lightning", name = "벼락 맞는 트리", area = "Effect" },
 
 	-- 바닥 (여러 개)
