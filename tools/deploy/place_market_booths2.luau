@@ -10,6 +10,7 @@
 -- 사용법: lune run tools/deploy/place_market_booths2.luau <플레이스.rbxl> <결과.rbxl> <모델 폴더> <색 표.json>
 --   <모델 폴더>: tools/deploy/upload_models.py로 받은 Booth2Roulette·Booth2Potion·Booth2Upgrade·Booth2TreeFx.rbxm이 든 폴더
 --   <색 표.json>: assets/models/map/MarketBooths2_colors.json
+--   [스토어 모델 폴더]: assets/models/store. 주면 부스 둘레 눈밭을 테마별로 꾸민다 (tools/deploy/booth_decor.luau, 각 부스 모델의 Decor)
 -- 여러 번 돌려도 같다(MapDecor.MarketBooths를 지우고 다시 만든다).
 
 local fs = require("@lune/fs")
@@ -24,7 +25,7 @@ local Color3 = roblox.Color3
 local Enum = roblox.Enum
 
 -- 자리: 별 기둥에서 본 방향(도, atan2(z, x))과 부스 가운데까지 거리. 길·장식 탁자를 피한 자리다 (docs/MAP.md 2-6).
--- 부스가 별 기둥 전구 줄(MapLamps.Strings)보다 높으므로, 부스 위를 지나는 줄은 아래 4에서 지붕 위로 들어 올린다.
+-- 부스가 별 기둥 전구 줄(MapLamps.Strings)보다 높으므로, 부스를 지나는 줄은 아래 4에서 부스 앞뒤 지붕 끝에 묶는다.
 local BOOTHS = {
 	{ name = "Booth2Roulette", label = "룰렛 부스", sector = "가", angle = 62, dist = 58 },
 	{ name = "Booth2TreeFx", label = "트리효과 부스", sector = "나", angle = 200, dist = 59 },
@@ -164,7 +165,7 @@ for _, x in SLOT_XS do
 end
 local FOOT_TOP = 18
 
-local basePath, outPath, modelDir, colorsPath = process.args[1], process.args[2], process.args[3], process.args[4]
+local basePath, outPath, modelDir, colorsPath, storeDir = process.args[1], process.args[2], process.args[3], process.args[4], process.args[5]
 if not (basePath and outPath and modelDir and colorsPath) then
 	print("사용법: lune run tools/deploy/place_market_booths2.luau <플레이스.rbxl> <결과.rbxl> <모델 폴더> <색 표.json>")
 	process.exit(2)
@@ -458,43 +459,72 @@ for key in hits do
 end
 print(string.format("[겹침] %d개 (손으로 옮기거나 그대로 둔다)", n))
 
--- 4. 별 기둥 전구 줄(MapLamps.Strings)이 부스를 지나면 그 부분만 지붕 위로 들어 올린다 (줄·전구 파트는 그대로, 자리만 바꾼다).
--- 줄은 tools/studio/lamps_ring.lua가 별 기둥 쪽 끝 a에서 가로등 쪽 끝 b까지 SAG만큼 처지게 만든 것이다.
-local SAG = 0.06 -- lamps_ring.lua의 SAG
-local CLEAR = 1.2 -- 부스 꼭대기 위 여유
-local RAMP = 9 -- 부스 바깥으로 이만큼 가며 원래 높이로 돌아온다
-local boothTops = {}
-for _, info in BOOTHS do
-	local spec = palette.booths[info.name]
-	local pivot = pivots[info.name]
-	-- 부스 기준 좌표의 바닥 사각형: x = -Blender x, z = Blender y
-	table.insert(boothTops, {
-		inv = pivot:Inverse(),
-		x0 = -spec.hi[1], x1 = -spec.lo[1], z0 = spec.lo[2], z1 = spec.hi[2],
-		top = groundY + spec.hi[3] + CLEAR,
+-- 3-2. 부스 둘레 눈밭 꾸미기 (테마별 Creator Store 모델 + 광장 눈사람·트리·식탁 복사). tools/deploy/booth_decor.luau
+if storeDir then
+	require("./booth_decor")({
+		game = game,
+		folder = folder,
+		pivots = pivots,
+		groundY = groundY,
+		storeDir = storeDir,
+		debug = process.env.BOOTH_DECOR_DEBUG ~= nil,
 	})
 end
-local function liftAt(p: any): number
-	local best = -math.huge
-	for _, bt in boothTops do
-		local l = bt.inv * p
-		local dx = math.max(bt.x0 - l.X, 0, l.X - bt.x1)
-		local dz = math.max(bt.z0 - l.Z, 0, l.Z - bt.z1)
-		local out = math.sqrt(dx * dx + dz * dz)
-		local w = math.clamp(1 - out / RAMP, 0, 1)
-		w = w * w * (3 - 2 * w)
-		if w > 0 then
-			best = math.max(best, bt.top - (1 - w) * 40) -- 바깥으로 갈수록 요구 높이가 낮아진다
+
+-- 4. 별 기둥 전구 줄(MapLamps.Strings)이 부스를 지나면 부스 지붕 끝에 묶는다:
+--    별 기둥에서 부스 앞 지붕 끝까지, 부스 뒤 지붕 끝에서 가로등까지 두 토막으로 처지게 하고, 부스 위를 지나던 전선·전구는 뺀다
+--    (뺀 것은 ServerStorage.RemovedByBooths.Strings에 둔다). 줄은 tools/studio/lamps_ring.lua가
+--    별 기둥 쪽 끝 a에서 가로등 쪽 끝 b까지 SAG만큼 처지게 만든 것이다. 여러 번 돌려도 같다: 먼저 원래 줄로 되돌린 다음 다시 묶는다.
+local SAG = 0.06 -- lamps_ring.lua의 SAG
+-- 묶는 곳: 지붕 처마 끝 (부스 기준 앞뒤 거리 = 지붕 RY, 높이 = 처마 EZ 조금 위). make_market_booths2.py의 configure·GH_* 값
+local TIE = {
+	Booth2Roulette = { depth = 7.0 + 1.1, z = 13.3 },
+	Booth2Potion = { depth = 4.4 + 1.1, z = 13.3 },
+	Booth2Upgrade = { depth = 4.4 + 1.1, z = 13.3 },
+	Booth2TreeFx = { depth = 5.6 + 0.6, z = 12.3 },
+}
+local rects = {}
+for _, info in BOOTHS do
+	local spec = palette.booths[info.name]
+	-- 부스 기준 좌표의 바닥 사각형: x = -Blender x, z = Blender y
+	table.insert(rects, {
+		name = info.name,
+		inv = pivots[info.name]:Inverse(),
+		x0 = -spec.hi[1], x1 = -spec.lo[1], z0 = spec.lo[2], z1 = spec.hi[2],
+		tieY = groundY + TIE[info.name].z,
+		depth = TIE[info.name].depth,
+	})
+end
+local function rectAt(p: any): any
+	for _, rc in rects do
+		local l = rc.inv * p
+		if l.X >= rc.x0 - 0.3 and l.X <= rc.x1 + 0.3 and l.Z >= rc.z0 - 0.3 and l.Z <= rc.z1 + 0.3 then
+			return rc
 		end
 	end
-	return best
+	return nil
 end
 local lamps = ws:FindFirstChild("MapLamps")
 local stringsFolder = lamps and lamps:FindFirstChild("Strings")
-local lifted = 0
+local tied = 0
 if stringsFolder then
+	local store = game:GetService("ServerStorage")
+	local keepRoot = store:FindFirstChild("RemovedByBooths") or Instance.new("Folder")
+	keepRoot.Name = "RemovedByBooths"
+	keepRoot.Parent = store
+	local keep = keepRoot:FindFirstChild("Strings") or Instance.new("Folder")
+	keep.Name = "Strings"
+	keep.Parent = keepRoot
 	local flat = Vector3.new(1, 0, 1)
 	for _, str in stringsFolder:GetChildren() do
+		-- 전에 뺀 전선·전구를 되돌린다
+		local held = keep:FindFirstChild(str.Name)
+		if held then
+			for _, d in held:GetChildren() do
+				d.Parent = str
+			end
+			held:Destroy()
+		end
 		local wires, bulbs = {}, {}
 		for _, d in str:GetChildren() do
 			if d:IsA("BasePart") and d.Name == "Wire" then
@@ -506,18 +536,24 @@ if stringsFolder then
 		if #wires == 0 then
 			continue
 		end
-		-- 줄 두 끝: 전선 끝점 중 별 기둥에서 가장 가까운 것(a)과 가장 먼 것(b)
-		local a, b = nil, nil
 		local thick = wires[1].Size.X
-		for _, w in wires do
+		local function ends(w: any): (any, any)
 			local half = w.CFrame.LookVector * (w.Size.Z - thick) / 2
-			for _, q in { w.CFrame.Position - half, w.CFrame.Position + half } do
-				local r = ((q - center) * flat).Magnitude
-				if not a or r < ((a - center) * flat).Magnitude then
-					a = q
-				end
-				if not b or r > ((b - center) * flat).Magnitude then
-					b = q
+			return w.CFrame.Position - half, w.CFrame.Position + half
+		end
+		-- 줄 두 끝: 전선 끝점 중 별 기둥에서 가장 가까운 것(a)과 가장 먼 것(b). 끊은 줄은 속성 EndA·EndB에 적어 둔다
+		local a, b = str:GetAttribute("EndA"), str:GetAttribute("EndB")
+		if not (a and b) then
+			for _, w in wires do
+				local p0, p1 = ends(w)
+				for _, q in { p0, p1 } do
+					local r = ((q - center) * flat).Magnitude
+					if not a or r < ((a - center) * flat).Magnitude then
+						a = q
+					end
+					if not b or r > ((b - center) * flat).Magnitude then
+						b = q
+					end
 				end
 			end
 		end
@@ -526,41 +562,100 @@ if stringsFolder then
 		local function tOf(q: any): number
 			return math.clamp(((q - a) * flat):Dot(flatAB) / flatAB:Dot(flatAB), 0, 1)
 		end
-		local function orig(t: number): any
-			return a:Lerp(b, t) - Vector3.new(0, length * SAG * 4 * t * (1 - t), 0)
+		local function sagged(p: any, q: any, u: number): any
+			return p:Lerp(q, u) - Vector3.new(0, (q - p).Magnitude * SAG * 4 * u * (1 - u), 0)
 		end
-		local function lifted_(t: number): any
-			local p = orig(t)
-			return Vector3.new(p.X, math.max(p.Y, liftAt(p)), p.Z)
-		end
-		local changed = false
-		for i = 0, 100 do
-			local p = orig(i / 100)
-			if liftAt(p) > p.Y + 0.05 then
-				changed = true
-				break
+		-- 전선·전구마다 줄 위 자리(t, 0 = a, 1 = b)를 처음 한 번 적어 둔다 (들어 올렸던 줄도 x·z는 그대로라 t가 맞다)
+		for _, w in wires do
+			if not w:GetAttribute("T0") then
+				local p0, p1 = ends(w)
+				local t0, t1 = tOf(p0), tOf(p1)
+				w:SetAttribute("T0", math.min(t0, t1))
+				w:SetAttribute("T1", math.max(t0, t1))
 			end
 		end
-		if not changed then
-			continue
+		for _, bl in bulbs do
+			if not bl:GetAttribute("T") then
+				bl:SetAttribute("T", tOf(bl.CFrame.Position))
+			end
+		end
+		-- 부스를 지나는 구간 [tIn, tOut]
+		local tIn, tOut, rc = nil, nil, nil
+		for i = 0, 400 do
+			local t = i / 400
+			local hit = rectAt(a:Lerp(b, t))
+			if hit then
+				rc = rc or hit
+				tIn = tIn or t
+				tOut = t
+			end
+		end
+		local curve
+		if rc then
+			-- 지붕 처마 끝(부스 기준 z = -depth, +depth)을 지나는 t
+			local z0, z1 = (rc.inv * a).Z, (rc.inv * b).Z
+			local tF = math.clamp((-rc.depth - z0) / (z1 - z0), tIn, tOut)
+			local tB = math.clamp((rc.depth - z0) / (z1 - z0), tIn, tOut)
+			tIn, tOut = math.min(tF, tB), math.max(tF, tB)
+			local front = Vector3.new(a:Lerp(b, tIn).X, rc.tieY, a:Lerp(b, tIn).Z)
+			local back = Vector3.new(a:Lerp(b, tOut).X, rc.tieY, a:Lerp(b, tOut).Z)
+			curve = function(t: number): any?
+				if t <= tIn then
+					return sagged(a, front, t / tIn)
+				elseif t >= tOut then
+					return sagged(back, b, (t - tOut) / (1 - tOut))
+				end
+				return nil
+			end
+		else
+			curve = function(t: number): any?
+				return sagged(a, b, t)
+			end
+		end
+		local held2 = nil
+		local function hold(part: any)
+			if not held2 then
+				held2 = Instance.new("Folder")
+				held2.Name = str.Name
+				held2.Parent = keep
+			end
+			part.Parent = held2
 		end
 		for _, w in wires do
-			local half = w.CFrame.LookVector * (w.Size.Z - thick) / 2
-			local p0, p1 = lifted_(tOf(w.CFrame.Position - half)), lifted_(tOf(w.CFrame.Position + half))
+			local t0, t1 = w:GetAttribute("T0"), w:GetAttribute("T1")
+			if rc then
+				if t0 >= tIn and t1 <= tOut then
+					hold(w)
+					continue
+				elseif t0 < tIn and t1 > tIn then
+					t1 = tIn
+				elseif t0 < tOut and t1 > tOut then
+					t0 = tOut
+				end
+			end
+			local p0, p1 = curve(t0), curve(t1)
 			local seg = (p1 - p0).Magnitude
 			w.Size = Vector3.new(w.Size.X, w.Size.Y, seg + thick)
 			w.CFrame = CFrame.lookAt((p0 + p1) / 2, p1)
 		end
 		for _, bl in bulbs do
-			local t = tOf(bl.CFrame.Position)
-			local drop = orig(t).Y - bl.CFrame.Position.Y
-			bl.CFrame = CFrame.new(lifted_(t) - Vector3.new(0, drop, 0))
+			local t = bl:GetAttribute("T")
+			local p = curve(t)
+			if not p or (rc and t > tIn - 0.012 and t < tOut + 0.012) then
+				hold(bl)
+			else
+				bl.CFrame = CFrame.new(p - Vector3.new(0, bl.Size.X * 0.6, 0))
+			end
 		end
-		lifted += 1
-		print("[전구 줄] " .. str.Name .. "을 부스 위로 들어 올렸습니다")
+		if rc then
+			str:SetAttribute("EndA", a)
+			str:SetAttribute("EndB", b)
+			tied += 1
+			print(string.format("[전구 줄] %s을 %s 지붕 끝에 묶었습니다", str.Name, rc.name))
+		end
 	end
 end
-print(string.format("[전구 줄] %d개를 들어 올렸습니다", lifted))
+print(string.format("[전구 줄] %d개를 부스 지붕 끝에 묶었습니다", tied))
 
 fs.writeFile(outPath, roblox.serializePlace(game))
 print("저장: " .. outPath)
