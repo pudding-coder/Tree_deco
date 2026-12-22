@@ -494,101 +494,433 @@
     "Booth2Roulette_WoodDeep": 34.2983,
     "Booth2Roulette_WoodLight": 30.14,
     "Booth2Roulette_M1_SlotBlack": 3.7054,
-    "Booth2Roulette_M1_SlotBrown": 2.058,
     "Booth2Roulette_M1_SlotBulb": 4.5057,
     "Booth2Roulette_M1_SlotChrome": 6.6245,
     "Booth2Roulette_M1_SlotChromeDark": 3.8574,
     "Booth2Roulette_M1_SlotCream": 5.1544,
-    "Booth2Roulette_M1_SlotDeepRed": 4.282,
+    "Booth2Roulette_M1_SlotDeepRed": 3.3588,
     "Booth2Roulette_M1_SlotGold": 4.9349,
     "Booth2Roulette_M1_SlotGoldDark": 4.3269,
     "Booth2Roulette_M1_SlotGreen": 5.3659,
     "Booth2Roulette_M1_SlotGreenDark": 5.2951,
     "Booth2Roulette_M1_SlotMaroon": 4.55,
-    "Booth2Roulette_M1_SlotPink": 2.352,
     "Booth2Roulette_M1_SlotRed": 6.9938,
     "Booth2Roulette_M1_SlotRedBright": 5.8237,
     "Booth2Roulette_M1_SlotWhite": 2.8566,
+    "Booth2Roulette_R11_SlotCream": 1.4931,
+    "Booth2Roulette_R11_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R11_SlotGold": 1.5331,
+    "Booth2Roulette_R11_SlotGreen": 0.3804,
+    "Booth2Roulette_R11_SlotRedBright": 1.5694,
+    "Booth2Roulette_R12_SlotCream": 1.4922,
+    "Booth2Roulette_R12_SlotDeepRed": 1.4587,
+    "Booth2Roulette_R12_SlotGold": 1.4555,
+    "Booth2Roulette_R12_SlotGreen": 1.3856,
+    "Booth2Roulette_R12_SlotRedBright": 1.5521,
+    "Booth2Roulette_R13_SlotCream": 1.4007,
+    "Booth2Roulette_R13_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R13_SlotGold": 1.5196,
+    "Booth2Roulette_R13_SlotGreen": 0.3782,
+    "Booth2Roulette_R13_SlotRedBright": 1.4965,
     "Booth2Roulette_M2_SlotBlack": 3.7054,
-    "Booth2Roulette_M2_SlotBrown": 2.058,
     "Booth2Roulette_M2_SlotBulb": 4.5057,
     "Booth2Roulette_M2_SlotChrome": 6.6245,
     "Booth2Roulette_M2_SlotChromeDark": 3.8574,
     "Booth2Roulette_M2_SlotCream": 5.1544,
-    "Booth2Roulette_M2_SlotDeepRed": 4.282,
+    "Booth2Roulette_M2_SlotDeepRed": 3.3588,
     "Booth2Roulette_M2_SlotGold": 4.9349,
     "Booth2Roulette_M2_SlotGoldDark": 4.3269,
     "Booth2Roulette_M2_SlotGreen": 5.3659,
     "Booth2Roulette_M2_SlotGreenDark": 5.2951,
     "Booth2Roulette_M2_SlotMaroon": 4.55,
-    "Booth2Roulette_M2_SlotPink": 2.352,
     "Booth2Roulette_M2_SlotRed": 6.9938,
     "Booth2Roulette_M2_SlotRedBright": 5.8237,
     "Booth2Roulette_M2_SlotWhite": 2.8566,
+    "Booth2Roulette_R21_SlotCream": 1.4931,
+    "Booth2Roulette_R21_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R21_SlotGold": 1.5331,
+    "Booth2Roulette_R21_SlotGreen": 0.3804,
+    "Booth2Roulette_R21_SlotRedBright": 1.5694,
+    "Booth2Roulette_R22_SlotCream": 1.4922,
+    "Booth2Roulette_R22_SlotDeepRed": 1.4587,
+    "Booth2Roulette_R22_SlotGold": 1.4555,
+    "Booth2Roulette_R22_SlotGreen": 1.3856,
+    "Booth2Roulette_R22_SlotRedBright": 1.5521,
+    "Booth2Roulette_R23_SlotCream": 1.4007,
+    "Booth2Roulette_R23_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R23_SlotGold": 1.5196,
+    "Booth2Roulette_R23_SlotGreen": 0.3782,
+    "Booth2Roulette_R23_SlotRedBright": 1.4965,
     "Booth2Roulette_M3_SlotBlack": 3.7054,
-    "Booth2Roulette_M3_SlotBrown": 2.058,
     "Booth2Roulette_M3_SlotBulb": 4.5057,
     "Booth2Roulette_M3_SlotChrome": 6.6245,
     "Booth2Roulette_M3_SlotChromeDark": 3.8574,
     "Booth2Roulette_M3_SlotCream": 5.1544,
-    "Booth2Roulette_M3_SlotDeepRed": 4.282,
+    "Booth2Roulette_M3_SlotDeepRed": 3.3588,
     "Booth2Roulette_M3_SlotGold": 4.9349,
     "Booth2Roulette_M3_SlotGoldDark": 4.3269,
     "Booth2Roulette_M3_SlotGreen": 5.3659,
     "Booth2Roulette_M3_SlotGreenDark": 5.2951,
     "Booth2Roulette_M3_SlotMaroon": 4.55,
-    "Booth2Roulette_M3_SlotPink": 2.352,
     "Booth2Roulette_M3_SlotRed": 6.9938,
     "Booth2Roulette_M3_SlotRedBright": 5.8237,
     "Booth2Roulette_M3_SlotWhite": 2.8566,
+    "Booth2Roulette_R31_SlotCream": 1.4931,
+    "Booth2Roulette_R31_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R31_SlotGold": 1.5331,
+    "Booth2Roulette_R31_SlotGreen": 0.3804,
+    "Booth2Roulette_R31_SlotRedBright": 1.5694,
+    "Booth2Roulette_R32_SlotCream": 1.4922,
+    "Booth2Roulette_R32_SlotDeepRed": 1.4587,
+    "Booth2Roulette_R32_SlotGold": 1.4555,
+    "Booth2Roulette_R32_SlotGreen": 1.3856,
+    "Booth2Roulette_R32_SlotRedBright": 1.5521,
+    "Booth2Roulette_R33_SlotCream": 1.4007,
+    "Booth2Roulette_R33_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R33_SlotGold": 1.5196,
+    "Booth2Roulette_R33_SlotGreen": 0.3782,
+    "Booth2Roulette_R33_SlotRedBright": 1.4965,
     "Booth2Roulette_M4_SlotBlack": 3.7054,
-    "Booth2Roulette_M4_SlotBrown": 2.058,
     "Booth2Roulette_M4_SlotBulb": 4.5057,
     "Booth2Roulette_M4_SlotChrome": 6.6245,
     "Booth2Roulette_M4_SlotChromeDark": 3.8574,
     "Booth2Roulette_M4_SlotCream": 5.1544,
-    "Booth2Roulette_M4_SlotDeepRed": 4.282,
+    "Booth2Roulette_M4_SlotDeepRed": 3.3588,
     "Booth2Roulette_M4_SlotGold": 4.9349,
     "Booth2Roulette_M4_SlotGoldDark": 4.3269,
     "Booth2Roulette_M4_SlotGreen": 5.3659,
     "Booth2Roulette_M4_SlotGreenDark": 5.2951,
     "Booth2Roulette_M4_SlotMaroon": 4.55,
-    "Booth2Roulette_M4_SlotPink": 2.352,
     "Booth2Roulette_M4_SlotRed": 6.9938,
     "Booth2Roulette_M4_SlotRedBright": 5.8237,
     "Booth2Roulette_M4_SlotWhite": 2.8566,
+    "Booth2Roulette_R41_SlotCream": 1.4931,
+    "Booth2Roulette_R41_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R41_SlotGold": 1.5331,
+    "Booth2Roulette_R41_SlotGreen": 0.3804,
+    "Booth2Roulette_R41_SlotRedBright": 1.5694,
+    "Booth2Roulette_R42_SlotCream": 1.4922,
+    "Booth2Roulette_R42_SlotDeepRed": 1.4587,
+    "Booth2Roulette_R42_SlotGold": 1.4555,
+    "Booth2Roulette_R42_SlotGreen": 1.3856,
+    "Booth2Roulette_R42_SlotRedBright": 1.5521,
+    "Booth2Roulette_R43_SlotCream": 1.4007,
+    "Booth2Roulette_R43_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R43_SlotGold": 1.5196,
+    "Booth2Roulette_R43_SlotGreen": 0.3782,
+    "Booth2Roulette_R43_SlotRedBright": 1.4965,
     "Booth2Roulette_M5_SlotBlack": 3.7054,
-    "Booth2Roulette_M5_SlotBrown": 2.058,
     "Booth2Roulette_M5_SlotBulb": 4.5057,
     "Booth2Roulette_M5_SlotChrome": 6.6245,
     "Booth2Roulette_M5_SlotChromeDark": 3.8574,
     "Booth2Roulette_M5_SlotCream": 5.1544,
-    "Booth2Roulette_M5_SlotDeepRed": 4.282,
+    "Booth2Roulette_M5_SlotDeepRed": 3.3588,
     "Booth2Roulette_M5_SlotGold": 4.9349,
     "Booth2Roulette_M5_SlotGoldDark": 4.3269,
     "Booth2Roulette_M5_SlotGreen": 5.3659,
     "Booth2Roulette_M5_SlotGreenDark": 5.2951,
     "Booth2Roulette_M5_SlotMaroon": 4.55,
-    "Booth2Roulette_M5_SlotPink": 2.352,
     "Booth2Roulette_M5_SlotRed": 6.9938,
     "Booth2Roulette_M5_SlotRedBright": 5.8237,
     "Booth2Roulette_M5_SlotWhite": 2.8566,
+    "Booth2Roulette_R51_SlotCream": 1.4931,
+    "Booth2Roulette_R51_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R51_SlotGold": 1.5331,
+    "Booth2Roulette_R51_SlotGreen": 0.3804,
+    "Booth2Roulette_R51_SlotRedBright": 1.5694,
+    "Booth2Roulette_R52_SlotCream": 1.4922,
+    "Booth2Roulette_R52_SlotDeepRed": 1.4587,
+    "Booth2Roulette_R52_SlotGold": 1.4555,
+    "Booth2Roulette_R52_SlotGreen": 1.3856,
+    "Booth2Roulette_R52_SlotRedBright": 1.5521,
+    "Booth2Roulette_R53_SlotCream": 1.4007,
+    "Booth2Roulette_R53_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R53_SlotGold": 1.5196,
+    "Booth2Roulette_R53_SlotGreen": 0.3782,
+    "Booth2Roulette_R53_SlotRedBright": 1.4965,
     "Booth2Roulette_M6_SlotBlack": 3.7054,
-    "Booth2Roulette_M6_SlotBrown": 2.058,
     "Booth2Roulette_M6_SlotBulb": 4.5057,
     "Booth2Roulette_M6_SlotChrome": 6.6245,
     "Booth2Roulette_M6_SlotChromeDark": 3.8574,
     "Booth2Roulette_M6_SlotCream": 5.1544,
-    "Booth2Roulette_M6_SlotDeepRed": 4.282,
+    "Booth2Roulette_M6_SlotDeepRed": 3.3588,
     "Booth2Roulette_M6_SlotGold": 4.9349,
     "Booth2Roulette_M6_SlotGoldDark": 4.3269,
     "Booth2Roulette_M6_SlotGreen": 5.3659,
     "Booth2Roulette_M6_SlotGreenDark": 5.2951,
     "Booth2Roulette_M6_SlotMaroon": 4.55,
-    "Booth2Roulette_M6_SlotPink": 2.352,
     "Booth2Roulette_M6_SlotRed": 6.9938,
     "Booth2Roulette_M6_SlotRedBright": 5.8237,
-    "Booth2Roulette_M6_SlotWhite": 2.8566
+    "Booth2Roulette_M6_SlotWhite": 2.8566,
+    "Booth2Roulette_R61_SlotCream": 1.4931,
+    "Booth2Roulette_R61_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R61_SlotGold": 1.5331,
+    "Booth2Roulette_R61_SlotGreen": 0.3804,
+    "Booth2Roulette_R61_SlotRedBright": 1.5694,
+    "Booth2Roulette_R62_SlotCream": 1.4922,
+    "Booth2Roulette_R62_SlotDeepRed": 1.4587,
+    "Booth2Roulette_R62_SlotGold": 1.4555,
+    "Booth2Roulette_R62_SlotGreen": 1.3856,
+    "Booth2Roulette_R62_SlotRedBright": 1.5521,
+    "Booth2Roulette_R63_SlotCream": 1.4007,
+    "Booth2Roulette_R63_SlotDeepRed": 1.4335,
+    "Booth2Roulette_R63_SlotGold": 1.5196,
+    "Booth2Roulette_R63_SlotGreen": 0.3782,
+    "Booth2Roulette_R63_SlotRedBright": 1.4965
+   },
+   "reels": {
+    "R11": {
+     "machine": 1,
+     "reel": 1,
+     "center": [
+      -9.494,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R12": {
+     "machine": 1,
+     "reel": 2,
+     "center": [
+      -8.5,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R13": {
+     "machine": 1,
+     "reel": 3,
+     "center": [
+      -7.506,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R21": {
+     "machine": 2,
+     "reel": 1,
+     "center": [
+      -0.994,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R22": {
+     "machine": 2,
+     "reel": 2,
+     "center": [
+      0.0,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R23": {
+     "machine": 2,
+     "reel": 3,
+     "center": [
+      0.994,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R31": {
+     "machine": 3,
+     "reel": 1,
+     "center": [
+      7.506,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R32": {
+     "machine": 3,
+     "reel": 2,
+     "center": [
+      8.5,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R33": {
+     "machine": 3,
+     "reel": 3,
+     "center": [
+      9.494,
+      -1.585,
+      4.63
+     ],
+     "axis": [
+      1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R41": {
+     "machine": 4,
+     "reel": 1,
+     "center": [
+      9.494,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R42": {
+     "machine": 4,
+     "reel": 2,
+     "center": [
+      8.5,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R43": {
+     "machine": 4,
+     "reel": 3,
+     "center": [
+      7.506,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R51": {
+     "machine": 5,
+     "reel": 1,
+     "center": [
+      0.994,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R52": {
+     "machine": 5,
+     "reel": 2,
+     "center": [
+      0.0,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R53": {
+     "machine": 5,
+     "reel": 3,
+     "center": [
+      -0.994,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R61": {
+     "machine": 6,
+     "reel": 1,
+     "center": [
+      -7.506,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R62": {
+     "machine": 6,
+     "reel": 2,
+     "center": [
+      -8.5,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    },
+    "R63": {
+     "machine": 6,
+     "reel": 3,
+     "center": [
+      -9.494,
+      1.585,
+      4.63
+     ],
+     "axis": [
+      -1.0,
+      0.0,
+      0.0
+     ]
+    }
    }
   },
   "Booth2Potion": {

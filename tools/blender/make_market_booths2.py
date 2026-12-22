@@ -547,6 +547,8 @@ def props_upgrade(b, k):
         K.wreath(b, (sx * HW, -D - 0.5, 5.2), 0.6, seed=520 + sx)
 
 
+REEL_COLOR_MERGE = {"SlotBrown": "SlotDeepRed", "SlotGoldDark": "SlotGold", "SlotPink": "SlotRedBright", "SlotWhite": "SlotCream"}
+REELS = {}  # 룰렛 부스 릴: 이름 -> 대 번호·릴 번호·축 가운데·축 방향 (색 표 json에 넣는다)
 SLOT_SCALE = 0.7  # 원래 높이 11.4 -> 8.0, 폭 7.1 -> 5.0, 깊이 4.25 -> 3.0
 SLOT_XS = (-8.5, 0.0, 8.5)  # 한 줄 세 대
 SLOT_DECIMATE = 0.4  # 여섯 대라 면 수를 줄인다 (한 대 약 3.3만 -> 1.3만 삼각형)
@@ -592,9 +594,24 @@ def props_roulette(b, k):
         for x in SLOT_XS:
             i += 1
             mb = Builder(f"Booth2Roulette_M{i}")
-            K.slot_machine(mb, (x if side < 0 else -x, side * y0, FLOOR), SLOT_SCALE, max_top=EZ - 0.8,
-                           turn=0.0 if side < 0 else math.pi, decimate=SLOT_DECIMATE)
+            rbs = {}
+            def reel_builder(n, i=i, rbs=rbs):
+                if n not in rbs:
+                    rbs[n] = Builder(f"Booth2Roulette_R{i}{n}")  # 릴은 게임에서 돌리므로 따로 (Booth2Roulette_R<대><릴>_<색>)
+                return rbs[n]
+            reels = K.slot_machine(mb, (x if side < 0 else -x, side * y0, FLOOR), SLOT_SCALE, turn=0.0 if side < 0 else math.pi,
+                                   decimate=SLOT_DECIMATE, reel_builder=reel_builder)
+            for r in reels:
+                REELS[f"R{i}{r['n']}"] = {"machine": i, "reel": r["n"], "center": r["center"], "axis": r["axis"]}
             extra.append(mb)
+            for n in sorted(rbs):  # 릴 색을 줄인다 (작은 색은 가까운 색으로): 메시 수를 줄이려고
+                rb = rbs[n]
+                for src, dst in REEL_COLOR_MERGE.items():
+                    if src in rb.bms:
+                        bm = rb.bms.pop(src)
+                        rb.merge(dst, bm)
+                        bm.free()
+                extra.append(rb)
             # 의자: 슬롯머신 앞 (앞줄은 -Y쪽에서 -Y의 반대, 즉 슬롯머신을 본다)
             front = side * (y0 + 2.4 * SLOT_SCALE + CHAIR_GAP)  # 슬롯머신 앞면(원래 -2.4) 앞 CHAIR_GAP
             chair(b, (x, front, FLOOR), 0.0 if side > 0 else math.pi)
@@ -1721,6 +1738,7 @@ for kind in ("Roulette", "Potion", "Upgrade"):
     groups["Booth2" + kind] = objs
 objs = make_treefx()
 info["Booth2TreeFx"] = export("Booth2TreeFx", objs)
+info["Booth2Roulette"]["reels"] = REELS
 groups["Booth2TreeFx"] = objs
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT_DIR, "MarketBooths2.blend"))
 with open(os.path.join(OUT_DIR, "MarketBooths2_colors.json"), "w") as f:

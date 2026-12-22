@@ -279,13 +279,33 @@ for _, info in BOOTHS do
 	local pivot = CFrame.lookAt(pos, Vector3.new(center.X, groundY, center.Z)) -- 앞(-Z)이 광장을 본다
 	local meshes, k = loadMeshes(info.name)
 
+	-- 룰렛 부스 릴: 릴마다 모델(R<대><릴>)과 축 파트(Axle, RightVector = 축). src/client/SlotReels.luau가 돌린다
+	local reelModels = {}
+	local reelsFolder = nil
+	local reelSpec = palette.booths[info.name].reels
+	if reelSpec then
+		reelsFolder = Instance.new("Folder")
+		reelsFolder.Name = "Reels"
+		for name, r in reelSpec do
+			local rm = Instance.new("Model")
+			rm.Name = name
+			rm:SetAttribute("Machine", r.machine)
+			rm:SetAttribute("Reel", r.reel)
+			local axis = Vector3.new(-r.axis[1], 0, r.axis[2])
+			local axleCf = pivot * CFrame.fromMatrix(B(r.center[1], r.center[2], r.center[3]), axis, Vector3.new(0, 1, 0))
+			hiddenPart(rm, "Axle", axleCf, Vector3.new(0.2, 0.2, 0.2), false)
+			rm.Parent = reelsFolder
+			reelModels[name] = rm
+		end
+	end
+
 	local model = Instance.new("Model")
 	model.Name = info.name -- BoothPrompts는 이름의 Booth2<종류>로 부스 종류를 안다
 	model:SetAttribute("BlenderModel", true)
 	model:SetAttribute("Label", info.label)
 	model:SetAttribute("Sector", info.sector)
 	for _, m in meshes do
-		local key = string.match(m.Name, "^Booth2%a+_M%d+_(%w+)$") or string.match(m.Name, "^Booth2%a+_(%w+)$")
+		local key = string.match(m.Name, "^Booth2%a+_[MR]%d+_(%w+)$") or string.match(m.Name, "^Booth2%a+_(%w+)$")
 		local rgb = key and palette.colors[key]
 		if not rgb then
 			fail("색 표에 없는 색: " .. m.Name)
@@ -306,7 +326,12 @@ for _, info in BOOTHS do
 		for _, d in m:GetChildren() do
 			d:Destroy()
 		end
-		m.Parent = model
+		local reelName = string.match(m.Name, "^Booth2%a+_(R%d+)_%w+$")
+		if reelName then
+			m.Parent = reelModels[reelName] or fail("색 표 reels에 없는 릴: " .. m.Name)
+		else
+			m.Parent = model
+		end
 	end
 
 	local collision = Instance.new("Folder")
@@ -355,6 +380,9 @@ for _, info in BOOTHS do
 		end
 	end
 
+	if reelsFolder then
+		reelsFolder.Parent = model
+	end
 	model.WorldPivot = pivot
 	pivots[info.name] = pivot
 	model.Parent = folder

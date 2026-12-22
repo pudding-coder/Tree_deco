@@ -3150,6 +3150,9 @@ local function spin(kind: string)
 	state.nextFreeSpinAt = result.state.nextFreeSpinAt
 	refreshCoins()
 
+	if GachaUI.OnReelSpin then -- 룰렛 부스 슬롯머신 릴도 같이 돌린다 (SlotReels.luau, 보이기만 하는 연출)
+		task.spawn(GachaUI.OnReelSpin, result.reelTime)
+	end
 	playReel(deco, trait, Catalog.SizeOf(result.sizeId), result.reelTime)
 	applyState(result.state)
 	playResultEffect(result.rarity, deco, trait, result.sizeId)
@@ -3856,6 +3859,9 @@ function GachaUI.Start()
 		end
 	end)
 end
+
+-- 룰렛을 돌리기 시작하면 부른다 (릴이 도는 시간, 초). SlotReels.luau가 정한다
+GachaUI.OnReelSpin = nil :: ((duration: number) -> ())?
 
 -- 광장 부스 버튼(BoothPrompts)이 부른다. kind: "roulette" | "potion" | "upgrade" | "treefx"
 -- 물약은 업그레이드 창 안에 있으므로 물약 부스도 업그레이드 창을 연다. 트리효과 부스는 상점 창(트리 효과·바닥 아이템)

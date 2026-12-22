@@ -645,8 +645,10 @@ for _n, _rgb in SLOT_PALETTE.items():
         MATERIAL["Slot" + _n] = SLOT_MATERIAL[_n]
 
 
-def slot_machine(b, offset, scale, max_top=None, turn=0.0, decimate=1.0):
+def slot_machine(b, offset, scale, max_top=None, turn=0.0, decimate=1.0, reel_builder=None):
     """turn: z축 회전(라디안). 0이면 앞(화면·레버)이 -Y를 본다.
+    reel_builder: 주면 릴 세 개(SlotMachine_Reel1~3)를 b가 아니라 reel_builder(n)이 돌려준 Builder에 따로 모으고,
+    릴마다 {"center": 축 가운데, "axis": 축 방향}을 돌려준다 (게임에서 릴을 돌릴 때 쓴다).
     decimate: 1보다 작으면 면 수를 그 비율로 줄인다 (같은 색 칸 경계는 지킨다). 여러 대를 놓을 때 휴대폰 성능용."""
     names = list(SLOT_PALETTE)
     with bpy.data.libraries.load(SLOT_BLEND, link=False) as (src, dst):
@@ -654,9 +656,16 @@ def slot_machine(b, offset, scale, max_top=None, turn=0.0, decimate=1.0):
     move = T(*offset) @ rot_z(turn) @ S(scale)
     counts = {}
     top = 0.0
+    reels = []
     for o in dst.objects:
         if o.type != "MESH":
             continue
+        target = b
+        if reel_builder is not None and o.name.startswith("SlotMachine_Reel"):
+            n = int(o.name[len("SlotMachine_Reel"):])
+            target = reel_builder(n)
+            c = (move @ o.matrix_basis).to_translation()
+            reels.append({"n": n, "center": [round(v, 4) for v in c], "axis": [round(math.cos(turn), 4), round(math.sin(turn), 4), 0.0]})
         bm = bmesh.new()
         if decimate < 1.0:
             tmp = bpy.data.objects.new("slot_tmp", o.data.copy())
@@ -686,7 +695,7 @@ def slot_machine(b, offset, scale, max_top=None, turn=0.0, decimate=1.0):
             keep = {f.index for f in faces}
             part.faces.ensure_lookup_table()
             bmesh.ops.delete(part, geom=[f for f in part.faces if f.index not in keep], context="FACES")
-            b.merge(color, part)
+            target.merge(color, part)
             part.free()
             counts[color] = counts.get(color, 0) + len(faces)
         bm.free()
@@ -695,6 +704,8 @@ def slot_machine(b, offset, scale, max_top=None, turn=0.0, decimate=1.0):
     if max_top is not None:
         assert top < max_top, f"슬롯머신 꼭대기 {top:.2f}가 {max_top}에 닿는다"
     print(f"  [룰렛] 슬롯머신 면 {sum(counts.values())}개, 꼭대기 높이 {top:.2f}")
+    if reel_builder is not None:
+        return sorted(reels, key=lambda r: r["n"])
     return top
 
 
