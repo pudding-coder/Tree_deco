@@ -28,7 +28,9 @@
         "Fishing": { "$className": "RemoteFunction" },
         "FishingEvent": { "$className": "RemoteEvent" },
         "Cook": { "$className": "RemoteFunction" },
-        "FoodEvent": { "$className": "RemoteEvent" }
+        "FoodEvent": { "$className": "RemoteEvent" },
+        "ThrowSnowball": { "$className": "RemoteEvent" },
+        "SnowballEvent": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": {
