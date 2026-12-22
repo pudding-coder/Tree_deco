@@ -41,12 +41,10 @@ end
 -- solid = 부딪힘 (기본 true), fx = 불·연기를 남긴다
 local PLACES = {
 	-- 펭귄 조형물 (25 Days of Christmas: Day 16 - Penguin, 1248547871): 입구 밖 오른쪽에서 오는 사람을 맞는다
-	{ store = 1248547871, height = 7.5, a = 18, r = 47.5, on = "ground", face = "path" },
+	{ store = 1248547871, height = 7.5, a = 20.5, r = 48, on = "ground", face = "path" },
 	-- 눈사람 (Snowman, 1428488219): 입구 밖 왼쪽
-	{ store = 1428488219, height = 7.0, a = -18, r = 47.5, on = "ground", face = "path", yaw = -90 }, -- 원래 앞이 -X
-	-- 얼음 블록: 입구 기둥 아래 작은 것 둘, 호수 가장자리 큰 것 둘
-	{ blender = "IceBlocks", scale = 0.42, a = 13, r = 44.2, on = "ground", face = "out", yaw = 20 },
-	{ blender = "IceBlocks", scale = 0.38, a = -13, r = 44.2, on = "ground", face = "out", yaw = -40 },
+	{ store = 1428488219, height = 7.0, a = -21, r = 48.7, on = "ground", face = "path", yaw = -90 }, -- 원래 앞이 -X
+	-- 얼음 블록: 호수 가장자리 둘 (입구 옆은 IceGate 문의 눈 둔덕·나무통 자리)
 	{ blender = "IceBlocks", scale = 0.9, a = 100, r = 35.5, on = "rim", face = "center", yaw = 180 },
 	{ blender = "IceBlocks", scale = 0.8, a = -112, r = 35.5, on = "rim", face = "center", yaw = 150 },
 	-- 빙어 상자: 낚시 자리 넷 옆, 산장 앞 길 왼쪽에 둘 쌓기
