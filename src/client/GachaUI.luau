@@ -800,8 +800,8 @@ local function buildOdds(gui)
 	local frame = panel({
 		Name = "Odds",
 		Size = UDim2.fromOffset(220, height),
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -20), -- 오른쪽 아래
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 16, 1, -20), -- 가로 화면: 왼쪽 아래. 세로 화면은 placeOdds가 룰렛 창 왼쪽 위로 옮긴다
 		Visible = false, -- 룰렛과 같이 열고 닫는다
 		Parent = gui,
 	})
@@ -1818,6 +1818,18 @@ local function buildUI()
 
 	buildSlot(gui)
 	buildOdds(gui)
+	-- 확률표 자리: 가로 화면은 왼쪽 아래, 세로 화면은 룰렛 창 바로 위에 왼쪽 끝을 맞춰 띄운다
+	local function placeOdds()
+		local size = camera.ViewportSize
+		if size.X < size.Y then
+			local slotSize = ui.slot.Size
+			ui.odds.Position = UDim2.new(0.5, -slotSize.X.Offset / 2, 1, -20 - slotSize.Y.Offset - 36)
+		else
+			ui.odds.Position = UDim2.new(0, 16, 1, -20)
+		end
+	end
+	camera:GetPropertyChangedSignal("ViewportSize"):Connect(placeOdds)
+	placeOdds()
 	buildCoins(gui)
 	buildBagButton(gui)
 	buildUpgradeButton(gui)
@@ -3496,8 +3508,42 @@ local function travel(place: string)
 	end
 end
 
+-- 창 하나를 열면 나머지 창은 닫는다. keep: 남길 창 ("roulette", "inventory", "upgrade", "shop", "leaderboard", "tree", "settings")
+local function closeOthers(keep: string)
+	if keep ~= "roulette" then
+		ui.slot.Visible = false
+		ui.odds.Visible = false
+		ui.rouletteStroke.Enabled = false
+	end
+	if keep ~= "inventory" then
+		ui.inventory.Visible = false
+	end
+	if keep ~= "upgrade" then
+		ui.upgradeWindow.Visible = false
+	end
+	if keep ~= "shop" then
+		ui.shopWindow.Visible = false
+	end
+	if keep ~= "leaderboard" then
+		ui.leaderboardWindow.Visible = false
+	end
+	if keep ~= "tree" then
+		ui.treeWindow.Visible = false
+		ui.treePicker.Visible = false
+	end
+	if keep ~= "settings" then
+		ui.settingsWindow.Visible = false
+	end
+	if keep ~= "inventory" then
+		selectedKey = nil
+	end
+end
+
 -- 룰렛 창과 확률표. 열려 있으면 버튼 테두리를 금색으로 표시한다
 local function setRouletteOpen(open: boolean)
+	if open then
+		closeOthers("roulette")
+	end
 	ui.slot.Visible = open
 	ui.odds.Visible = open
 	ui.rouletteStroke.Enabled = open
@@ -3506,40 +3552,30 @@ local function setRouletteOpen(open: boolean)
 end
 
 local function setTreeOpen(open: boolean)
+	if open then
+		closeOthers("tree")
+	end
 	ui.treeWindow.Visible = open
 	selectedSlots = {}
 	pickingSlot = nil
-	if open then
-		ui.inventory.Visible = false
-		ui.upgradeWindow.Visible = false
-		ui.shopWindow.Visible = false
-		ui.leaderboardWindow.Visible = false
-		selectedKey = nil
-	end
 	if state then
 		refreshTree()
 	end
 end
 
 local function setUpgradeOpen(open: boolean)
-	ui.upgradeWindow.Visible = open
 	if open then
-		ui.inventory.Visible = false
-		ui.treeWindow.Visible = false
-		ui.shopWindow.Visible = false
-		ui.leaderboardWindow.Visible = false
-		selectedKey = nil
+		closeOthers("upgrade")
 	end
+	ui.upgradeWindow.Visible = open
 end
 
 local function setShopOpen(open: boolean)
+	if open then
+		closeOthers("shop")
+	end
 	ui.shopWindow.Visible = open
 	if open then
-		ui.inventory.Visible = false
-		ui.treeWindow.Visible = false
-		ui.upgradeWindow.Visible = false
-		ui.leaderboardWindow.Visible = false
-		selectedKey = nil
 		if state then
 			refreshShop()
 		end
@@ -3663,23 +3699,18 @@ local function selectLeaderboardTab(id: string)
 end
 
 local function setLeaderboardOpen(open: boolean)
+	if open then
+		closeOthers("leaderboard")
+	end
 	ui.leaderboardWindow.Visible = open
 	if open then
-		ui.inventory.Visible = false
-		ui.treeWindow.Visible = false
-		ui.upgradeWindow.Visible = false
-		ui.shopWindow.Visible = false
-		selectedKey = nil
 		selectLeaderboardTab(leaderboardTab)
 	end
 end
 
 local function setInventoryOpen(open: boolean)
 	if open then
-		ui.upgradeWindow.Visible = false
-		ui.treeWindow.Visible = false
-		ui.shopWindow.Visible = false
-		ui.leaderboardWindow.Visible = false
+		closeOthers("inventory")
 	end
 	ui.inventory.Visible = open
 	if not open then
@@ -3818,7 +3849,11 @@ function GachaUI.Start()
 		end)
 	end
 	ui.settingsButton.Activated:Connect(function()
-		ui.settingsWindow.Visible = not ui.settingsWindow.Visible
+		local open = not ui.settingsWindow.Visible
+		if open then
+			closeOthers("settings")
+		end
+		ui.settingsWindow.Visible = open
 	end)
 	ui.settingsClose.Activated:Connect(function()
 		ui.settingsWindow.Visible = false
