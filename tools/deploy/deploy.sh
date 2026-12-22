@@ -88,7 +88,7 @@ fi
 #   (Booth2Roulette·Booth2Potion·Booth2Upgrade·Booth2TreeFx.rbxm이 든 폴더, tools/deploy/place_market_booths2.luau)
 if [[ -n "${MARKET_BOOTHS2:-}" ]]; then
   NEXT="$OUT/withbooths2-$STAMP.rbxl"
-  "$LUNE" run tools/deploy/place_market_booths2.luau "$BASE" "$NEXT" "$MARKET_BOOTHS2" assets/models/map/MarketBooths2_colors.json
+  "$LUNE" run tools/deploy/place_market_booths2.luau "$BASE" "$NEXT" "$MARKET_BOOTHS2" assets/models/map/MarketBooths2_colors.json assets/models/store
   BASE="$NEXT"
 fi
 # 빙어 체험 존 포장마차 트럭 넣기 (선택): FOOD_TRUCK=build/models/FoodTruck.rbxm (tools/deploy/place_food_truck.luau)

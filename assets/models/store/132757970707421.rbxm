@@ -1,0 +1,25 @@
+<roblox version="4">
+	<Item class="Model" referent="RBX0">
+		<Properties><string name="Name">Ice Crystal</string></Properties>
+		<Item class="Model" referent="RBX1">
+			<Properties><string name="Name">ice crystal</string></Properties>
+			<Item class="Model" referent="RBX2">
+				<Properties><string name="Name">world</string></Properties>
+				<Item class="Model" referent="RBX3">
+					<Properties><string name="Name">body</string></Properties>
+					<Item class="MeshPart" referent="RBX4">
+						<Properties>
+							<string name="Name">body_geom</string>
+							<CoordinateFrame name="CFrame"><X>0.002062559127807617</X><Y>-0.002369999885559082</Y><Z>0.0018600672483444214</Z><R00>1.0</R00><R01>0.0</R01><R02>0.0</R02><R10>0.0</R10><R11>1.0</R11><R12>0.0</R12><R20>0.0</R20><R21>0.0</R21><R22>1.0</R22></CoordinateFrame>
+							<Vector3 name="size"><X>1.0221519470214844</X><Y>2.0</Y><Z>0.7648530006408691</Z></Vector3>
+							<Vector3 name="InitialSize"><X>1.0221519470214844</X><Y>2.0</Y><Z>0.7648530006408691</Z></Vector3>
+							<Content name="MeshId"><url>rbxassetid://118623500033302</url></Content>
+							<Content name="TextureID"><url>rbxassetid://123342689584210</url></Content>
+							<bool name="Anchored">false</bool>
+						</Properties>
+					</Item>
+				</Item>
+			</Item>
+		</Item>
+	</Item>
+</roblox>
