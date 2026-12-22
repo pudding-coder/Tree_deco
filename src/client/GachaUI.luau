@@ -538,6 +538,17 @@ local function buildSlot(gui)
 		Parent = slot,
 	})
 
+	-- 닫기 버튼: 오른쪽 위는 슬롯머신 손잡이 자리라, 창 오른쪽 위 모서리에 걸쳐 놓는다
+	ui.slotClose = button({
+		Text = "X",
+		TextSize = 20,
+		Size = UDim2.fromOffset(40, 40),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, 6, 0, -6), -- 창 안쪽 여백(12) 바깥, 모서리 위
+		Parent = slot,
+	})
+	ui.slotClose.ZIndex = 3 -- 손잡이·테두리 그림보다 앞
+
 	-- 오른쪽 위: 지금 행운 배수와 한 번 돌리는 데 걸리는 시간 (업그레이드·물약이 반영된 값)
 	ui.spinStats = label({
 		Text = "",
@@ -1814,7 +1825,7 @@ local function buildUI()
 		ui.coins.Size = UDim2.new(1, -40, 1, 0)
 		ui.coins.Position = UDim2.fromOffset(40, 0)
 	end
-	for _, btn in { ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose, ui.leaderboardClose, ui.settingsClose } do
+	for _, btn in { ui.slotClose, ui.invClose, ui.upgradeClose, ui.shopClose, ui.treeClose, ui.leaderboardClose, ui.settingsClose } do
 		useCloseIcon(btn)
 	end
 	for _, area in TREE_AREAS do
@@ -3697,6 +3708,9 @@ function GachaUI.Start()
 	end)
 	ui.rouletteButton.Activated:Connect(function()
 		setRouletteOpen(not ui.slot.Visible)
+	end)
+	ui.slotClose.Activated:Connect(function()
+		setRouletteOpen(false)
 	end)
 	ui.bagButton.Activated:Connect(function()
 		setInventoryOpen(not ui.inventory.Visible)
