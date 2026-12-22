@@ -177,6 +177,16 @@ Config.TREE_EFFECT_COST = { -- 코인 가격. 없는 id는 코인으로 살 수 
 	Fire = 80_000,
 	MagicCircle = 150_000,
 	Lightning = 300_000,
+	-- 아래는 시뮬레이터의 무과금 시간당 수입(1시간째 약 1.3만, 5시간째 15만, 10시간째 90만, 20시간째 340만)에 맞췄다
+	TeddyBear = 10_000,
+	GiftPile = 15_000,
+	Snowman = 25_000,
+	CherryBlossom = 40_000,
+	Butterflies = 60_000,
+	WalkingCats = 100_000,
+	MoneyRain = 120_000,
+	Aurora = 200_000,
+	UFO = 500_000,
 }
 Config.TREE_EFFECT_ROBUX_PRICE = { -- [미구현] 로벅스 가격 (화면에 '준비 중'으로만 보인다. 대시보드 개발자 상품과 같이 정한다)
 	MagicCircle = 149,

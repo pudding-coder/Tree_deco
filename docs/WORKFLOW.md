@@ -196,5 +196,6 @@ tools/deploy/deploy.sh --publish  # 실제로 올림
 - **광장 마켓 부스 네 개 넣기·바꾸기**: `MARKET_BOOTHS2=build/models tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `MapDecor.MarketBooths`를 새 부스 네 개로 바꾼다. 자세한 것은 [MAP.md](MAP.md) 2-6.
 - **빙어 체험 존 통나무 산장 넣기·바꾸기**: `LOG_CABIN=build/models/LogCabin.rbxm tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `IceFishingZone`에 산장을 놓고(있으면 새로) 울타리 입구·길을 맞춘다. 자세한 것은 [MAP.md](MAP.md) 2-2의 "통나무 산장".
 - **빙어 체험 존 입구 문 넣기·바꾸기**: `ICE_GATE=build/models/IceGate.rbxm tools/deploy/deploy.sh --publish`. 옛 간판 `IceFishingZone.Gate`를 새 문으로 바꾼다. 자세한 것은 [MAP.md](MAP.md) 2-2의 "입구 문".
+- **상점 트리 효과 모델 넣기·바꾸기**: `TREE_EFFECTS=assets/models/tree_effects tools/deploy/deploy.sh --publish`. 자세한 것은 [ADDING_ITEMS.md](ADDING_ITEMS.md) 6-1.
 - **트리 자리 다시 놓기**: `PLOT_LAYOUT=1 tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `PlotSpots`·`PlotSpotPads`를 길(빙어 체험 존 길·포토존 길)과 겹치지 않게 원 둘레에 다시 놓는다. 자세한 것은 [MAP.md](MAP.md) 1장의 "지금 맵: 16자리".
 - 처음 쓰는 컴퓨터에서 직접 돌릴 때는 `rokit install`로 rojo·lune을 받고 `ROBLOX_API_KEY`에 키를 넣는다.

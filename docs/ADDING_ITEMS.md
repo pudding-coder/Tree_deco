@@ -172,7 +172,21 @@ Candy = Color3.fromRGB(255, 150, 200),
 3. 모양: Studio에서 `ReplicatedStorage` 안에 `TreeEffectModels` 폴더를 만들고 모델 이름을 `id`와 똑같이 지어 넣는다. 방향 규칙은 장식 모델과 같다(`docs/DECORATION_MODELS.md`). 모델이 없으면 코드로 만든 기본 효과가 있는 `Grass`·`Fire`·`Confetti`·`Lightning`만 보이고, 나머지는 Play할 때 Output에 `모양이 없는 트리 효과` 경고가 나온다.
    - 크기는 자동: 넓게 까는 바닥은 트리 자리 매트의 돌 테두리 안쪽에 꽉 차게(맵이 없으면 트리 지름보다 조금 크게), 바닥 자리 아이템은 3스터드, 트리 효과는 트리 높이의 1.3배.
    - 모델 안 스크립트는 지워진다. 빙글빙글 도는 마법진처럼 스크립트로 움직이던 효과는 멈춰 보일 수 있다. 그럴 땐 Claude에게 움직임을 넣어 달라고 한다.
-4. `id`는 출시 후 바꾸지 않는다. 그만 팔려면 `retired = true`.
+4. `id`는 출시 후 바꾸지 않는다. 그만 팔려면 `retired = true`, 산 사람에게서도 없애려면 `removed = true`.
+
+**스크립트로 넣은 모델** (`assets/models/tree_effects/<id>.rbxm`): Creator Store에서 받은 것을 `tools/deploy/make_tree_effect_models.luau`가 다듬고(스크립트 제거, 크기·방향 맞추기) 배포 때 `TREE_EFFECTS=assets/models/tree_effects`로 넣는다. 움직임은 `src/client/TreeFxMotion.luau`(고양이·나비·UFO), 놓는 곳은 `src/server/TreeFx.luau`.
+
+| id | Creator Store 에셋 |
+| --- | --- |
+| `Snowman` | 581503701 |
+| `TeddyBear` | 89367567224768 |
+| `GiftPile` | 67221663 (상자만 씀. 원본에 남의 맵·스크립트가 섞여 있으니 Studio에 직접 넣지 말 것) |
+| `WalkingCats` | 11698333905 |
+| `Butterflies` | 215461132 |
+| `UFO` | 3592990501 (닿으면 죽는 스크립트는 뺌) |
+| `Aurora` | 4556126742 |
+| `MoneyRain` | 12827374435의 지폐 그림 (코드 효과) |
+| `CherryBlossom` | 3671107938의 꽃잎 그림 (코드 효과) |
 
 ## 7. 밸런스
 

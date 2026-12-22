@@ -369,11 +369,15 @@ for index, fx in rawTreeEffects do
 	if robux ~= nil and (type(robux) ~= "number" or robux <= 0) then
 		problem(where, "Config.TREE_EFFECT_ROBUX_PRICE의 가격은 0보다 큰 숫자여야 해요")
 	end
-	if cost == nil and robux == nil and fx.retired ~= true then
+	if fx.removed ~= nil and type(fx.removed) ~= "boolean" then
+		problem(where, "removed는 true 또는 false로만 쓸 수 있어요")
+	end
+	if cost == nil and robux == nil and fx.retired ~= true and fx.removed ~= true then
 		problem(where, "Config.TREE_EFFECT_COST나 TREE_EFFECT_ROBUX_PRICE에 가격이 없어요")
 	end
 
-	if #problems == before then
+	-- removed면 목록에 넣지 않는다: 산 사람에게도 안 보이고, 켤 수도 없고, 트리에도 나오지 않는다
+	if #problems == before and fx.removed ~= true then
 		local entry = {
 			id = fx.id,
 			name = fx.name,
