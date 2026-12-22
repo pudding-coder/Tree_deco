@@ -92,9 +92,10 @@ if [[ -n "${MARKET_BOOTHS2:-}" ]]; then
   BASE="$NEXT"
 fi
 # 리더보드 부스만 넣기·바꾸기 (선택, 다른 부스는 그대로): LEADERBOARD_BOOTH=build/models (Booth2Leaderboard.rbxm이 든 폴더)
+#   다른 부스도 같이 다시 놓으려면 BOOTHS2_ONLY=Booth2Leaderboard,Booth2Upgrade
 if [[ -n "${LEADERBOARD_BOOTH:-}" ]]; then
   NEXT="$OUT/withleaderboard-$STAMP.rbxl"
-  BOOTHS2_ONLY=Booth2Leaderboard "$LUNE" run tools/deploy/place_market_booths2.luau "$BASE" "$NEXT" "$LEADERBOARD_BOOTH" assets/models/map/MarketBooths2_colors.json
+  BOOTHS2_ONLY="${BOOTHS2_ONLY:-Booth2Leaderboard}" "$LUNE" run tools/deploy/place_market_booths2.luau "$BASE" "$NEXT" "$LEADERBOARD_BOOTH" assets/models/map/MarketBooths2_colors.json
   BASE="$NEXT"
 fi
 # 빙어 체험 존 포장마차 트럭 넣기 (선택): FOOD_TRUCK=build/models/FoodTruck.rbxm (tools/deploy/place_food_truck.luau)
