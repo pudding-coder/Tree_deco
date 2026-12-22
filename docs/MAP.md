@@ -1465,6 +1465,8 @@ ICE_ZONE_PROPS=build/models tools/deploy/deploy.sh --publish
 
 ## 2-6. 광장 마켓 부스 (Blender, 세 종류 18개)
 
+> 옛 부스 기록이다. 지금 부스는 아래쪽 "2-6. 광장 마켓 부스 (Blender, 네 개)"를 본다.
+
 광장 둘레 세 갈래 길 사이 눈밭에 크리스마스 마켓 부스를 세운다(2026-12-17, 룰렛 부스는 12-18에 안을 슬롯머신으로 바꿈, 12-18에 광장 돌바닥에서 눈밭으로 옮기고 18개로 늘림). 시안은 "크리스마스 마켓 부스 리디자인" 컨셉보드다: 눈 쌓인 둥근 지붕, 물결 자락 줄무늬 차양, 가랜드 + 전구, 기둥 등불, 계산대 걸개, 입체 간판. **룰렛 부스는 계산대(앞 판자·걸개·가랜드)가 없어 앞이 열려 있고, 안에 슬롯머신이 있어 들어가서 돌릴 수 있다.**
 
 | 부스 | 색 | 안에 놓인 것 |
@@ -1614,49 +1616,44 @@ Roblox는 FBX를 들일 때 가장 긴 변을 2048에 맞춰 키우므로, `plac
 - 간격·벽에서 들어오는 거리·전구 색은 스크립트 위쪽 설정(`SPACING`, `INSET`, `BULB_COLORS`)에서, 별 밝기는 `STAR_LIGHT_RANGE`·`STAR_LIGHT_BRIGHTNESS`에서 고친다.
 - 파트 약 1,100개, 불빛 36개(가로등마다 원래 있던 SurfaceLight). 모두 고정이고 충돌이 꺼져 있다.
 
-## 2-6. 광장 마켓 부스 (Blender, 세 종류 18개)
+## 2-6. 광장 마켓 부스 (Blender, 네 개: 룰렛·트리효과·물약·업그레이드)
 
-광장 둘레 세 갈래 길 사이 눈밭에 크리스마스 마켓 부스를 세운다(2026-12-17, 룰렛 부스는 12-18에 안을 슬롯머신으로 바꿈, 12-18에 광장 돌바닥에서 눈밭으로 옮기고 18개로 늘림). 시안은 "크리스마스 마켓 부스 리디자인" 컨셉보드다: 눈 쌓인 둥근 지붕, 물결 자락 줄무늬 차양, 가랜드 + 전구, 기둥 등불, 계산대 걸개, 입체 간판. **룰렛 부스는 계산대(앞 판자·걸개·가랜드)가 없어 앞이 열려 있고, 안에 슬롯머신이 있어 들어가서 돌릴 수 있다.**
+2026-12-22에 옛 부스 18개(세 종류를 등 맞대 두 개씩)를 **앞뒤 양면 부스 네 개**로 바꿨다. 시안은 미니어처 크리스마스 마켓 부스 사진(박공지붕, 간판 양옆 진저브레드, 보 밑에 줄줄이 매단 쿠키, 빨간 열매 가랜드, 호두까기 인형·산타 인형·바구니). 부스 하나가 앞(간판·차양)은 광장을, 뒤(같은 간판)는 바깥 트리 자리 쪽을 봐서 양쪽에서 다 보인다.
 
-| 부스 | 색 | 안에 놓인 것 |
-| --- | --- | --- |
-| 룰렛 부스 `BoothRoulette` | 빨강·하양 차양, 계산대 없음 | 뒷벽 앞에 크리스마스 슬롯머신(`SlotMachine.blend`, `tools/blender/make_slot_machine.py`, 0.97배로 지붕 밑에 맞춤). 양옆 바닥 선물, 부스 밖 선물 더미, 진저브레드·하트 쿠키·방울, 뒷벽 화환 |
-| 물약 부스 `BoothPotion` | 초록·하양 차양, 초록 판자 | 뒷벽 선반 두 단의 물약병(빛나는 물약 + 유리 + 코르크), 병이 든 나무 상자 둘, 가운데 큰 병, 자루, 매단 별·눈송이 |
-| 업그레이드 부스 `BoothUpgrade` | 초록·하양·빨강 차양, 나무 판자 | 책·톱니바퀴·금 별 선반, 두루마리, 보물상자, 액자 별, 책 더미, 망치, 매단 별 |
+| 부스 | 구역·자리 | 크기(장식 포함) | 안에 놓인 것 |
+| --- | --- | --- | --- |
+| 룰렛 부스 `Booth2Roulette` | 가 구역(2~122도 길 사이), 62도, 별 기둥에서 59 | 31 x 18, 높이 17.3 | 슬롯머신 여섯 대(원래 `SlotMachine.blend`, 0.7배, 면 수 40%로 줄임): 세 대는 광장, 세 대는 트리 쪽을 보고 등을 맞댐. 슬롯머신마다 앞에 **앉을 수 있는 의자**(`SlotChair`, Seat). 금화 더미·풍선·선물 |
+| 트리효과 부스 `Booth2TreeFx` | 나 구역(122~243도), 200도, 59 | 30 x 16, 높이 15 | 팔각 유리 온실, 앞뒤 입구. 가운데 큰 트리와 마법진, 양 날개에 딸기 러그·낙엽·잔디밭·벼락 트리·불 트리·컨페티 트리. 입구 양옆 호두까기 인형, 화분 트리, 포인세티아 |
+| 물약 부스 `Booth2Potion` | 다 구역(-117~2도), -78도, 58 | 30 x 16, 높이 16.2 | 앞 계산대, 가운데 양면 진열대의 물약병, 가마솥, 수정 구슬, 촛불, 말린 약초 |
+| 업그레이드 부스 `Booth2Upgrade` | 다 구역, -38도, 58 | 30 x 16, 높이 16.2 | 앞 계산대, 양면 진열대의 책·톱니바퀴, 모루와 망치, 트로피, 액자 |
 
-- **간판 글자는 3D 메시다** (SurfaceGui·BillboardGui·TextLabel·텍스처를 쓰지 않는다). Blender 글자 물체를 두께 있게 밀어낸 뒤 메시로 바꿨다. 크림색 앞면 아래에 조금 더 굵은 진한 색 테두리 층을 깔아 시안처럼 테두리 있는 글자로 보인다. 글꼴은 `assets/fonts/BlackHanSans-Regular.ttf` (SIL OFL, 라이선스 `assets/fonts/BlackHanSans-OFL.txt`).
-- 자리: 세 갈래 길(약 2도·122도·-117도) 사이에 룰렛 188도, 물약 62도, 업그레이드 -57도. **자리마다 같은 부스 두 개를 등을 맞대고** 세운다(0.8배): `Booth<종류>Plaza`는 별 기둥(광장)을, `Booth<종류>Tree`는 바깥 트리 자리 쪽을 본다. 그래서 광장에서도 트리 쪽 둘레길에서도 부스 앞면이 보인다. 맞댄 뒷벽이 별 기둥에서 22, 광장 쪽 부스 차양 끝이 14.5, 트리 쪽 부스 차양 끝이 29.5(광장 반지름 30 안). 거리·배율은 `place_market_booths.luau`의 `DIST`·`SCALE`.
-- 등을 맞댄 모습 미리보기: `assets/models/map/MarketBooths_pair.png`
-- 높이는 간판 꼭대기까지 약 15 (0.8배). 별 기둥에서 뻗은 전구 줄(이 자리에서 높이 23 넘음)에 닿지 않는다.
-- 메시는 모두 닿지 않는다(`CanCollide`·`CanQuery` 끔). 대신 `Collision`의 투명 파트가 막는다: 물약·업그레이드는 계산대·벽·지붕 한 덩어리, 룰렛은 들어갈 수 있게 마루·뒷벽·옆벽(뒤쪽)·앞 기둥·슬롯머신·선물만.
-- 슬롯머신은 색 그림(팔레트 칸)을 쓰는 모델이라, `make_market_booths.py`가 면마다 칸 색을 읽어 색마다 메시(`BoothRoulette_Slot<색>`)로 나눈다. 슬롯머신 모양을 고치면 `make_slot_machine.py`로 `SlotMachine.blend`를 다시 만든 뒤 부스 스크립트를 돌린다. 지금은 릴·레버가 색 메시에 합쳐져 있어 돌아가지 않는다.
-- 불빛: 등불 둘(`LanternLight`), 차양 밑(`CounterLight`). `MapDecor` 안이라 밤에 `Weather.luau`가 밝힌다.
-- **부스 앞에 서면 버튼이 뜬다** (`src/client/BoothPrompts.luau`, E 키 또는 누르기): 룰렛 부스는 `룰렛 열기`(룰렛 창), 물약 부스는 `물약 열기`, 업그레이드 부스는 `업그레이드 열기`(둘 다 업그레이드 창, 물약은 그 안에 있다). 버튼 자리는 부스마다 있는 투명 파트 `PromptSpot`(룰렛은 슬롯머신 앞, 나머지는 계산대 앞)이고, 버튼이 뜨는 거리는 9. 그 자리에서 20 넘게 멀어지면 부스로 연 창을 닫는다(룰렛이 도는 중이면 그대로). 버튼은 각자 화면에서만 만들고, 뽑기·구매는 원래대로 서버가 정한다.
+- 공통 장식: 간판 양옆 진저브레드, 지붕선 빨간 열매 + 나무 별 가랜드, 보 밑 쿠키·사탕지팡이·방울 줄, 기둥 양말과 화환, 모서리 호두까기 인형·산타 인형·포인세티아·바구니·화분 트리·선물 (앞뒤 똑같이).
+- 꼭대기는 모두 18 아래이고, 간판 꼭대기 메달이 별 기둥 전구 줄 밑에 걸리지 않는 자리다. 자리는 `tools/deploy/place_market_booths2.luau`의 `BOOTHS`(각도·거리).
+- 메시는 닿지 않는다. `Collision`의 투명 파트가 막는다: 마루·기둥·옆 낮은 벽, 물약·업그레이드는 앞 계산대와 가운데 진열대(뒤가 열려 있어 들어갈 수 있다), 룰렛은 슬롯머신·가운데 칸막이·선물, 트리효과는 유리벽(앞뒤 입구는 비움)·트리·받침대.
+- **버튼**(`src/client/BoothPrompts.luau`, E 키 또는 누르기): 부스마다 버튼 자리 `PromptSpot`가 여럿이라 **앞(광장 쪽)·뒤(트리 쪽)·안 어디서나** 연다. 같은 키 버튼은 가장 가까운 하나만 보인다. 룰렛 `룰렛 열기`(의자마다), 물약 `물약 열기`·업그레이드 `업그레이드 열기`(업그레이드 창: 계산대 앞·안 통로·진열대 뒤), 트리효과 `트리 효과 열기`(상점 창: 입구 밖 앞뒤·트리 앞뒤·양 날개). 버튼 자리에서 모두 20 넘게 멀어지면 부스로 연 창을 닫는다(룰렛이 도는 중이면 그대로).
+- 불빛 `BoothLight` (PointLight, `MapDecor` 안이라 밤에 `Weather.luau`가 밝힌다).
+- 미리보기: `assets/models/map/MarketBooths2_sheet.png`(정면·비스듬히·후면), 배치도 `assets/models/map/MarketBooths2_placement.png`.
 
 | 무엇 | 어디 |
 | --- | --- |
-| 모델 만드는 스크립트 | `tools/blender/make_market_booths.py` (치수·색·부스별 글자·소품을 고친다) |
-| 모델 파일·미리보기 | `assets/models/map/BoothRoulette.fbx`·`BoothPotion.fbx`·`BoothUpgrade.fbx`, `MarketBooths.blend`, `Booth*_preview.png`, `MarketBooths_preview.png`, 간판 가까이 `MarketBooths_sign.png`(물약 부스), 색 표 `MarketBooths_colors.json` |
-| 맵에 넣는 스크립트 | `tools/deploy/place_market_booths.luau` (자리 `SECTORS`·`STEP`·`DIST`·`SCALE`을 맨 위에서 고친다) |
-| 올린 모델 에셋 | 룰렛 `140434326558675`, 물약 `86455433357073`, 업그레이드 `127161240060103` |
+| 모델 만드는 스크립트 | `tools/blender/make_market_booths2.py` (공통 조각 `tools/blender/booth_kit.py`) |
+| 모델 파일 | `assets/models/map/Booth2*.fbx`, `MarketBooths2.blend`, 색 표 `MarketBooths2_colors.json` |
+| 맵에 넣는 스크립트 | `tools/deploy/place_market_booths2.luau` |
+| 올린 모델 에셋 | 룰렛 `101394593654426`, 물약 `100831379255992`, 업그레이드 `90468612214613`, 트리효과 `133692823621456` |
 
-**모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다)
-
-```bash
-python3 tools/blender/make_market_booths.py -- assets/models/map --render
-```
-```bash
-python3 tools/deploy/upload_models.py assets/models/map build/models BoothRoulette BoothPotion BoothUpgrade
-```
-(다시 올릴 때는 `build/models/uploaded.json`에서 해당 줄을 지운다.) 그 다음 `main`에서
+**모양을 바꿀 때** (Claude에게 말하면 이 순서로 한다. Blender는 `pip install bpy`로 받은 Python 모듈을 쓴다)
 
 ```bash
-MARKET_BOOTHS=build/models tools/deploy/deploy.sh --publish
+python tools/blender/make_market_booths2.py -- assets/models/map          # 미리보기까지: 끝에 --render
+python3 tools/deploy/upload_models.py assets/models/map build/models Booth2Roulette Booth2Potion Booth2Upgrade Booth2TreeFx
+```
+(다시 올릴 때는 `build/models/uploaded.json`에서 그 줄을 지운다.) 그 다음 `main`에서
+
+```bash
+MARKET_BOOTHS2=build/models tools/deploy/deploy.sh --publish
 ```
 
-다시 넣어도 된다: `MapDecor.MarketBooths`를 지우고 새로 세운다. 부스 자리에 입체 눈(`MapSnow`)이 있으면 `ServerStorage.RemovedByBooths`로 옮기고, 겹치는 다른 물건은 Output에 이름만 알려 준다.
-
----
+옛 부스 스크립트(`make_market_booths.py`, `place_market_booths.luau`, `MARKET_BOOTHS=`)는 남아 있지만 쓰면 새 부스를 옛 18개로 되돌리므로 쓰지 않는다.
 
 ## 3. 시작 위치
 

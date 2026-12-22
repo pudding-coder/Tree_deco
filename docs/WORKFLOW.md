@@ -193,6 +193,7 @@ tools/deploy/deploy.sh --publish  # 실제로 올림
 - **새 장식 모델(Blender) 같이 넣기**: `python3 tools/deploy/upload_models.py assets/models/decorations build/models <id> ...`로 FBX를 올리고 `.rbxm`을 받은 뒤, `INSERT_MODELS="<id>=build/models/<id>.rbxm ..." tools/deploy/deploy.sh --publish`로 배포하면 지금 게임의 `DecorationModels`에 넣어서 올린다. API 키에 **Assets API Read·Write** 권한이 있어야 한다. 한 번 넣어 올린 모델은 다음 배포부터 그대로 남는다.
 - **빙어 체험 존 포장마차 트럭 넣기·바꾸기**: `FOOD_TRUCK=build/models/FoodTruck.rbxm tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `MapDecor`에 트럭을 놓는다(있으면 새로). 자세한 것은 [MAP.md](MAP.md) 2-2의 "포장마차 트럭".
 - **낚시 아이템 모델 넣기**: 색 표가 다르므로 `MODEL_COLORS=assets/models/decorations/fishing_items_colors.json INSERT_MODELS="FishSmelt=build/models/FishSmelt.rbxm ..."`로 넣는다(`FishTralalero`는 이미 있는 `TralaleroKeyring` 모델을 쓰므로 넣지 않는다).
+- **광장 마켓 부스 네 개 넣기·바꾸기**: `MARKET_BOOTHS2=build/models tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `MapDecor.MarketBooths`를 새 부스 네 개로 바꾼다. 자세한 것은 [MAP.md](MAP.md) 2-6.
 - **빙어 체험 존 통나무 산장 넣기·바꾸기**: `LOG_CABIN=build/models/LogCabin.rbxm tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `IceFishingZone`에 산장을 놓고(있으면 새로) 울타리 입구·길을 맞춘다. 자세한 것은 [MAP.md](MAP.md) 2-2의 "통나무 산장".
 - **빙어 체험 존 입구 문 넣기·바꾸기**: `ICE_GATE=build/models/IceGate.rbxm tools/deploy/deploy.sh --publish`. 옛 간판 `IceFishingZone.Gate`를 새 문으로 바꾼다. 자세한 것은 [MAP.md](MAP.md) 2-2의 "입구 문".
 - **트리 자리 다시 놓기**: `PLOT_LAYOUT=1 tools/deploy/deploy.sh --publish`. 지금 게임 맵의 `PlotSpots`·`PlotSpotPads`를 길(빙어 체험 존 길·포토존 길)과 겹치지 않게 원 둘레에 다시 놓는다. 자세한 것은 [MAP.md](MAP.md) 1장의 "지금 맵: 16자리".
