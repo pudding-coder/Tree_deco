@@ -10,6 +10,7 @@ local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local PlayerData = require(script.Parent.PlayerData)
 local Income = require(script.Parent.Income)
+local LeaderboardBooth = require(script.Parent.LeaderboardBooth)
 
 local LeaderboardService = {}
 
@@ -147,6 +148,9 @@ local function readBoard(kind: string)
 		end
 	end
 	cache[kind] = { ok = true, entries = entries, updatedAt = workspace:GetServerTimeNow() }
+	if kind == "treeValue" then
+		LeaderboardBooth.Update(entries) -- 광장 리더보드 부스 판
+	end
 end
 
 local function onGetLeaderboard(_player: Player, kind: any)
