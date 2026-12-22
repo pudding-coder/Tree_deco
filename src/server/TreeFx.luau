@@ -4,6 +4,7 @@
 -- 꾸미기 전용이라 수입·트리 가치와는 상관없다.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Debris = game:GetService("Debris")
+local CollectionService = game:GetService("CollectionService")
 
 local TreeFx = {}
 
@@ -34,9 +35,10 @@ local function newPart(props)
 	return part
 end
 
-local function spotCFrame(ctx, index: number): CFrame
+-- size: 놓을 아이템 크기. 큰 아이템은 트리에 묻히지 않게 더 바깥에 놓는다
+local function spotCFrame(ctx, index: number, size: Vector3): CFrame
 	local angle = math.rad(FLOOR_SPOT_ANGLES[index] or (index * 90))
-	local r = ctx.radius + 2
+	local r = ctx.radius + 0.5 + math.max(size.X, size.Z) / 2
 	local pos = ctx.base:PointToWorldSpace(Vector3.new(math.sin(angle) * r, 0, -math.cos(angle) * r))
 	local center = ctx.base.Position
 	-- 정면(-Z)이 트리 바깥을 보게
@@ -99,6 +101,58 @@ function BUILT_IN.Fire(ctx)
 	light.Brightness = 2
 	light.Parent = glow
 	return model
+end
+
+-- 위에서 그림 조각이 떨어지는 효과 (지폐 비, 벚꽃잎). look: 입자마다 다른 값
+local function fallingPicture(ctx, name: string, texture: string, look: { [string]: any })
+	local width = ctx.radius * 2 + 6
+	local source = newPart({
+		Name = name,
+		Size = Vector3.new(width, 0.2, width),
+		Transparency = 1,
+		CFrame = ctx.base * CFrame.new(0, ctx.height + 8, 0),
+	})
+	local emitter = Instance.new("ParticleEmitter") :: any
+	emitter.Texture = texture
+	emitter.LightEmission = 0
+	emitter.LightInfluence = 0.6 -- 밤에도 보이게 조금만 어두워진다
+	emitter.EmissionDirection = Enum.NormalId.Bottom
+	emitter.Rotation = NumberRange.new(0, 360)
+	emitter.Shape = Enum.ParticleEmitterShape.Box
+	emitter.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
+	for key, value in look do
+		emitter[key] = value
+	end
+	emitter.Parent = source
+	return source
+end
+
+-- 100달러 비: 지폐가 빙글빙글 돌며 떨어진다 (그림: Creator Store 12827374435)
+function BUILT_IN.MoneyRain(ctx)
+	return fallingPicture(ctx, "MoneyRain", "rbxassetid://12827223498", {
+		Size = NumberSequence.new(1.1),
+		Squash = NumberSequence.new(-0.6), -- 가로로 긴 지폐 모양
+		Lifetime = NumberRange.new(5, 6.5),
+		Rate = 14,
+		Speed = NumberRange.new(2.5, 4),
+		SpreadAngle = Vector2.new(15, 15),
+		Acceleration = Vector3.new(0, -0.6, 0),
+		RotSpeed = NumberRange.new(-140, 140),
+	})
+end
+
+-- 벚꽃잎: 연분홍 꽃잎이 옆으로 흩날리며 천천히 떨어진다 (그림: Creator Store 3671107938)
+function BUILT_IN.CherryBlossom(ctx)
+	return fallingPicture(ctx, "CherryBlossom", "rbxassetid://243344623", {
+		Color = ColorSequence.new(Color3.fromRGB(255, 175, 215), Color3.fromRGB(255, 220, 238)),
+		Size = NumberSequence.new(1.2), -- 그림 안 꽃잎이 작아서 보이는 크기는 약 0.4
+		Lifetime = NumberRange.new(7, 10),
+		Rate = 28,
+		Speed = NumberRange.new(1.5, 2.6),
+		SpreadAngle = Vector2.new(30, 30),
+		Acceleration = Vector3.new(0.25, -0.2, 0.1),
+		RotSpeed = NumberRange.new(-90, 90),
+	})
 end
 
 -- 컨페티: 트리 위에서 알록달록한 종이가 떨어진다
@@ -285,7 +339,7 @@ local function fromModel(fx, ctx)
 		target = ctx.base
 	elseif fx.area == "Floor" then
 		scale = FLOOR_ITEM_SIZE / math.max(size.X, size.Y, size.Z, 0.01)
-		target = spotCFrame(ctx, ctx.spot or 1)
+		target = spotCFrame(ctx, ctx.spot or 1, size * scale * fx.size)
 	else
 		-- 트리 효과: 높이를 트리보다 조금 크게, 트리 밑동 가운데에
 		scale = ctx.height * 1.3 / math.max(size.Y, 0.01)
@@ -303,8 +357,104 @@ local function fromModel(fx, ctx)
 	return model
 end
 
+----------------------------------------------------------------
+-- 움직이는 모델 (tools/deploy/make_tree_effect_models.luau가 크기를 맞춰 둔 것)
+-- 서버는 처음 자리에 놓기만 하고, 움직임은 화면마다 src/client/TreeFxMotion.luau가 만든다
+----------------------------------------------------------------
+
+local MOTION_TAG = "TreeFxMotion" -- src/client/TreeFxMotion.luau와 같게
+local CAT_COUNT = 3
+local BUTTERFLY_COUNT = 7
+local BUTTERFLY_COLORS = {
+	Color3.fromRGB(255, 150, 50),
+	Color3.fromRGB(80, 190, 255),
+	Color3.fromRGB(200, 140, 255),
+	Color3.fromRGB(255, 215, 60),
+	Color3.fromRGB(255, 120, 170),
+}
+
+-- 모델을 home에 놓고 클라이언트가 움직일 수 있게 표시한다
+-- 모델 파트는 원점 기준 자리로 저장돼 있다 (앞 -Z)
+local function placeMoving(model: Model, kind: string, index: number, home: CFrame, ctx)
+	local count = 0
+	for _, d in model:GetDescendants() do
+		if d:IsA("BasePart") then
+			count += 1
+			d.CFrame = home * d.CFrame
+		end
+	end
+	model:SetAttribute("Kind", kind)
+	model:SetAttribute("Index", index)
+	model:SetAttribute("Home", home)
+	model:SetAttribute("Base", ctx.base)
+	model:SetAttribute("TreeRadius", ctx.radius)
+	model:SetAttribute("PartCount", count) -- 클라이언트가 파트를 다 받았는지 확인하는 수
+	CollectionService:AddTag(model, MOTION_TAG)
+end
+
+local MOVING = {}
+
+function MOVING.WalkingCats(template, ctx)
+	local model = Instance.new("Model")
+	model.Name = "WalkingCats"
+	for i = 1, CAT_COUNT do
+		local cat = template.Cat:Clone()
+		local home = ctx.base
+			* CFrame.Angles(0, (i - 1) / CAT_COUNT * math.pi * 2, 0)
+			* CFrame.new(0, 0.15, -(ctx.radius + 7))
+			* CFrame.Angles(0, math.pi / 2, 0)
+		placeMoving(cat, "Cat", i, home, ctx)
+		cat.Parent = model
+	end
+	return model
+end
+
+function MOVING.Butterflies(template, ctx)
+	local model = Instance.new("Model")
+	model.Name = "Butterflies"
+	for i = 1, BUTTERFLY_COUNT do
+		local fly = template.Butterfly:Clone()
+		for _, wing in { fly.LeftWing, fly.RightWing } do
+			for _, part in wing:GetChildren() do
+				part.Color = BUTTERFLY_COLORS[(i - 1) % #BUTTERFLY_COLORS + 1]
+			end
+		end
+		local home = ctx.base
+			* CFrame.Angles(0, i / BUTTERFLY_COUNT * math.pi * 2, 0)
+			* CFrame.new(0, 2 + i * 1.6, -(ctx.radius + 2))
+		placeMoving(fly, "Butterfly", i, home, ctx)
+		fly.Parent = model
+	end
+	return model
+end
+
+function MOVING.UFO(template, ctx)
+	local model = template:Clone()
+	local light = Instance.new("SpotLight")
+	light.Face = Enum.NormalId.Bottom
+	light.Color = Color3.fromRGB(90, 255, 110)
+	light.Angle = 45
+	light.Range = 32
+	light.Brightness = 2.5
+	light.Parent = model.Saucer
+	placeMoving(model, "UFO", 1, ctx.base, ctx)
+	return model
+end
+
+-- 오로라는 빛 띠(Beam)가 스스로 흐르므로 놓기만 한다
+function MOVING.Aurora(template, ctx)
+	local model = template:Clone()
+	model.Sky.CFrame = ctx.base * model.Sky.CFrame
+	return model
+end
+
 -- 효과 하나를 만든다. 만들 수 없으면 nil
 function TreeFx.Build(fx, ctx)
+	if MOVING[fx.id] then
+		local folder = ReplicatedStorage:FindFirstChild("TreeEffectModels")
+		local template = folder and folder:FindFirstChild(fx.id)
+		return template and MOVING[fx.id](template, ctx)
+	end
 	local inst = fromModel(fx, ctx)
 	if inst then
 		return inst

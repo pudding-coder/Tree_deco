@@ -20,10 +20,20 @@ return {
 	{ id = "Confetti", name = "컨페티", area = "Effect" },
 	{ id = "Fire", name = "불타는 트리", area = "Effect", removed = true },
 	{ id = "Lightning", name = "벼락 맞는 트리", area = "Effect" },
+	{ id = "CherryBlossom", name = "흩날리는 벚꽃잎", area = "Effect" },
+	{ id = "Butterflies", name = "나비 떼", area = "Effect" },
+	{ id = "MoneyRain", name = "100달러 비", area = "Effect" },
+	{ id = "Aurora", name = "오로라", area = "Effect" },
+	{ id = "UFO", name = "UFO", area = "Effect" },
 
 	-- 바닥 (여러 개)
 	{ id = "Grass", name = "잔디밭", area = "Floor", spread = true },
 	{ id = "MagicCircle", name = "마법진", area = "Floor", spread = true, model = "CrucifixEffect" },
 	{ id = "StrawberryRug", name = "딸기 러그", area = "Floor", spread = true, size = 0.55 },
 	{ id = "FallenLeaves", name = "낙엽", area = "Floor", spread = true, size = 0.3 },
+	{ id = "TeddyBear", name = "곰인형", area = "Floor", size = 1.3 },
+	{ id = "GiftPile", name = "선물 더미", area = "Floor", size = 1.7 },
+	{ id = "Snowman", name = "눈사람", area = "Floor", size = 1.6 },
+	-- 트리 둘레 전체를 걸어다니므로 바닥 자리를 차지하지 않게 spread
+	{ id = "WalkingCats", name = "산책하는 고양이들", area = "Floor", spread = true },
 }

@@ -116,6 +116,12 @@ if [[ -n "${PLOT_LAYOUT:-}" ]]; then
   "$LUNE" run tools/deploy/layout_plot_spots.luau "$BASE" "$NEXT"
   BASE="$NEXT"
 fi
+# 상점 트리 효과 모델 넣기 (선택): TREE_EFFECTS=assets/models/tree_effects (tools/deploy/insert_tree_effects.luau)
+if [[ -n "${TREE_EFFECTS:-}" ]]; then
+  NEXT="$OUT/witheffects-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/insert_tree_effects.luau "$BASE" "$NEXT" "$TREE_EFFECTS"
+  BASE="$NEXT"
+fi
 "$LUNE" run tools/deploy/merge.luau "$BASE" "$CODE" "$MERGED"
 
 if [[ $PUBLISH == 0 ]]; then
