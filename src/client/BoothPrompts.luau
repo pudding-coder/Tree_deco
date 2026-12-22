@@ -1,5 +1,6 @@
 -- 광장 마켓 부스(Workspace.MapDecor.MarketBooths)의 버튼. 부스마다 한 번에 하나만 뜨고, 누르면 그 부스의 창을 연다.
--- - 룰렛 부스: 슬롯머신 의자에 앉았을 때만 → 룰렛 창
+-- - 룰렛 부스: 슬롯머신 의자에 앉았을 때만, 눈앞의 슬롯머신에 → 룰렛 창. 앉으면 1인칭 시점이 되어
+--   몸 근처의 버튼은 화면에 안 잡히므로 PromptSpot 대신 앞쪽 슬롯머신 자리(SEAT_PROMPT_OFFSET)에 붙인다
 -- - 물약 부스·업그레이드 부스: 바로 앞까지 가까이 갔을 때 → 업그레이드 창 (물약은 업그레이드 창 안에 있다)
 -- - 트리효과 부스: 온실 안에 들어갔을 때 → 상점 창 (트리 효과·바닥 아이템)
 -- - 리더보드 부스: 레드카펫에 가까이 갔을 때 → 순위 창 (전체 트리 가치 탭)
@@ -20,6 +21,7 @@ local NEAR_DISTANCE = 4.5 -- when = "near"인 부스: 버튼 자리에서 이 �
 local SWITCH_GAP = 2 -- 다른 자리가 이만큼 더 가까워져야 버튼을 옮긴다 (걸을 때 깜빡이지 않게)
 local MAX_HEIGHT = 8 -- 버튼 자리와 높이 차이가 이보다 크면(지붕 위 등) 뜨지 않는다
 local UPDATE_INTERVAL = 0.15
+local SEAT_PROMPT_OFFSET = Vector3.new(0, 2.2, -2.2) -- 의자 기준 버튼 자리: 눈높이보다 조금 아래, 슬롯머신 릴 앞
 local CLOSE_DISTANCE = 20 -- 버튼 자리에서 이만큼 멀어지면 부스로 연 창을 닫는다
 
 -- when: 버튼이 뜨는 때 ("seat" 의자에 앉음, "inside" 마루 안, "near" 가까이)
@@ -60,12 +62,7 @@ end
 
 -- 지금 이 부스에서 버튼을 띄울 자리 (없으면 nil). current는 지금 버튼이 붙어 있는 자리
 local function pickSpot(model: Instance, when: string, humanoid: Humanoid, position: Vector3, current: Instance?): BasePart?
-	if when == "seat" then
-		local seat = humanoid.SeatPart
-		if not seat or seat.Name ~= "SlotChair" or not seat:IsDescendantOf(model) then
-			return nil
-		end
-	elseif when == "inside" and not onFloor(model, position) then
+	if when == "inside" and not onFloor(model, position) then
 		return nil
 	end
 	local best, bestDistance, currentDistance = nil, math.huge, nil
@@ -94,6 +91,22 @@ local function pickSpot(model: Instance, when: string, humanoid: Humanoid, posit
 end
 
 local prompts = {} -- [부스 모델] = ProximityPrompt (부스마다 하나)
+
+-- 그 부스의 슬롯머신 의자에 앉아 있으면, 그 의자 앞 슬롯머신의 버튼 자리를 돌려준다
+local function seatSpot(model: Instance, humanoid: Humanoid): Attachment?
+	local seat = humanoid.SeatPart
+	if not seat or seat.Name ~= "SlotChair" or not seat:IsDescendantOf(model) then
+		return nil
+	end
+	local spot = seat:FindFirstChild("PromptAt")
+	if not spot then
+		spot = Instance.new("Attachment")
+		spot.Name = "PromptAt"
+		spot.Position = SEAT_PROMPT_OFFSET -- 의자는 슬롯머신(-Z)을 본다
+		spot.Parent = seat
+	end
+	return spot :: Attachment
+end
 
 local function createPrompt(model: Instance, info): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
@@ -131,7 +144,11 @@ local function update(folder: Instance)
 		local prompt = prompts[model]
 		local spot = nil
 		if humanoid and root and humanoid.Health > 0 and not GachaUI.IsBoothWindowOpen(info.kind) then
-			spot = pickSpot(model, info.when, humanoid, root.Position, prompt and prompt.Parent)
+			if info.when == "seat" then
+				spot = seatSpot(model, humanoid)
+			else
+				spot = pickSpot(model, info.when, humanoid, root.Position, prompt and prompt.Parent)
+			end
 		end
 		if spot and (not prompt or prompt.Parent ~= spot) then
 			-- 자리가 스트리밍으로 사라지면 버튼도 같이 없어질 수 있어, 옮길 때마다 새로 만든다
