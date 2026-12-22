@@ -82,13 +82,34 @@ STRIPES = 8
 COUNTER_Y = -3.3  # 계산대 앞판
 COUNTER_TOP = 3.6
 
+
+
+def configure(hw, d, sign_w):
+    """부스 크기를 정한다 (가판대 부스마다 다르다: 룰렛은 슬롯머신을 앞뒤로 놓아 더 깊다). 여러 함수가 이 값을 읽는다."""
+    global HW, D, RX, RY, SIGN_Y, SIGN_W, AWN_BACK, AWN_FRONT, AWN_X, STRIPES, COUNTER_Y, F
+    HW, D = hw, d
+    RX, RY = hw + 1.5, d + 1.1
+    SIGN_Y = -RY - 0.8
+    SIGN_W = sign_w
+    AWN_BACK = (SIGN_Y + 0.3, 9.45)
+    AWN_FRONT = (SIGN_Y - 1.6, 8.1)
+    AWN_X = hw + 0.9
+    STRIPES = 2 * round(AWN_X / 2.0)
+    COUNTER_Y = -d + 0.5
+    F = hw / 7.0  # 예전 폭(7) 대비 배율: 소품 x 자리에 곱한다
+
+
+F = 1.0
 KINDS = {
     "Roulette": {"text": "룰렛 부스", "main": "Red", "dark": "RedDark", "plank": "RedPlank",
-                 "awning": ("Red", "White"), "icon": "star", "counter": False},
+                 "awning": ("Red", "White"), "icon": "star", "counter": False,
+                 "size": (11.5, 5.6, 17.0)},
     "Potion": {"text": "물약 부스", "main": "Purple", "dark": "PurpleDark", "plank": "PurplePlank",
-               "awning": ("Purple", "White"), "icon": "wands", "counter": True},
+               "awning": ("Purple", "White"), "icon": "wands", "counter": True,
+               "size": (11.0, 3.8, 16.4)},
     "Upgrade": {"text": "업그레이드 부스", "main": "GreenDark", "dark": "Garland", "plank": "Wood",
-                "awning": ("Red", "White", "Green", "White"), "icon": "hammers", "counter": True},
+                "awning": ("Red", "White", "Green", "White"), "icon": "hammers", "counter": True,
+                "size": (11.0, 3.8, 17.6)},
 }
 
 
@@ -120,9 +141,10 @@ def gable_roof(b, color, trim, rx=RX, ry=RY, ez=EZ, rz=RZ, t=ROOF_T, seed=1):
             b.sphere("Snow", (sx * (rx + 0.15), y, ez + t + 0.15), rnd.uniform(0.38, 0.5), seg=8, rings=5,
                      scale=(0.9, 1.4, 1.2 + rnd.uniform(0, 0.5)))
     # 앞뒤 끝 눈 (지붕선 따라)
+    ne = int(2 * rx / 1.1)
     for yy in (-ry - 0.25, ry + 0.25):
-        for i in range(15):
-            t_ = i / 14
+        for i in range(ne + 1):
+            t_ = i / ne
             x = -rx + 2 * rx * t_
             z = ez + (rz - ez) * (1 - abs(x) / rx) + t + 0.35
             b.sphere("Snow", (x, yy, z), rnd.uniform(0.38, 0.52), seg=8, rings=5, scale=(1.3, 0.9, 0.85))
@@ -131,9 +153,10 @@ def gable_roof(b, color, trim, rx=RX, ry=RY, ez=EZ, rz=RZ, t=ROOF_T, seed=1):
 def eave_lights(b, rx=RX, ry=RY, ez=EZ, rz=RZ, ends=True, sides=True):
     """처마 전구: 지붕 앞뒤 끝(박공선)과 옆 처마를 따라 늘어진 전구."""
     if ends:
+        nb = int(2 * rx / 1.0)
         for yy in (-ry - 0.35, ry + 0.35):
-            for i in range(17):
-                x = -rx + 2 * rx * i / 16
+            for i in range(nb + 1):
+                x = -rx + 2 * rx * i / nb
                 z = ez + (rz - ez) * (1 - abs(x) / rx) - 0.25
                 b.sphere("GlowWarm", (x, yy, z), 0.16, seg=6, rings=4, scale=(1, 1, 1.25))
     if sides:
@@ -202,8 +225,9 @@ def house_sign(b, k, w=SIGN_W, z0=SIGN_Z0, z1=SIGN_Z1, z2=SIGN_Z2, y=SIGN_Y, med
     rnd = random.Random(hash(k["text"]) % 1000)
     pts = [(-w / 2 + 0.1, y - 0.25, z1 + 0.05), (0, y - 0.25, z2 + 0.05), (w / 2 - 0.1, y - 0.25, z1 + 0.05)]
     K.garland_run(b, pts, seed=61, blob_r=0.25, step=0.4, baubles=("Red", "Gold"))
-    for i in range(13):
-        t = i / 12
+    ns = int(w / 1.0)
+    for i in range(ns + 1):
+        t = i / ns
         x = -w / 2 + w * t
         z = z1 + (z2 - z1) * (1 - abs(x) / (w / 2)) + 0.25
         b.sphere("Snow", (x, y + 0.2, z), rnd.uniform(0.32, 0.45), seg=8, rings=5, scale=(1.4, 1.3, 0.75))
@@ -279,12 +303,12 @@ def mirror_into(dst, src, back=True):
 def stall_frame(b, k):
     # 마루 (판자 + 앞뒤 디딤 끝 + 눈)
     b.box("WoodDark", (-HW - 0.6, -D - 0.7, 0), (HW + 0.6, D + 0.7, FLOOR - 0.12))
-    n = 18
+    n = int((2 * HW + 1.2) / 0.85)
     for i in range(n):
         x0 = -HW - 0.6 + (2 * HW + 1.2) * i / n
         b.box("Wood" if i % 2 else "WoodLight", (x0 + 0.03, -D - 0.6, FLOOR - 0.12), (x0 + (2 * HW + 1.2) / n - 0.03, D + 0.6, FLOOR))
     rnd = random.Random(7)
-    for i in range(14):
+    for i in range(int(4 * D)):
         sx = -1 if i % 2 else 1
         y = -D - 0.7 + (2 * D + 1.4) * rnd.random()
         K.snow_pile(b, (sx * (HW + 0.9), y, 0.05), 0.8, seed=200 + i)
@@ -350,7 +374,7 @@ def gifts_on(b, x, y, z, seed=0):
 def counter(b, k):
     """앞 계산대: 몸통 + 색 판자 앞판 + 윗판 + 가운데 방패 걸개."""
     b.box("WoodDark", (-HW + 0.4, COUNTER_Y + 0.15, FLOOR), (HW - 0.4, COUNTER_Y + 1.5, COUNTER_TOP - 0.3))
-    n = 14
+    n = int((2 * HW - 1.0) / 0.95)
     for i in range(n):
         x0 = -HW + 0.5 + (2 * HW - 1.0) * i / n
         x1 = x0 + (2 * HW - 1.0) / n - 0.07
@@ -408,11 +432,11 @@ def props_potion(b, k):
     # 계산대 위: 가운데 큰 병, 병 상자 둘, 작은 병
     b.cylinder("WoodDark", (0, -2.6, COUNTER_TOP), (0, -2.6, COUNTER_TOP + 0.2), 0.85, seg=14)
     K.flask(b, (0, -2.6, COUNTER_TOP + 0.2), 0.8, "PotionPink")
-    for cx, seed in ((-4.4, 0), (4.0, 3)):
+    for cx, seed in ((-4.4 * F, 0), (4.0 * F, 3)):
         K.crate(b, (cx, -2.4, COUNTER_TOP), (2.2, 1.3, 0.8))
         for i in range(3):
             K.flask(b, (cx - 0.7 + i * 0.7, -2.4, COUNTER_TOP + 0.12), 0.26, POTIONS[(i + seed) % 6], round_body=i % 2 == 0, h=0.8)
-    for x, c in ((-1.8, "PotionGreen"), (1.7, "PotionBlue"), (6.0, "PotionYellow"), (-6.1, "PotionRed")):
+    for x, c in ((-1.8, "PotionGreen"), (1.7, "PotionBlue"), (6.0 * F, "PotionYellow"), (-6.1 * F, "PotionRed"), (-2.6 * F, "PotionPurple"), (2.6 * F, "PotionPink")):
         K.flask(b, (x, -2.6, COUNTER_TOP), 0.26, c, round_body=False, h=0.7)
     def cab_left(b_, x, y, z):
         for j, yy in enumerate((y - 1.1, y - 0.3, y + 0.5, y + 1.3)):
@@ -426,7 +450,7 @@ def props_potion(b, k):
     side_cabinet(b, -1, cab_left)
     side_cabinet(b, 1, cab_right)
     # 매단 별·눈송이 (앞)
-    for x, y, kind in ((-4.6, -1.0, "star"), (4.6, -1.0, "flake")):
+    for x, y, kind in ((-4.6 * F, -1.0, "star"), (4.6 * F, -1.0, "flake"), (-1.6 * F, -1.0, "flake"), (1.6 * F, -1.0, "star")):
         K.hang(b, x, y, EZ - 0.2, 8.9)
         if kind == "star":
             K.star3d(b, (x, y, 8.3), 0.55, 0.2, "Gold")
@@ -471,15 +495,18 @@ def props_upgrade(b, k):
     center_rack(b, (4.6, 6.6), upgrade_row(1), upgrade_row(7))
     # 계산대 위: 두루마리 더미 / 금 별 상자 / 책 더미 + 망치
     for j, (dx, dz, rot) in enumerate(((0, 0, 0.3), (0.2, 0.34, 0.1), (-0.15, 0.34, 0.55))):
-        K.scroll(b, (-4.6 + dx, -2.5, COUNTER_TOP + 0.24 + dz), 1.9, 0.24, rot=rot)
+        K.scroll(b, (-4.6 * F + dx, -2.5, COUNTER_TOP + 0.24 + dz), 1.9, 0.24, rot=rot)
     b.box("RedPlank", (-0.8, -2.9, COUNTER_TOP), (0.8, -1.9, COUNTER_TOP + 1.2))
     b.box("Gold", (-0.85, -2.95, COUNTER_TOP + 1.0), (0.85, -1.85, COUNTER_TOP + 1.15))
     K.star3d(b, (0, -2.96, COUNTER_TOP + 0.55), 0.42, 0.1, "Gold")
     z = COUNTER_TOP
     for j in range(3):
-        K.book(b, (4.3, -2.4, z), (1.6 - j * 0.1, 1.0, 0.3), BOOK_COLORS[j + 1], rot=0.1 * j)
+        K.book(b, (4.3 * F, -2.4, z), (1.6 - j * 0.1, 1.0, 0.3), BOOK_COLORS[j + 1], rot=0.1 * j)
         z += 0.3
-    K.hammer(b, (2.3, -2.7, COUNTER_TOP + 0.6), 1.1, math.radians(70))
+    K.hammer(b, (2.3 * F, -2.7, COUNTER_TOP + 0.6), 1.1, math.radians(70))
+    for x in (-2.6 * F, 6.6 * F):  # 양 끝 보물상자·톱니바퀴
+        K.crate(b, (x, -2.4, COUNTER_TOP), (1.6, 1.2, 0.8))
+        b.prism("Gold", gear_outline(0.45), -2.45, -2.3, T(x, 0, COUNTER_TOP + 1.3))
     def cab_left(b_, x, y, z):
         K.crate(b_, (x, y - 0.6, z), (1.2, 1.4, 0.8))
         K.scroll(b_, (x, y + 1.0, z + 0.2), 1.0, 0.2, rot=1.4)
@@ -490,49 +517,94 @@ def props_upgrade(b, k):
 
     side_cabinet(b, -1, cab_left)
     side_cabinet(b, 1, cab_right)
-    for x, y, c in ((-4.6, -1.0, "Gold"), (4.6, -1.0, "Red")):
+    for x, y, c in ((-4.6 * F, -1.0, "Gold"), (4.6 * F, -1.0, "Red"), (-1.6 * F, -1.0, "Red"), (1.6 * F, -1.0, "Gold")):
         K.hang(b, x, y, EZ - 0.2, 8.9)
         K.star3d(b, (x, y, 8.3), 0.55, 0.2, c)
     for sx in (-1, 1):
         K.wreath(b, (sx * HW, -D - 0.5, 5.2), 0.6, seed=520 + sx)
 
 
-SLOT_SCALE = 0.88
-SLOT_Y = 0.4
+SLOT_SCALE = 0.7  # 원래 높이 11.4 -> 8.0, 폭 7.1 -> 5.0, 깊이 4.25 -> 3.0
+SLOT_XS = (-7.0, 0.0, 7.0)  # 한 줄 세 대
+SLOT_BACK_GAP = 0.15  # 앞줄과 뒷줄 등 사이 반쪽
+SEAT_TOP = 2.3  # 의자 방석 윗면 높이 (마루 위)
+
+
+def chair(b, c, facing):
+    """슬롯머신 앞 의자: 나무 다리 넷 + 빨간 둥근 방석 + 금테 + 등받이 (등받이는 슬롯머신 반대쪽).
+    facing: 앉은 사람이 보는 쪽 z축 회전 (0이면 -Y를 본다)."""
+    x, y, z = c
+    m = T(x, y, z) @ rot_z(facing)
+    def P(px, py, pz):
+        return tuple(m @ Vector((px, py, pz)))
+    seat = SEAT_TOP - 0.35
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            b.cylinder("WoodDark", P(sx * 0.55, sy * 0.55, 0), P(sx * 0.5, sy * 0.5, seat), 0.12, seg=6)
+    for sy in (-1, 1):  # 다리 사이 가로대
+        b.cylinder("WoodDeep", P(-0.52, sy * 0.52, 0.7), P(0.52, sy * 0.52, 0.7), 0.06, seg=4)
+    b.cylinder("WoodLight", P(0, 0, seat), P(0, 0, seat + 0.15), 0.85, seg=16)
+    b.cylinder("Gold", P(0, 0, seat + 0.13), P(0, 0, seat + 0.2), 0.9, seg=16)
+    b.cylinder("Red", P(0, 0, seat + 0.18), P(0, 0, SEAT_TOP), 0.8, seg=16, r2=0.7)
+    # 등받이: 뒤쪽(+Y, 보는 쪽 반대) 두 기둥 + 둥근 판
+    for sx in (-1, 1):
+        b.cylinder("WoodDark", P(sx * 0.5, 0.62, seat), P(sx * 0.55, 0.78, seat + 1.9), 0.1, seg=6)
+    back = [(math.cos(t) * 0.75, seat + 1.4 + math.sin(t) * 0.55) for t in [math.pi * i / 12 for i in range(13)]]
+    b.add("WoodDark", [P(px, 0.74, pz) for px, pz in back] + [P(px, 0.86, pz) for px, pz in back],
+          [tuple(range(12, -1, -1)), tuple(range(13, 26))] + [(i, i + 1, 14 + i, 13 + i) for i in range(12)] + [(12, 0, 13, 25)])
+    b.box("Red", (-0.62, 0.66, seat + 0.75), (0.62, 0.74, seat + 1.55), m)
+    K.star3d(b, P(0, 0.62, seat + 1.15), 0.28, 0.06, "Gold")
 
 
 def props_roulette(b, k):
-    top = K.slot_machine(b, (0.0, SLOT_Y, FLOOR), SLOT_SCALE, max_top=RZ - 0.3)
-    # 슬롯머신 등 (뒤에서 보임): 빨간 판 + 금테 + 금 별 + 가랜드
-    back_y = SLOT_Y + 1.85
-    b.box("Gold", (-2.75, back_y, FLOOR + 0.3), (2.75, back_y + 0.1, top - 0.6))
-    b.box("Red", (-2.55, back_y + 0.1, FLOOR + 0.5), (2.55, back_y + 0.2, top - 0.8))
-    K.star3d(b, (0, back_y + 0.3, (FLOOR + top) / 2 + 0.6), 1.2, 0.3, "Gold", facing=math.pi)
-    # 양옆 선물 (안 앞쪽) + 밖 선물 더미
-    K.gift(b, (-4.8, -1.6, FLOOR), (1.6, 1.4, 1.3), "Red", "Gold", 0.15)
-    K.gift(b, (-4.7, -1.5, FLOOR + 1.3), (1.0, 0.9, 0.8), "Gold", "Red", -0.2)
-    K.gift(b, (4.9, -1.6, FLOOR), (1.5, 1.3, 1.1), "Red", "Gold", -0.12)
-    K.gift(b, (5.1, -0.2, FLOOR), (0.9, 0.9, 0.8), "GreenDark", "Gold", 0.3)
-    K.gift(b, (-HW - 1.4, -D - 1.6, 0), (1.6, 1.5, 1.3), "Red", "Gold", 0.2)
-    K.gift(b, (-HW - 1.3, -D - 1.6, 1.3), (1.0, 1.0, 0.8), "Gold", "Red", -0.25)
-    K.gift(b, (HW + 1.2, -D - 1.5, 0), (1.2, 1.2, 1.0), "GreenDark", "Red", 0.5)
-    side_cabinet(b, -1, lambda b_, x, y, z: gifts_on(b_, x, y, z, 1))
-    side_cabinet(b, 1, lambda b_, x, y, z: gifts_on(b_, x, y, z, 2))
-    # 매단 진저브레드·하트 쿠키 + 기둥 화환
-    K.hang(b, -4.8, -1.2, EZ - 0.2, 8.8)
-    K.gingerbread(b, (-4.8, -1.2, 8.1), 1.2)
-    K.hang(b, 4.8, -1.2, EZ - 0.2, 8.9)
-    K.heart_cookie(b, (4.8, -1.2, 8.4), 1.0)
-    for sx in (-1, 1):
-        K.wreath(b, (sx * HW, -D - 0.5, 5.2), 0.55, seed=320 + sx)
+    """슬롯머신 여섯 대: 앞(광장)을 보는 세 대와 뒤(트리 구역)를 보는 세 대가 등을 맞대고, 앞마다 의자가 있다.
+    슬롯머신은 원래 모델(SlotMachine.blend)이다. 메시 한 개 삼각형 한도 때문에 대마다 따로 모은다 (Booth2Roulette_M<번호>_<색>)."""
+    extra = []
+    back_off = 1.85 * SLOT_SCALE
+    y0 = back_off + SLOT_BACK_GAP  # 원점이 등에서 이만큼 앞
+    i = 0
+    for side in (-1, 1):  # -1: 앞줄(광장), 1: 뒷줄(트리 구역)
+        for x in SLOT_XS:
+            i += 1
+            mb = Builder(f"Booth2Roulette_M{i}")
+            K.slot_machine(mb, (x if side < 0 else -x, side * y0, FLOOR), SLOT_SCALE, max_top=EZ - 0.8,
+                           turn=0.0 if side < 0 else math.pi)
+            extra.append(mb)
+            # 의자: 슬롯머신 앞 (앞줄은 -Y쪽에서 -Y의 반대, 즉 슬롯머신을 본다)
+            front = side * (y0 + 2.4 * SLOT_SCALE + 1.35)  # 슬롯머신 앞면(원래 -2.4) 앞 1.35
+            chair(b, (x, front, FLOOR), 0.0 if side > 0 else math.pi)
+    # 등 사이 칸막이 (얇은 빨간 판 + 금 별, 위로 살짝)
+    top = FLOOR + 11.41 * SLOT_SCALE
+    b.box("RedDark", (-HW + 1.2, -0.12, FLOOR), (HW - 1.2, 0.12, top - 0.6))
+    for x in (-10.0, 10.0):
+        K.gift(b, (x * HW / 11.5, -1.2, FLOOR), (1.4, 1.3, 1.1), "Red", "Gold", 0.2)
+        K.gift(b, (x * HW / 11.5, 1.2, FLOOR), (1.3, 1.2, 1.0), "GreenDark", "Gold", -0.2)
+        K.gift(b, (x * HW / 11.5, 1.2, FLOOR + 1.0), (0.8, 0.8, 0.7), "Gold", "Red", 0.3)
+    # 밖 선물 더미 (앞뒤 모서리)
+    for sy in (-1, 1):
+        K.gift(b, (-HW - 1.4, sy * (D + 1.6), 0), (1.6, 1.5, 1.3), "Red", "Gold", 0.2)
+        K.gift(b, (-HW - 1.3, sy * (D + 1.6), 1.3), (1.0, 1.0, 0.8), "Gold", "Red", -0.25)
+        K.gift(b, (HW + 1.2, sy * (D + 1.5), 0), (1.2, 1.2, 1.0), "GreenDark", "Red", 0.5)
+    # 매단 진저브레드·하트 쿠키 (앞뒤 모두) + 기둥 화환
+    for sy in (-1, 1):
+        for x, kind in ((-3.5, "ginger"), (3.5, "heart")):
+            y = sy * (D - 0.6)
+            K.hang(b, x, y, EZ - 0.2, 9.2)
+            if kind == "ginger":
+                K.gingerbread(b, (x, y, 8.5), 1.1, facing=0 if sy < 0 else math.pi)
+            else:
+                K.heart_cookie(b, (x, y, 8.8), 0.9, facing=0 if sy < 0 else math.pi)
+        for sx in (-1, 1):
+            K.wreath(b, (sx * HW, sy * (D + 0.5), 5.2), 0.55, seed=320 + sx + sy * 3, facing=0 if sy < 0 else math.pi)
+    return extra
 
 
 # ---------------------------------------------------------------- 트리효과 부스 (유리 온실)
-GH_HW, GH_D = 8.6, 4.9  # 옆벽 x, 앞뒤 y
-GH_CH, GH_CX = 2.4, 5.2  # 모서리 깎은 곳: 옆벽은 y ±GH_CH까지, 앞뒤 벽은 x ±GH_CX까지
+GH_HW, GH_D = 12.0, 4.9  # 옆벽 x, 앞뒤 y
+GH_CH, GH_CX = 2.4, 8.6  # 모서리 깎은 곳: 옆벽은 y ±GH_CH까지, 앞뒤 벽은 x ±GH_CX까지
 GH_EZ, GH_RZ = 9.2, 13.0  # 처마, 용마루
-GH_RIDGE_X = 3.4
-DOOR_X = 3.6  # 가운데 입구 반쪽 폭 (앞뒤 모두 열림)
+GH_RIDGE_X = 6.8
+DOOR_X = 4.2  # 가운데 입구 반쪽 폭 (앞뒤 모두 열림)
 DOOR_Z = 8.2
 KICK = 1.4  # 아래 철판 높이
 
@@ -643,15 +715,15 @@ def tree_sign(b):
     """입구 위 간판 (정면 기준): 초록 판 + 금 글자 + 위 리본. 뒤는 돌려 붙인다."""
     k = {"text": "트리효과 부스", "main": "GreenDark", "dark": "FrameGreenDark", "icon": "bow"}
     y = -GH_D - 0.35
-    w, z0, z1, z2 = 11.8, 9.5, 12.2, 13.4
+    w, z0, z1, z2 = 15.0, 9.5, 12.2, 13.4
     outer = house_outline(w, z0, z1, z2)
     b.prism("FrameGreenDark", outer, y, y + 0.5)
     b.prism("Gold", K.shrink(outer, 0.2), y - 0.08, y)
     b.prism("GreenDark", K.shrink(outer, 0.36), y - 0.13, y - 0.06)
     K.lettering(b, k["text"], 0.0, (z0 + z1) / 2 + 0.05, y - 0.13, w - 1.4, (z1 - z0) * 0.62, "Letter", "FrameGreenDark")
     rnd = random.Random(77)
-    for i in range(13):
-        t = i / 12
+    for i in range(16):
+        t = i / 15
         x = -w / 2 + w * t
         z = z1 + (z2 - z1) * (1 - abs(x) / (w / 2)) + 0.22
         b.sphere("Snow", (x, y + 0.2, z), rnd.uniform(0.32, 0.45), seg=8, rings=5, scale=(1.4, 1.3, 0.75))
@@ -737,6 +809,27 @@ def flame(b, c, s, seed=1):
     b.sphere("Bolt", (x, y, z + 0.4 * s), 0.3 * s, seg=6, rings=4, scale=(0.9, 0.9, 1.6))
 
 
+def grass_patch(b, c, r, seed=1):
+    x, y, z = c
+    b.cylinder("Garland", (x, y, z), (x, y, z + 0.12), r, seg=16)
+    rnd = random.Random(seed)
+    for i in range(30):
+        a, rr = rnd.uniform(0, 2 * math.pi), r * 0.9 * math.sqrt(rnd.random())
+        p = (x + math.cos(a) * rr, y + math.sin(a) * rr, z + 0.1)
+        b.cylinder("GarlandLight" if i % 2 else "Garland", p, (p[0] + rnd.uniform(-0.05, 0.05), p[1], p[2] + rnd.uniform(0.25, 0.45)), 0.05,
+                   seg=3, r2=0.01)
+
+
+def confetti(b, c, r, seed=1):
+    x, y, z = c
+    rnd = random.Random(seed)
+    cols = ("PotionPink", "PotionYellow", "PotionBlue", "PotionGreen", "Red", "Gold")
+    for i in range(40):
+        a, rr, h = rnd.uniform(0, 2 * math.pi), r * math.sqrt(rnd.random()), rnd.uniform(0, 2.6)
+        m = T(x + math.cos(a) * rr, y + math.sin(a) * rr, z + h) @ rot_x(rnd.uniform(0, 3)) @ rot_z(rnd.uniform(0, 3))
+        b.box(cols[i % 6], (-0.1, -0.02, -0.06), (0.1, 0.02, 0.06), m)
+
+
 def make_treefx():
     b = Builder("Booth2TreeFx")
     # 바닥: 나무 마루 (팔각) + 눈
@@ -744,8 +837,8 @@ def make_treefx():
     n = len(PLAN)
     faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))] + [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
     b.add("WoodDark", verts, faces)
-    for i in range(10):  # 마루 판자 줄
-        x = -GH_HW + 0.8 + i * (2 * GH_HW - 1.6) / 9
+    for i in range(14):  # 마루 판자 줄
+        x = -GH_HW + 0.8 + i * (2 * GH_HW - 1.6) / 13
         span = GH_D if abs(x) <= GH_CX else GH_CH + (GH_D - GH_CH) * (GH_HW - abs(x)) / (GH_HW - GH_CX)
         b.box("WoodLight", (x - 0.04, -span * 0.98, FLOOR), (x + 0.04, span * 0.98, FLOOR + 0.02))
     rnd = random.Random(9)
@@ -776,17 +869,22 @@ def make_treefx():
     for i, (x, y, c1, c2) in enumerate(((-1.6, -1.6, "Red", "Gold"), (1.7, -1.4, "GreenDark", "Red"), (1.6, 1.6, "Gold", "Red"),
                                          (-1.7, 1.5, "Red", "Gold"))):
         K.gift(b, (x, y, FLOOR + 0.55), (1.0, 1.0, 0.85), c1, c2, 0.3 * i)
-    # 왼쪽 날개: 딸기 러그 (비스듬히 세운 받침대) + 낙엽 더미
-    z = pedestal(b, (-6.6, -1.4, FLOOR), 1.0, 1.4)
-    strawberry_rug(b, (-6.6, -1.4, z + 0.35), 0.9, tilt=-0.6)
-    leaf_pile(b, (-6.4, 1.6, FLOOR), 1.3, seed=2)
-    # 오른쪽 날개: 벼락 맞는 작은 트리 + 불타는 작은 트리
-    z = pedestal(b, (6.5, -1.4, FLOOR), 0.95, 1.2)
-    xmas_tree(b, (6.5, -1.4, z), 2.6, seed=7, lights=False)
-    bolt(b, (6.0, -1.4, z + 4.6), 1.8)
-    z = pedestal(b, (6.5, 1.6, FLOOR), 0.95, 1.2)
-    xmas_tree(b, (6.5, 1.6, z), 2.4, seed=9, lights=False)
-    flame(b, (6.5, 1.6, z + 0.4), 1.3, seed=3)
+    # 왼쪽 날개: 딸기 러그 (비스듬히 세운 받침대) + 낙엽 더미 + 잔디밭 조각
+    z = pedestal(b, (-9.4, -1.6, FLOOR), 1.0, 1.4)
+    strawberry_rug(b, (-9.4, -1.6, z + 0.35), 0.9, tilt=-0.6)
+    leaf_pile(b, (-9.6, 1.4, FLOOR), 1.3, seed=2)
+    z = pedestal(b, (-6.0, 2.6, FLOOR), 0.9, 0.9)
+    grass_patch(b, (-6.0, 2.6, z), 0.85)
+    # 오른쪽 날개: 벼락 맞는 작은 트리 + 불타는 작은 트리 + 컨페티 트리
+    z = pedestal(b, (9.4, -1.6, FLOOR), 0.95, 1.2)
+    xmas_tree(b, (9.4, -1.6, z), 2.6, seed=7, lights=False)
+    bolt(b, (8.9, -1.6, z + 4.6), 1.8)
+    z = pedestal(b, (9.4, 1.6, FLOOR), 0.95, 1.2)
+    xmas_tree(b, (9.4, 1.6, z), 2.4, seed=9, lights=False)
+    flame(b, (9.4, 1.6, z + 0.4), 1.3, seed=3)
+    z = pedestal(b, (6.0, 2.6, FLOOR), 0.9, 0.9)
+    xmas_tree(b, (6.0, 2.6, z), 2.2, seed=11, lights=False)
+    confetti(b, (6.0, 2.6, z + 1.2), 1.5, seed=5)
     # 앞뒤 입구 밖 선물
     for sy in (-1, 1):
         K.gift(b, (-DOOR_X - 1.4, sy * (GH_D + 1.3), 0), (1.4, 1.3, 1.2), "Red", "Gold", 0.2)
@@ -796,10 +894,14 @@ def make_treefx():
 
 def make_stall(kind):
     k = KINDS[kind]
+    configure(*k["size"])
     b = Builder("Booth2" + kind)
     stall_frame(b, k)
-    {"Roulette": props_roulette, "Potion": props_potion, "Upgrade": props_upgrade}[kind](b, k)
-    return b.finish()
+    extra = {"Roulette": props_roulette, "Potion": props_potion, "Upgrade": props_upgrade}[kind](b, k) or []
+    objs = b.finish()
+    for e in extra:
+        objs += e.finish()
+    return objs
 
 
 # ---------------------------------------------------------------- 저장·미리보기
@@ -845,7 +947,7 @@ def render(groups):
     world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
     me = bpy.data.meshes.new("ground")
     bm = bmesh.new()
-    bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=15)
+    bmesh.ops.create_circle(bm, cap_ends=True, segments=48, radius=20)
     bm.to_mesh(me)
     g = bpy.data.objects.new("ground", me)
     gm = bpy.data.materials.new("snowground")
@@ -883,8 +985,8 @@ def render(groups):
     scene.collection.objects.link(cam)
     scene.camera = cam
     lights = []
-    for (x, y, z, e) in ((-8.2, -3.8, 7.0, 40), (8.2, -3.8, 7.0, 40), (-8.2, 3.8, 7.0, 40), (8.2, 3.8, 7.0, 40), (0, 0, 8.5, 420), (-6.0, 0, 6.0, 90), (6.0, 0, 6.0, 90),
-                         (0, -5.5, 9.0, 60), (0, 5.5, 9.0, 60)):
+    for (x, y, z, e) in ((-12, -4.5, 7.0, 50), (12, -4.5, 7.0, 50), (-12, 4.5, 7.0, 50), (12, 4.5, 7.0, 50), (0, 0, 8.5, 420), (-8.0, 0, 6.0, 140), (8.0, 0, 6.0, 140),
+                         (0, -6.5, 9.0, 80), (0, 6.5, 9.0, 80), (-6, -4, 7.5, 60), (6, -4, 7.5, 60), (-6, 4, 7.5, 60), (6, 4, 7.5, 60)):
         pl = bpy.data.lights.new("lamp", "POINT")
         pl.energy = e
         pl.color = (1, 0.78, 0.5)
@@ -894,7 +996,7 @@ def render(groups):
         scene.collection.objects.link(o)
         lights.append(o)
     paths = {}
-    views = (("front", (0, -34, 9.0), (0, 0, 8.6)), ("side", (-24, -25, 15.0), (0, 0, 7.6)), ("back", (0, 34, 9.0), (0, 0, 8.6)))
+    views = (("front", (0, -45, 10.0), (0, 0, 8.4)), ("side", (-31, -33, 19.0), (0, 0, 6.8)), ("back", (0, 45, 10.0), (0, 0, 8.4)))
     for name, objs in groups.items():
         for o in scene.objects:
             if o.type == "MESH" and o.name != "ground":

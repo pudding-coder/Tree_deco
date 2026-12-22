@@ -645,11 +645,12 @@ for _n, _rgb in SLOT_PALETTE.items():
         MATERIAL["Slot" + _n] = SLOT_MATERIAL[_n]
 
 
-def slot_machine(b, offset, scale, max_top=None):
+def slot_machine(b, offset, scale, max_top=None, turn=0.0):
+    """turn: z축 회전(라디안). 0이면 앞(화면·레버)이 -Y를 본다."""
     names = list(SLOT_PALETTE)
     with bpy.data.libraries.load(SLOT_BLEND, link=False) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("SlotMachine_")]
-    move = T(*offset) @ S(scale)
+    move = T(*offset) @ rot_z(turn) @ S(scale)
     counts = {}
     top = 0.0
     for o in dst.objects:
