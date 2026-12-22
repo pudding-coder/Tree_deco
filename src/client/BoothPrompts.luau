@@ -1,5 +1,6 @@
 -- 광장 마켓 부스(Workspace.MapDecor.MarketBooths)의 버튼. 부스마다 한 번에 하나만 뜨고, 누르면 그 부스의 창을 연다.
--- - 룰렛 부스: 슬롯머신 의자에 앉았을 때만 → 룰렛 창
+-- - 룰렛 부스: 슬롯머신 의자에 앉았을 때만 → 룰렛 창. 3D 버튼(ProximityPrompt)은 자리가 화면에 잡혀야 뜨는데
+--   앉으면 자리가 몸에 겹쳐서, 화면 아래 가운데의 버튼(누르기, E 키, 패드 X)으로 띄운다
 -- - 물약 부스·업그레이드 부스: 바로 앞까지 가까이 갔을 때 → 업그레이드 창 (물약은 업그레이드 창 안에 있다)
 -- - 트리효과 부스: 온실 안에 들어갔을 때 → 상점 창 (트리 효과·바닥 아이템)
 -- - 리더보드 부스: 레드카펫에 가까이 갔을 때 → 순위 창 (전체 트리 가치 탭)
@@ -9,6 +10,7 @@
 -- 조건에 맞을 때 가장 가까운 자리 하나에만 버튼을 붙인다(update).
 -- 버튼은 내 화면에서만 만든다. 뽑기·구매 결과는 원래대로 서버가 정한다.
 local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
 
 local GachaUI = require(script.Parent.GachaUI)
 
@@ -60,12 +62,7 @@ end
 
 -- 지금 이 부스에서 버튼을 띄울 자리 (없으면 nil). current는 지금 버튼이 붙어 있는 자리
 local function pickSpot(model: Instance, when: string, humanoid: Humanoid, position: Vector3, current: Instance?): BasePart?
-	if when == "seat" then
-		local seat = humanoid.SeatPart
-		if not seat or seat.Name ~= "SlotChair" or not seat:IsDescendantOf(model) then
-			return nil
-		end
-	elseif when == "inside" and not onFloor(model, position) then
+	if when == "inside" and not onFloor(model, position) then
 		return nil
 	end
 	local best, bestDistance, currentDistance = nil, math.huge, nil
@@ -95,6 +92,63 @@ end
 
 local prompts = {} -- [부스 모델] = ProximityPrompt (부스마다 하나)
 
+local seatButton: TextButton? = nil -- 의자에 앉았을 때 화면에 뜨는 버튼
+local seatTarget = nil -- { info, model } 지금 그 버튼이 여는 것
+
+local function openBooth(info, model: Instance)
+	GachaUI.OpenBoothWindow(info.kind)
+	opened = { kind = info.kind, model = model }
+end
+
+local function showSeatButton(target)
+	seatTarget = target
+	if seatButton then
+		seatButton.Visible = target ~= nil
+	end
+end
+
+local function pressSeatButton()
+	local target = seatTarget
+	if target then
+		showSeatButton(nil)
+		openBooth(target.info, target.model)
+	end
+end
+
+local function buildSeatButton()
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "BoothSeatButton"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 5
+	local style = GachaUI.Style
+	local btn = style.button({
+		Name = "Open",
+		Text = if UserInputService.KeyboardEnabled then "룰렛 열기 [E]" else "룰렛 열기",
+		TextSize = 22,
+		Color = style.COLORS.green,
+		Size = UDim2.fromOffset(220, 56),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -110),
+		Parent = gui,
+	})
+	btn.Visible = false
+	btn.Activated:Connect(pressSeatButton)
+	seatButton = btn
+	gui.Parent = player:WaitForChild("PlayerGui")
+
+	UserInputService.InputBegan:Connect(function(input, processed)
+		if not processed and (input.KeyCode == Enum.KeyCode.E or input.KeyCode == Enum.KeyCode.ButtonX) then
+			pressSeatButton()
+		end
+	end)
+end
+
+-- 그 부스의 슬롯머신 의자에 앉아 있는지
+local function seatedAt(model: Instance, humanoid: Humanoid): boolean
+	local seat = humanoid.SeatPart
+	return seat ~= nil and seat.Name == "SlotChair" and seat:IsDescendantOf(model)
+end
+
 local function createPrompt(model: Instance, info): ProximityPrompt
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.Name = "BoothPrompt"
@@ -106,8 +160,7 @@ local function createPrompt(model: Instance, info): ProximityPrompt
 	prompt.KeyboardKeyCode = Enum.KeyCode.E
 	prompt.Exclusivity = Enum.ProximityPromptExclusivity.OnePerButton
 	prompt.Triggered:Connect(function()
-		GachaUI.OpenBoothWindow(info.kind)
-		opened = { kind = info.kind, model = model }
+		openBooth(info, model)
 	end)
 	return prompt
 end
@@ -123,9 +176,16 @@ local function update(folder: Instance)
 			prompts[model] = nil
 		end
 	end
+	local seated = nil
 	for _, model in folder:GetChildren() do
 		local info = kindOf(model)
 		if not info then
+			continue
+		end
+		if info.when == "seat" then
+			if humanoid and humanoid.Health > 0 and seatedAt(model, humanoid) and not GachaUI.IsBoothWindowOpen(info.kind) then
+				seated = { info = info, model = model }
+			end
 			continue
 		end
 		local prompt = prompts[model]
@@ -146,6 +206,7 @@ local function update(folder: Instance)
 			prompts[model] = nil
 		end
 	end
+	showSeatButton(seated)
 end
 
 -- 그 부스의 버튼 자리 중 가장 가까운 곳까지 거리
@@ -184,6 +245,7 @@ function BoothPrompts.Start()
 	if not folder then
 		return
 	end
+	buildSeatButton()
 	task.spawn(watchDistance)
 	while true do
 		update(folder)
