@@ -1307,7 +1307,7 @@ local function buildTravelButtons(gui)
 	}
 end
 
--- 설정 버튼 (코인 칸 오른쪽)과 설정 창: 배경음악 켜기·끄기 (src/client/Music.luau)
+-- 설정 버튼 (코인 칸 오른쪽)과 설정 창: 배경음악 켜기·끄기 (src/client/Music.luau), 내 트리 장난 허용
 local function buildSettings(gui)
 	ui.settingsButton = button({
 		Name = "SettingsButton",
@@ -1335,7 +1335,7 @@ local function buildSettings(gui)
 
 	local window = panel({
 		Name = "Settings",
-		Size = UDim2.fromOffset(360, 150),
+		Size = UDim2.fromOffset(360, 224),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.45),
 		Visible = false,
@@ -1389,6 +1389,36 @@ local function buildSettings(gui)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(1, 0.5),
 		Parent = row,
+	})
+
+	-- 장난 허용 줄: 다른 사람이 내 트리에 장난칠 수 있는지 (서버 PrankService가 저장하고 검사한다)
+	local prankRow = create("Frame", {
+		Name = "PrankRow",
+		BackgroundColor3 = COLORS.panelLight,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 64),
+		Position = UDim2.fromOffset(0, 118),
+		Parent = window,
+	})
+	corner(prankRow, 12)
+	padding(prankRow, 10)
+	label({
+		Text = "내 트리 장난 허용",
+		FontFace = THEME.font,
+		TextSize = 18,
+		Size = UDim2.new(1, -130, 1, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = prankRow,
+	})
+	ui.prankButton = button({
+		Name = "PrankButton",
+		Text = "꺼짐",
+		Color = MENU_COLORS.musicOff,
+		TextSize = 18,
+		Size = UDim2.fromOffset(110, 42),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.fromScale(1, 0.5),
+		Parent = prankRow,
 	})
 end
 
@@ -2665,6 +2695,8 @@ local function applyState(newState)
 	refreshTree()
 	refreshShop()
 	VotePrompts.Refresh(state)
+	ui.prankButton.Text = if state.allowPranks then "켜짐" else "꺼짐"
+	ui.prankButton.BackgroundColor3 = if state.allowPranks then MENU_COLORS.music else MENU_COLORS.musicOff
 	stateChanged:Fire(state)
 end
 
@@ -3982,6 +4014,15 @@ function GachaUI.Start()
 	ui.musicButton.Activated:Connect(function()
 		Music.SetEnabled(not Music.IsEnabled())
 	end)
+	ui.prankButton.Activated:Connect(function()
+		if not state then
+			return
+		end
+		local on = not state.allowPranks
+		if bagRequest(Remotes.Prank, "allow", on) then
+			showToast(if on then "이제 다른 사람이 내 트리에 장난칠 수 있습니다" else "이제 내 트리는 장난을 받지 않습니다", COLORS.gold)
+		end
+	end)
 	ui.leaderboardClose.Activated:Connect(function()
 		setLeaderboardOpen(false)
 	end)
@@ -4183,6 +4224,14 @@ GachaUI.Style = {
 		return formatTime(seconds)
 	end,
 }
+
+-- 룰렛·꾸미기 등 창을 열고 있는지 (장난을 받지 않고, 장난 버튼도 띄우지 않는다)
+function GachaUI.IsBusy(): boolean
+	if not ui.slot then
+		return false
+	end
+	return spinning or ui.slot.Visible or ui.treeWindow.Visible or ui.inventory.Visible or ui.shopWindow.Visible or ui.upgradeWindow.Visible
+end
 
 function GachaUI.IsBoothWindowOpen(kind: string): boolean
 	if not ui.slot then

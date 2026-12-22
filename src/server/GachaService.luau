@@ -102,6 +102,7 @@ function GachaService.BuildState(player: Player)
 		bagCapacity = profile.bagCapacity,
 		autoSellMask = profile.autoSellMask,
 		autoFill = profile.autoFill,
+		allowPranks = profile.allowPranks,
 
 		-- 업그레이드
 		luckLevel = profile.luckLevel,
