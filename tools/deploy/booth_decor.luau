@@ -1,11 +1,9 @@
 --!strict
 -- 광장 둘레 마켓 부스 네 개 둘레 눈밭 꾸미기 (place_market_booths2.luau가 부른다).
--- 부스마다 테마가 다르다 (레퍼런스: 구역별 조경 아이디어):
---   룰렛    = 캔디 케인 거리 (빨강·아이보리·분홍): 캐릭터보다 큰 사탕 지팡이, 페퍼민트 바닥 타일, 막대사탕, 사탕 지팡이 가로등, 리본 선물 상자
---   업그레이드 = 산타의 장난감 마을 (원목·빨강·골드): 큰 호두까기 인형, 장난감 기차와 철로, 진저브레드 쿠키, 흔들목마, 선물 더미
---   물약    = 눈꽃 마법 정원 (보라·하늘색·은색): 큰 스노우글로브, 빛나는 얼음 수정, 눈꽃 조명, 큰 물약병, 마법 가루 반짝이
---   트리효과 = 오너먼트 숲 (짙은 초록·골드·버건디): 크기가 다른 큰 오너먼트, 황금빛 루돌프, 오너먼트 아치, 별 단 작은 트리
--- 네 부스 모두 광장에 있는 눈사람·크리스마스 트리·식탁(Workspace.MapDecor["map deco"])을 복사해 같이 놓는다.
+-- 지금은 트리효과 부스만 꾸민다 (오너먼트 숲, 짙은 초록·골드·버건디): 크기가 다른 큰 오너먼트, 루돌프, 오너먼트 아치,
+-- 별 단 작은 트리, 광장 눈사람·크리스마스 트리·식탁(음식을 올린 것) 복사. 식탁은 이 한 곳에만 둔다.
+-- 룰렛·업그레이드·물약 부스 둘레는 사용자 요청으로 비웠다(2026-12-22, 사탕·장난감·마법 정원 꾸밈이 어울리지 않아 뺐다).
+-- 다른 부스를 꾸미려면 THEMES에 부스 이름으로 목록을 더한다.
 --
 -- 자리는 부스 기준 Blender 좌표(bx = 부스 가로, by = 앞뒤, by < 0이 광장 쪽)다. 부스 바닥 크기는 색 표 json의 lo·hi.
 -- yaw: 0이면 모델 앞(-Z)이 광장을 본다. 180이면 바깥(트리 구역)을 본다.
@@ -32,10 +30,6 @@ local WOOD = rgb(150, 95, 55)
 -- h = 높이, size = 가장 긴 변, scale = 배율. solid = false면 지나갈 수 있다. gold = 금색으로 칠한다 (텍스처 없는 모델만)
 -- pedestal = 그 색 금박 받침 위에 올린다 (루돌프: 모델에 텍스처가 있어 색을 바꿀 수 없어서)
 -- light = 점광원 {색, 범위}, sparkle = 마법 가루 반짝이 색, top = 꼭대기에 얹을 별 (트리)
-local CANE, CANE2, CANE_LAMP, LOLLIPOP, PEPPERMINT = 86092775892310, 11886074683, 1185729743, 14812315349, 12788470628
-local NUTCRACKER, NUTCRACKER2, TRAIN, ROCKING_HORSE, GINGERBREAD = 6354537066, 101569956513407, 262702702, 4722865973, 15416100949
-local GLOBE, GLOBE2, CRYSTAL, CRYSTAL2, POTION, POTION2 = 15544065823, 194889143, 132757970707421, 188986094, 2216504761, 8677090207
-local FLAKE_LAMP, SNOWFLAKE = 2560618109, 660550925
 local ORN1, ORN2, ORN3, ORN4, REINDEER, TREE1, TREE2, STAR = 41952776, 5843691439, 2624954088, 4493356974, 2373996703, 91115027995235, 11765164778, 18342945877
 
 local function both(list: { any }, e: any)
@@ -59,70 +53,6 @@ end
 
 local THEMES = {}
 
--- 룰렛: 캔디 케인 거리
-do
-	local L = {}
-	for i, p in { { 0, -12.6 }, { 1.4, -15.8 }, { -0.4, -19.0 }, { 1.0, -22.2 } } do
-		both(L, { store = PEPPERMINT, size = 3.0, bx = p[1], by = p[2], yaw = i * 40, solid = false })
-	end
-	both(L, { store = CANE, h = 9, bx = -5.2, by = -12.6, yaw = 0 })
-	both(L, { store = CANE, h = 9, bx = 5.2, by = -12.6, yaw = 180 })
-	both(L, { gifts = { RED, CREAM }, ribbon = GOLD, bx = -9.5, by = -12.9 })
-	both(L, { gifts = { PINK, CREAM }, ribbon = RED, bx = 9.5, by = -12.9 })
-	both(L, { store = LOLLIPOP, h = 6.5, bx = -14.2, by = -13.2, yaw = 0 })
-	both(L, { store = LOLLIPOP, h = 6.0, bx = 14.2, by = -13.2, yaw = 20 })
-	both(L, { store = CANE2, h = 6, bx = -17.4, by = -14.6, yaw = 30 })
-	both(L, { store = CANE2, h = 6, bx = 17.4, by = -14.6, yaw = 150 })
-	-- 사탕 지팡이 가로등은 앞에만 (뒤는 부스 뒤에서 가로등으로 가는 전구 줄 바로 아래라 낮은 사탕 지팡이)
-	table.insert(L, { store = CANE_LAMP, h = 12, bx = -21.0, by = -12.4, yaw = 0, light = { rgb(255, 210, 160), 16 } })
-	table.insert(L, { store = CANE_LAMP, h = 12, bx = 21.0, by = -12.4, yaw = 0, light = { rgb(255, 210, 160), 16 } })
-	table.insert(L, { store = CANE, h = 7.5, bx = -21.0, by = 12.6, yaw = 180 })
-	table.insert(L, { store = CANE, h = 7.5, bx = 21.0, by = 12.6, yaw = 0 })
-	table.insert(L, { plaza = "Snowman", bx = -24.0, by = -4.0, yaw = 0 })
-	table.insert(L, { plaza = "Festive Table", bx = -25.5, by = 6.5, yaw = 90 })
-	table.insert(L, { plaza = "Christmas Tree", h = 12, bx = 24.5, by = 5.0 })
-	table.insert(L, { gifts = { RED, PINK, CREAM }, ribbon = GOLD, bx = 23.0, by = -4.5, big = true })
-	THEMES.Booth2Roulette = L
-end
-
--- 업그레이드: 산타의 장난감 마을
-do
-	local L = {}
-	table.insert(L, { store = NUTCRACKER, h = 9, bx = -6.0, by = -10.2, yaw = 0 })
-	table.insert(L, { store = NUTCRACKER, h = 9, bx = 6.0, by = -10.2, yaw = 0 })
-	table.insert(L, { store = NUTCRACKER2, h = 9, bx = -6.0, by = 10.2, yaw = 180 })
-	table.insert(L, { store = NUTCRACKER2, h = 9, bx = 6.0, by = 10.2, yaw = 180 })
-	both(L, { store = TRAIN, size = 12, bx = 13.5, by = -12.6, yaw = 0 })
-	both(L, { store = GINGERBREAD, h = 6, bx = -15.5, by = -11.2, yaw = 0, keepCharacter = true })
-	both(L, { store = ROCKING_HORSE, h = 3.6, bx = -10.4, by = -11.6, yaw = 90 })
-	table.insert(L, { gifts = { RED, GREEN, GOLD }, ribbon = WHITE, bx = -19.8, by = -9.6, big = true })
-	table.insert(L, { gifts = { RED, WOOD }, ribbon = GOLD, bx = 22.5, by = -9.4 })
-	table.insert(L, { plaza = "Snowman", bx = 24.0, by = 1.5, yaw = 0 })
-	table.insert(L, { plaza = "Festive Table", bx = 23.8, by = 10.5, yaw = 90 })
-	table.insert(L, { plaza = "Christmas Tree", h = 12, bx = -23.5, by = 9.0 })
-	THEMES.Booth2Upgrade = L
-end
-
--- 물약: 눈꽃 마법 정원
-do
-	local L = {}
-	local ice = { rgb(150, 210, 255), 10 }
-	local dust = rgb(200, 150, 255)
-	both(L, { store = GLOBE, h = 7, bx = -8.0, by = -11.0, yaw = 0, light = { rgb(190, 160, 255), 12 }, sparkle = dust })
-	both(L, { store = GLOBE2, h = 5, bx = 8.0, by = -11.4, yaw = 0 })
-	both(L, { store = CRYSTAL, h = 5, bx = -12.8, by = -10.6, yaw = 0, light = ice, sparkle = rgb(170, 220, 255), glow = SKY })
-	both(L, { store = CRYSTAL2, h = 3.0, bx = -16.3, by = -12.6, yaw = 30, glow = PURPLE })
-	both(L, { store = CRYSTAL, h = 4, bx = 12.6, by = -10.4, yaw = 60, light = ice, glow = SKY })
-	table.insert(L, { store = POTION, h = 6, bx = -20.6, by = -11.0, yaw = 0, sparkle = dust })
-	both(L, { store = POTION2, h = 5, bx = 16.2, by = -11.4, yaw = 0, sparkle = rgb(150, 230, 255) })
-	table.insert(L, { store = FLAKE_LAMP, h = 12, bx = -21.5, by = -6.0, yaw = 90, keepLights = true })
-	table.insert(L, { store = SNOWFLAKE, size = 7, bx = -13.0, by = 15.0, yaw = 180, glow = SKY, neon = true })
-	table.insert(L, { plaza = "Snowman", bx = -24.8, by = 1.5, yaw = 0 })
-	table.insert(L, { plaza = "Christmas Tree", h = 12, bx = -23.0, by = 11.0 })
-	table.insert(L, { plaza = "Festive Table", bx = 23.0, by = 7.0, yaw = 90 })
-	THEMES.Booth2Potion = L
-end
-
 -- 트리효과: 오너먼트 숲
 do
 	local L = {}
@@ -141,7 +71,19 @@ do
 	pair(L, { store = TREE2, h = 8, bx = -22.5, by = 6.5, yaw = 0, top = true, lightsOn = true })
 	table.insert(L, { plaza = "Snowman", bx = 24.5, by = -10.0, yaw = 0 })
 	table.insert(L, { plaza = "Christmas Tree", h = 12, bx = -23.5, by = 15.0 })
-	table.insert(L, { plaza = "Festive Table", bx = 25.0, by = 14.0, yaw = 0 })
+	-- 식탁 위 음식: 광장에 있는 음식 모델을 복사해 원래 식탁 윗면(광장 식탁 기준 좌표)에 올린다
+	table.insert(L, {
+		plaza = "Festive Table",
+		bx = 25.0,
+		by = 14.0,
+		yaw = 0,
+		foods = {
+			{ name = "Christmas Fruitcake", x = -37.0, z = 13.0 },
+			{ name = "Christmas Hot Cocoa", x = -36.7, z = 10.0 },
+			{ name = "christmas food with bowl", x = -37.0, z = 15.9, scale = 0.72 },
+			{ name = "Owens Santa Duck of Christmas", x = -38.1, z = 10.3 },
+		},
+	})
 	THEMES.Booth2TreeFx = L
 end
 
@@ -353,6 +295,49 @@ return function(args: any)
 		for _, d in src:GetChildren() do
 			if not d:IsA("LuaSourceContainer") then
 				d:Clone().Parent = prop
+			end
+		end
+		-- 식탁 위 음식: 음식 모델 바닥 가운데를 (x, 식탁 윗면, z)로 옮긴다 (광장 좌표). 그 다음 식탁과 같이 옮겨진다
+		if e.foods then
+			local top = -math.huge
+			for _, d in prop:GetDescendants() do
+				if d:IsA("BasePart") and d.Name == "Plate" then
+					top = math.max(top, d.CFrame.Position.Y - d.Size.Y / 2)
+				end
+			end
+			if top == -math.huge then
+				error("식탁에 접시(Plate)가 없어 윗면을 모릅니다")
+			end
+			for _, f in e.foods do
+				local food = plazaDeco:FindFirstChild(f.name) or ws.MapDecor:FindFirstChild(f.name)
+				if not food then
+					error("음식 모델이 없습니다: " .. f.name)
+				end
+				local copy = food:Clone()
+				local fparts = {}
+				for _, d in copy:GetDescendants() do
+					if d:IsA("BasePart") then
+						table.insert(fparts, d)
+					end
+				end
+				if copy:IsA("BasePart") then
+					table.insert(fparts, copy)
+				end
+				local flo, fhi = bounds(fparts)
+				local k = f.scale or 1
+				local from = Vector3.new((flo.X + fhi.X) / 2, flo.Y, (flo.Z + fhi.Z) / 2)
+				local to = Vector3.new(f.x, top, f.z)
+				for _, d in fparts do
+					local cf = d.CFrame
+					d.Size = d.Size * k
+					d.CFrame = CFrame.new(to + (cf.Position - from) * k) * cf.Rotation
+				end
+				for _, d in copy:GetDescendants() do
+					if d:IsA("SpecialMesh") and d.MeshType == Enum.MeshType.FileMesh then
+						d.Scale = d.Scale * k
+					end
+				end
+				copy.Parent = prop
 			end
 		end
 		for _, d in prop:GetDescendants() do
