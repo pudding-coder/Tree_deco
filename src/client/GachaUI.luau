@@ -676,10 +676,21 @@ local function buildSlot(gui)
 		TextSize = 15,
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.subText,
-		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 202),
+		Size = UDim2.new(1, -240, 0, 22), -- 오른쪽은 손에 들기 버튼 자리 (가운데 정렬을 맞추려 양쪽을 같이 비운다)
+		Position = UDim2.fromOffset(120, 202),
 		Parent = slot,
 	})
+	-- 방금 뽑은 장식을 바로 손에 드는 버튼 (릴이 멈추면 나온다. 자동 판매된 장식이면 안 나온다)
+	ui.slotHold = button({
+		Text = "손에 들기",
+		TextSize = 15,
+		Size = UDim2.fromOffset(112, 30),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, 0, 0, 213),
+		Color = MENU_COLORS.travel,
+		Parent = slot,
+	})
+	ui.slotHold.Visible = false
 
 	ui.freeButton = button({
 		Name = "FreeSpin",
@@ -930,13 +941,19 @@ local function buildInventory(gui)
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Parent = window,
 	})
-	create("UIGridLayout", {
-		CellSize = UDim2.fromOffset(86, 96),
-		CellPadding = UDim2.fromOffset(8, 8),
+	-- 토퍼 · 가랜드 · 오너먼트 구역을 위에서 아래로 쌓는다 (구역마다 제목 줄 + 칸 격자, RefreshBag이 만든다)
+	create("UIListLayout", {
+		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		Parent = ui.grid,
 	})
-	create("UIPadding", { PaddingTop = UDim.new(0, 4), PaddingLeft = UDim.new(0, 4), Parent = ui.grid })
+	create("UIPadding", {
+		PaddingTop = UDim.new(0, 4),
+		PaddingLeft = UDim.new(0, 4),
+		PaddingRight = UDim.new(0, 10),
+		PaddingBottom = UDim.new(0, 4),
+		Parent = ui.grid,
+	})
 	ui.emptyLabel = label({
 		Text = "아직 장식이 없습니다. 룰렛을 돌려 주세요.",
 		TextSize = 15,
@@ -2035,7 +2052,52 @@ local function refreshSellButtons()
 	end
 end
 
-local function makeCell(stack, order: number)
+-- 가방 구역 (위에서부터 이 순서). 장식의 area로 나눈다
+local BAG_SECTIONS = {
+	{ id = "Topper", name = "토퍼", color = Color3.fromRGB(255, 200, 40) },
+	{ id = "Garland", name = "가랜드", color = Color3.fromRGB(110, 230, 120) },
+	{ id = "Ornament", name = "오너먼트", color = Color3.fromRGB(255, 120, 150) },
+}
+
+-- 구역 제목 줄과 그 아래 칸 격자를 만든다. 격자(칸을 넣을 곳)를 돌려준다
+local function makeBagSection(section, count: number, order: number)
+	local header = create("Frame", {
+		Name = "Header_" .. section.id,
+		BackgroundColor3 = section.color,
+		BorderSizePixel = 0,
+		Size = UDim2.new(1, 0, 0, 28),
+		LayoutOrder = order * 2 - 1,
+		Parent = ui.grid,
+	})
+	corner(header, 8)
+	create("UIStroke", { Color = THEME.outline, Thickness = 2, Parent = header })
+	label({
+		Text = string.format("%s  %d종", section.name, count),
+		FontFace = THEME.font,
+		TextSize = 16,
+		Size = UDim2.new(1, -12, 1, 0),
+		Position = UDim2.fromOffset(10, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = header,
+	})
+	local grid = create("Frame", {
+		Name = "Section_" .. section.id,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = order * 2,
+		Parent = ui.grid,
+	})
+	create("UIGridLayout", {
+		CellSize = UDim2.fromOffset(86, 96),
+		CellPadding = UDim2.fromOffset(8, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Parent = grid,
+	})
+	return grid
+end
+
+local function makeCell(stack, order: number, parent: Instance)
 	local deco, trait = stackInfo(stack)
 	local r = Rarity.List[deco.rarity]
 	local key = stackKey(stack)
@@ -2048,7 +2110,7 @@ local function makeCell(stack, order: number)
 		BackgroundColor3 = if selected then COLORS.panelHover else COLORS.panelLight,
 		BorderSizePixel = 0,
 		LayoutOrder = order,
-		Parent = ui.grid,
+		Parent = parent,
 	})
 	corner(cell, 10)
 	create("UIStroke", {
@@ -2119,12 +2181,36 @@ function GachaUI.RefreshBag()
 
 	if ui.inventory.Visible then
 		for _, child in ui.grid:GetChildren() do
-			if child:IsA("GuiButton") then
+			if child:IsA("GuiObject") then
 				child:Destroy()
 			end
 		end
-		for order, stack in sortedStacks() do
-			makeCell(stack, order)
+		-- 토퍼 · 가랜드 · 오너먼트 구역으로 나눠 보여 준다 (구역 안 순서는 sortedStacks 그대로)
+		local byArea = {}
+		for _, stack in sortedStacks() do
+			local area = stackInfo(stack).area
+			byArea[area] = byArea[area] or {}
+			table.insert(byArea[area], stack)
+		end
+		local sectionOrder = 0
+		for _, section in BAG_SECTIONS do
+			local list = byArea[section.id]
+			if list then
+				sectionOrder += 1
+				local grid = makeBagSection(section, #list, sectionOrder)
+				for order, stack in list do
+					makeCell(stack, order, grid)
+				end
+				byArea[section.id] = nil
+			end
+		end
+		-- 위 세 구역에 없는 장식(새 area 등)은 맨 아래 "기타"로
+		for _, list in byArea do
+			sectionOrder += 1
+			local grid = makeBagSection({ id = "Other", name = "기타", color = COLORS.panelHover }, #list, sectionOrder)
+			for order, stack in list do
+				makeCell(stack, order, grid)
+			end
 		end
 		ui.emptyLabel.Visible = #state.stacks == 0
 	end
@@ -3130,6 +3216,10 @@ end
 -- 동작
 ----------------------------------------------------------------
 
+-- 룰렛에서 방금 뽑은 장식 (룰렛 창 손에 들기 버튼이 든다). refreshSlotHold는 아래 holdStack 근처에서 정한다
+local lastSpinKey: string? = nil
+local refreshSlotHold
+
 local function spin(kind: string)
 	if spinning or not state then
 		return
@@ -3138,6 +3228,8 @@ local function spin(kind: string)
 	spinning = true
 	setStatus("")
 	refreshSpinButtons()
+	lastSpinKey = nil
+	ui.slotHold.Visible = false
 
 	local ok, result = pcall(function()
 		return Remotes.Spin:InvokeServer(kind)
@@ -3166,8 +3258,11 @@ local function spin(kind: string)
 	playResultEffect(result.rarity, deco, trait, result.sizeId)
 	if result.autoSold then
 		ui.reelSub.Text = string.format("자동 판매 +%s코인", Gacha.FormatNumber(result.saleCoins))
+	else
+		lastSpinKey = Catalog.StackKey(result.decoId, result.traitId, result.sizeId)
 	end
 	spinning = false
+	refreshSlotHold()
 end
 
 -- 가방 요청 공통 처리
@@ -3273,9 +3368,12 @@ end
 
 -- 고른 장식을 손에 들거나(이미 들고 있으면) 내려놓는다. 서버 HoldService가 캐릭터에 붙인다
 local holdBusy = false
-local function holdSelected()
-	local stack = findStateStack(selectedKey)
+local function holdStack(key: string?)
+	local stack = findStateStack(key)
 	if not stack or holdBusy then
+		if not stack then
+			showToast("가방에 그 장식이 없습니다", COLORS.error)
+		end
 		return
 	end
 	holdBusy = true
@@ -3293,6 +3391,22 @@ local function holdSelected()
 		showToast("장식을 내려놓았습니다", COLORS.green)
 	end
 	refreshSellButtons()
+	refreshSlotHold()
+end
+
+local function holdSelected()
+	holdStack(selectedKey)
+end
+
+function refreshSlotHold()
+	local stack = lastSpinKey and findStateStack(lastSpinKey)
+	ui.slotHold.Visible = stack ~= nil and not spinning
+	if stack then
+		local character = player.Character
+		local holding = character ~= nil and character:GetAttribute("HeldStack") == lastSpinKey
+		ui.slotHold.Text = if holding then "내려놓기" else "손에 들기"
+		ui.slotHold.BackgroundColor3 = if holding then COLORS.panelHover else MENU_COLORS.travel
+	end
 end
 
 local function placeSelected()
@@ -3774,11 +3888,21 @@ function GachaUI.Start()
 	ui.detailSell.Activated:Connect(sellSelected)
 	ui.detailPlace.Activated:Connect(placeSelected)
 	ui.detailHold.Activated:Connect(holdSelected)
+	ui.slotHold.Activated:Connect(function()
+		holdStack(lastSpinKey)
+	end)
+	-- 방금 뽑은 장식을 팔거나 트리에 걸어 가방에서 없어지면 버튼을 숨긴다
+	GachaUI.StateChanged:Connect(function()
+		if not spinning then
+			refreshSlotHold()
+		end
+	end)
 	-- 들고 있는 장식이 바뀌면(팔아서 저절로 내려놓은 때 포함) 버튼 글자를 고친다
 	local function watchHeld(character: Model)
 		character:GetAttributeChangedSignal("HeldStack"):Connect(function()
 			if state then
 				refreshSellButtons()
+				refreshSlotHold()
 			end
 		end)
 		if state then
