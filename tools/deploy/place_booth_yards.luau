@@ -19,7 +19,6 @@ local Enum = roblox.Enum
 
 local KINDS = { "Roulette", "TreeFx", "Upgrade", "Potion", "Leaderboard" }
 local TRAIN_TAG = "BoothTrain" -- src/client/BoothTrain.luau와 같게
-local CLEAR = { Roulette = { 24, 20 }, TreeFx = { 24, 19 }, Upgrade = { 23, 20 }, Potion = { 23, 19 }, Leaderboard = { 21, 19 } } -- 입체 눈을 치우는 반쪽 폭·깊이
 
 local basePath, outPath, modelDir, tableDir = process.args[1], process.args[2], process.args[3], process.args[4]
 if not (basePath and outPath and modelDir and tableDir) then
@@ -120,7 +119,7 @@ local function trackPoint(t: any, s: number): any
 	return nil
 end
 
-local pivots = {}
+local pivots, infos = {}, {}
 for _, kind in KINDS do
 	local booth = booths:FindFirstChild("Booth2" .. kind) or fail("Booth2" .. kind .. "가 없습니다")
 	local floor = booth.Collision:FindFirstChild("Floor") or booth.Collision.Wall -- 리더보드 부스는 마루 대신 가운데 벽
@@ -128,6 +127,7 @@ for _, kind in KINDS do
 	pivots[kind] = pivot
 	local name = "Yard2" .. kind
 	local info = serde.decode("json", fs.readFile(tableDir .. "/" .. name .. ".json"))
+	infos[kind] = info
 	local old = booth:FindFirstChild("Yard")
 	if old then
 		old:Destroy()
@@ -232,20 +232,59 @@ for _, kind in KINDS do
 	print(string.format("[%s] 메시 %d개, 충돌 %d개, 불빛 %d개%s", name, #meshes, #info.solids, #info.lights, if train then ", 기차 " .. #info.train.cars .. "칸" else ""))
 end
 
--- 꾸민 자리에 솟은 입체 눈(MapSnow)은 선로·길을 덮으므로 ServerStorage.RemovedByYards로 옮긴다 (지우지 않는다).
--- RemovedByBooths에 넣으면 place_market_booths2.luau가 "부스와 안 겹치는 눈"으로 보고 되돌려 놓으므로 따로 둔다
-local moved = 0
+-- 입체 눈(MapSnow): 눈밭 가운데 솟은 덩이(Features)는 장식을 덮으므로 ServerStorage.RemovedByYards로 옮긴다 (지우지 않는다).
+-- 길 가장자리 눈(PathEdge)은 선로·장식 상자에 닿는 것만 옮긴다. RemovedByBooths에 넣으면 place_market_booths2.luau가
+-- "부스와 안 겹치는 눈"으로 보고 되돌려 놓으므로 따로 둔다. 전에 옮긴 것은 먼저 모두 되돌리고 다시 고른다.
+local function inZone(poly: any, x: number, y: number): boolean
+	local hit = false
+	local k = #poly
+	for i = 1, #poly do
+		local a, b = poly[i], poly[k]
+		if (a[2] > y) ~= (b[2] > y) and x < (b[1] - a[1]) * (y - a[2]) / (b[2] - a[2]) + a[1] then
+			hit = not hit
+		end
+		k = i
+	end
+	return hit
+end
+-- 눈 덩이가 덮는 원 안에 선로나 장식 상자가 있는지
+local function covers(info: any, x: number, y: number, r: number): boolean
+	if info.train then
+		for s = 0, 140 do
+			local p = trackPoint(info.train, s)
+			if math.sqrt((-p.X - x) ^ 2 + (p.Z - y) ^ 2) < r + 1.2 then
+				return true
+			end
+		end
+	end
+	for _, b in info.solids do
+		if math.sqrt((b[1] - x) ^ 2 + (b[2] - y) ^ 2) < r * 0.6 + math.min(b[4], b[5]) / 2 then
+			return true
+		end
+	end
+	return false
+end
+local moved, back = 0, 0
 local snow = ws:FindFirstChild("MapSnow")
 if snow then
 	local store = game:GetService("ServerStorage")
 	local keep = store:FindFirstChild("RemovedByYards") or Instance.new("Folder")
 	keep.Name = "RemovedByYards"
 	keep.Parent = store
+	for _, d in keep:GetChildren() do
+		local home = snow:FindFirstChild(string.match(d:GetAttribute("OriginalParent") or "", "([^%.]+)$") or "")
+		if home then
+			d.Parent = home
+			back += 1
+		end
+	end
 	for _, d in snow:GetDescendants() do
 		if d:IsA("BasePart") then
 			for kind, pivot in pivots do
 				local l = pivot:PointToObjectSpace(d.CFrame.Position)
-				if math.abs(l.X) < CLEAR[kind][1] and math.abs(l.Z) < CLEAR[kind][2] then
+				local x, y, r = -l.X, l.Z, math.min(d.Size.X, d.Size.Z) / 2
+				local gone = if d.Parent.Name == "Features" then inZone(infos[kind].zone, x, y) else covers(infos[kind], x, y, r)
+				if gone then
 					d:SetAttribute("OriginalParent", d.Parent:GetFullName())
 					d.Parent = keep
 					moved += 1
@@ -255,7 +294,7 @@ if snow then
 		end
 	end
 end
-print(string.format("[눈] 입체 눈 %d개를 ServerStorage.RemovedByYards로 옮겼습니다", moved))
+print(string.format("[눈] 입체 눈 %d개를 ServerStorage.RemovedByYards로 옮기고 %d개를 되돌렸습니다", moved, back))
 
 fs.writeFile(outPath, roblox.serializePlace(game))
 print("저장: " .. outPath)
