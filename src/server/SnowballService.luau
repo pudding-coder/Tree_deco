@@ -86,27 +86,41 @@ local function blockedAreas()
 	return areas
 end
 
-local function isGround(inst: Instance): boolean
+-- 광선이 닿은 것이 어떤 바닥인지: "path"(깔린 길·광장), "snow"(눈밭), 바닥이 아니면 nil
+local function groundKind(inst: Instance): string?
 	if inst:IsA("Terrain") then
-		return true
+		return "snow"
 	end
 	for _, name in GROUND_NAMES do
 		local ground = workspace:FindFirstChild(name)
 		if ground and (inst == ground or inst:IsDescendantOf(ground)) then
-			return true
+			return if name == "MapPaths" then "path" else "snow"
 		end
 	end
-	return false
+	return nil
 end
 
 -- 위에서 아래로 광선을 쏴서 처음 닿는 것이 바닥이면 그 자리. 지붕·탁자·트리 위나 사람 위면 nil
-local function randomSpot(middle: Vector3, areas): Vector3?
+local function randomSpot(middle: Vector3, areas): (Vector3?, boolean?)
 	local angle = rng:NextNumber(0, 2 * math.pi)
 	local radius = Config.SNOWBALL_AREA_RADIUS * math.sqrt(rng:NextNumber())
 	local from = Vector3.new(middle.X + math.cos(angle) * radius, middle.Y + 60, middle.Z + math.sin(angle) * radius)
 	local hit = workspace:Raycast(from, Vector3.new(0, -120, 0))
-	if not hit or hit.Normal.Y < 0.9 or not isGround(hit.Instance) then
+	local kind = hit and hit.Normal.Y >= 0.9 and groundKind(hit.Instance)
+	if not kind then
 		return nil
+	end
+	if kind == "path" then
+		-- 길 위에는 SNOWBALL_PATH_MAX개까지만 둔다. 나머지는 눈밭에
+		local onPath = 0
+		for _, ball in balls do
+			if ball:GetAttribute("OnPath") then
+				onPath += 1
+			end
+		end
+		if onPath >= Config.SNOWBALL_PATH_MAX then
+			return nil
+		end
 	end
 	for _, area in areas do
 		if inside(area[1], area[2], hit.Position) then
@@ -118,11 +132,12 @@ local function randomSpot(middle: Vector3, areas): Vector3?
 			return nil
 		end
 	end
-	return hit.Position
+	return hit.Position, kind == "path"
 end
 
-local function drop(position: Vector3)
+local function drop(position: Vector3, onPath: boolean)
 	local ball = newBall(GROUND_SIZE)
+	ball:SetAttribute("OnPath", onPath)
 	ball.Name = "Snowball"
 	ball.Anchored = true
 	ball.CFrame = CFrame.new(position + Vector3.new(0, GROUND_SIZE * 0.4, 0)) -- 바닥에 살짝 박힌다
@@ -145,9 +160,9 @@ local function fill(count: number)
 	local tries = count * 25 -- 자리를 못 찾으면 다음 번에 다시 한다
 	while count > 0 and tries > 0 do
 		tries -= 1
-		local spot = randomSpot(middle, areas)
+		local spot, onPath = randomSpot(middle, areas)
 		if spot then
-			drop(spot)
+			drop(spot, onPath == true)
 			count -= 1
 		end
 	end
@@ -225,7 +240,6 @@ local function onThrow(player: Player, target: any)
 	if not root or countOf(player) <= 0 or now - (lastThrow[player] or 0) < Config.SNOWBALL_THROW_COOLDOWN then
 		return
 	end
-	local origin = (root.CFrame * CFrame.new(1, 1.5, -1)).Position
 	local goal, goalVelocity
 	if typeof(target) == "Instance" and target:IsA("Player") and target ~= player then
 		local targetRoot = rootOf(target)
@@ -243,17 +257,10 @@ local function onThrow(player: Player, target: any)
 	else
 		return
 	end
-	local offset = goal - origin
-	if offset.Magnitude > Config.SNOWBALL_RANGE then
-		goal, goalVelocity = origin + offset.Unit * Config.SNOWBALL_RANGE, Vector3.zero
-	elseif offset.Magnitude < 1 then
-		goal = origin + root.CFrame.LookVector * 5
-	end
-
 	lastThrow[player] = now
 	player:SetAttribute(COUNT, countOf(player) - 1)
 	refreshHand(player)
-	local velocity = Snowball.Aim(origin, goal, goalVelocity, Config.SNOWBALL_SPEED, Config.SNOWBALL_GRAVITY)
+	local origin, velocity = Snowball.Launch(root.CFrame, goal, goalVelocity, Config)
 
 	-- 사람은 아래에서 따로 재므로 광선에서는 뺀다
 	local exclude: { Instance } = { folder }
