@@ -7,25 +7,27 @@
 
 ## 1. 아이콘 바꾸기 (가장 쉬움)
 
-`GachaUI.luau` 위쪽의 `ICONS` 표만 고치면 된다.
+`GachaUI.luau` 위쪽의 `ICONS` 표만 고치면 된다. 지금 아이콘은 Creator Store의 **Christmas UI Pack - Free UI**(135557987871060, AlgerDev, 상업용 무료)다.
 
 ```lua
 local ICONS = {
-	bag = "rbxassetid://95338657327605", -- 가방 버튼
-	upgrade = "rbxassetid://113532507482722", -- 업그레이드 버튼
-	tree = "rbxassetid://123924284491684", -- 꾸미기 버튼 (assets/textures/ui/IconTree.png)
-	roulette = "rbxassetid://104915011936755", -- 룰렛 버튼
-	shop = "rbxassetid://132000942692847", -- 상점 버튼
-	coins = "rbxassetid://132123388448433", -- 코인 칸
-	close = "rbxassetid://93352627659643", -- 창 닫기 X
-	leaderboard = "rbxassetid://122400187905753", -- 순위 버튼
-	music = "rbxassetid://125047975849256", -- 설정 창 배경음악 줄
-	settings = "rbxassetid://109558273647021", -- 코인 칸 오른쪽 설정 버튼
-	goTree = "rbxassetid://100186608972356", -- 이동: 내 트리
+	bag = "rbxassetid://136785519217549", -- 가방 버튼 (SantaInventory)
+	upgrade = "rbxassetid://74625341470928", -- 업그레이드 버튼 (ChristmasRebirth)
+	tree = "rbxassetid://86028028381924", -- 꾸미기 버튼 (ChristmasTree)
+	roulette = "rbxassetid://76366665969113", -- 룰렛 버튼 (ChristmasGift)
+	shop = "rbxassetid://83042688022671", -- 상점 버튼 (ChristmasShop)
+	coins = "rbxassetid://88596992466779", -- 오른쪽 위 코인 칸 (SnowCoins)
+	close = "rbxassetid://112915668676397", -- 창 닫기 X 버튼 (SnowyClose)
+	leaderboard = "rbxassetid://119429872398295", -- 순위 버튼 (FestiveTrophy)
+	music = "rbxassetid://97340698373521", -- 설정 창 배경음악 줄 (CarolMusic)
+	settings = "rbxassetid://138953308128297", -- 코인 칸 오른쪽 설정 버튼 (WinterSettings)
+	goTree = "rbxassetid://105422012481831", -- 이동: 내 트리 (GingerbreadHome)
 	goPlaza = "rbxassetid://98206181675035", -- 이동: 광장 (assets/textures/ui/IconPlaza.png)
 	goFishing = "rbxassetid://88240616717801", -- 이동: 빙어 체험 (assets/textures/ui/IconFishing.png)
 }
 ```
+
+**팩 이미지 사용 권한**: 이 팩의 이미지는 만든 사람 계정에 비공개로 올라가 있어서, Studio에서 Toolbox로 팩을 **한 번 넣고 Publish**해야 이 게임에서 보인다(넣은 모델은 지워도 된다). 권한이 없어 못 불러오면 `ICONS_FALLBACK`의 예전 아이콘(Basic_UI_Pack)이 대신 나온다.
 
 - 다른 그림으로: 따옴표 안 숫자만 바꾼다. 팩의 다른 아이콘 id는 표 바로 위 주석에 있다.
 - 아이콘 빼기: `""`로 둔다. 닫기 버튼은 다시 `X` 글자로 나온다.
@@ -49,7 +51,7 @@ local ICONS = {
 
 | 이름 | 쓰이는 곳 |
 | --- | --- |
-| `panel` | 창·메뉴 버튼 배경 |
+| `panel` | 창 배경 (밝은 파랑) |
 | `panelLight` | 창 안 버튼 배경 |
 | `green` | 돌리기·사기 같은 주 버튼 |
 | `gold` | 코인 글자, 공지 테두리 |
@@ -66,10 +68,11 @@ local ICONS = {
 | 이름 | 뜻 | 지금 값 |
 | --- | --- | --- |
 | `font` | 버튼·창 제목 글꼴. `Font.new("rbxasset://fonts/families/글꼴이름.json", Enum.FontWeight.Bold)`. 한글은 Roblox 기본 한글 글꼴로 나오고 굵기만 따라간다 | `FredokaOne`, Bold |
-| `outline` | 창·버튼 테두리 색 | 진한 남색 |
-| `panelOutline` / `buttonOutline` | 테두리 두께 (0이면 없음) | 3 / 2.5 |
+| `outline` | 창·버튼 테두리 색, 글자 테두리 색 | 진한 남색 (26, 28, 62) |
+| `panelOutline` / `buttonOutline` | 테두리 두께 (0이면 없음) | 3 / 3 |
 | `panelRadius` | 창 모서리 둥글기 | 18 |
-| `shine` | 버튼 아래쪽 어둡기. 1이면 광택 없음, 작을수록 진함 | 0.78 |
+| `shine` | 버튼 아래 절반 어둡기. 위 절반은 밝고 가운데에서 딱 나뉘는 만화풍 알약 버튼. 1이면 한 색, 작을수록 진함 | 0.72 |
+| `gloss` | 버튼 왼쪽 위 흰 반짝이 투명도. 1이면 없음 | 0.35 |
 | `hoverScale` / `pressScale` | 마우스 올림 / 누름 때 크기 배율. 1이면 움직이지 않음 | 1.05 / 0.93 |
 
 `MENU_COLORS`는 메뉴 `>` 버튼(`menu`), 설정 버튼(`settings`), 설정 창 음악 버튼(`music`/`musicOff`), 순위 창 고른 탭(`leaderboard`) 색이다.
@@ -107,6 +110,34 @@ local ICONS = {
 ### 설정
 
 코인 칸 오른쪽 톱니 버튼을 누르면 설정 창이 열린다. 지금은 **배경음악** 켜기·끄기 하나다(`켜짐`/`꺼짐`, 꺼지면 회색). 만드는 곳은 `buildSettings`. 곡 목록과 음량은 `Config.luau`의 `MUSIC_PLAYLIST`, `MUSIC_VOLUME`이다. 플레이어 목록(오른쪽 위 Roblox 기본 UI)은 겹쳐서 `Main.client.luau`에서 숨긴다.
+
+## 2-2. 창 테두리 그림 (`FRAMES`)
+
+창은 `panel()`로 만들고, 테두리 그림을 9-slice로 늘여 씌운다. 값은 `GachaUI.luau` 위쪽 `FRAMES`.
+
+| 이름 | 그림 | 쓰는 곳 |
+| --- | --- | --- |
+| `cane` | 사탕 지팡이 줄무늬 + 네 모서리 호랑가시나무, 가운데는 비어 있어 남색 창 배경이 보임 (Creator Store 15245201558) | 기본값. 룰렛·확률표·가방·업그레이드·상점·순위·내 트리 창, 낚시 창 |
+| `ice` | 위에 눈이 쌓이고 아래에 고드름이 달린 얼음판 (Creator Store 77176756472474). 밝아서 글자는 진한 남색 | 코인 칸 |
+
+그림은 아이콘 팩처럼 만화풍으로 고른다(실사 사진풍 테두리는 아이콘과 어울리지 않아 뺐다).
+
+- 창마다 바꾸려면 `panel({ Frame = "ice", ... })`처럼 `Frame`을 준다. `"none"`이면 예전 모양(남색 판 + 테두리선).
+- 모든 창 기본값은 `DEFAULT_FRAME`.
+- `scale`은 테두리 두께 배율, `out`은 창 바깥으로 내미는 픽셀, `slice`는 원본 그림에서 늘이지 않는 모서리를 뺀 가운데 칸(픽셀).
+
+## 2-3. 룰렛 창 슬롯머신 틀 (`SLOT_FRAME`)
+
+룰렛 창의 릴 3칸(특성·크기·장식)은 금색 슬롯머신 틀(Creator Store 95758913233385, 오른쪽 손잡이)의 창 3개에 맞춰 놓는다. 칸 폭은 틀의 창 폭을 따른다(장식 칸도 다른 칸과 비슷한 폭이라 긴 이름은 글자가 작아진다).
+
+| 이름 | 뜻 |
+| --- | --- |
+| `scaleX` | 틀 가로 배율. 크면 칸이 넓어지고 틀이 창 밖으로 더 나간다 (지금 1.15) |
+| `inset` | 칸을 틀의 창보다 안쪽으로 들이는 픽셀 (금색 테두리가 보이게) |
+| `windows` / `top` / `bottom` | 원본 그림(549x452)에서 창 3개의 위치. 틀 그림을 바꾸면 같이 고친다 |
+| `cropLeft` | 원본 왼쪽 위 검은 줄을 잘라 내는 폭 |
+
+틀 세로 크기는 릴 높이(96)에 맞춰 정해진다. 룰렛 창 높이는 358이다.
 
 ## 3. 글자 바꾸기
 
