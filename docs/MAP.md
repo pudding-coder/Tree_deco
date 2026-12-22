@@ -1141,12 +1141,14 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 | 들어가는 것 | 모양 |
 | --- | --- |
 | 얼음 호수 | 가운데 큰 얼음 원판 + 눈 테두리 |
-| 낚시 자리 4곳 | 얼음 구멍, 깨진 얼음 조각, 나무 의자, 받침대에 꽂힌 낚싯대와 줄, 빙어 두 마리가 든 양동이 |
+| 낚시 자리 4곳 | 얼음 구멍(아래 Blender 모양 `HoleArt`), 깨진 얼음 조각, 나무 의자, 받침대에 꽂힌 낚싯대와 줄, 빙어 두 마리가 든 양동이 |
 | 울타리 | 호수를 빙 두른 나무 울타리(기둥 위 눈, 몇 개에 등불). 큰 원 쪽이 입구 |
 | 입구 간판 | 입구 양쪽 기둥 + 빨간 간판 `빙어 체험 존` |
 | 통나무 산장 | 호수 건너편(130도, 가운데에서 60) Blender로 만든 통나무 산장. 안에 들어갈 수 있다(아래 "통나무 산장") |
 | 산장 입구 | 산장 쪽 울타리 기둥 하나를 비운 입구, 양옆 등불 기둥, 문 앞 매트까지 돌길 |
 | 길·가로등 | 큰 원 둘레길에서 입구까지 길, 입구 양옆에 `MapLamps`의 가로등 복사 |
+
+얼음 구멍 모양(`FishingSpot<번호>.HoleArt`): 깨진 얼음 테두리, 깊이감 있는 반투명 물, 빙어 세 마리, 물결, 얼음 조각. 모델은 `tools/blender/make_ice_hole.py`(→ `assets/models/map/IceHole.fbx`, 미리보기 `IceHole_preview.png`), 맵에 넣기 `tools/deploy/place_ice_holes.luau`(배포 `ICE_HOLES=build/models/IceHole.rbxm`), 움직임 `src/client/IceWater.luau`. 원래 `Hole`·`HoleRim`·`IceChunk`는 지우지 않고 감춘다(`Hole`은 낚시 코드가 자리와 찌 높이에 쓴다). 낚시 존을 다시 만들면 이 스크립트도 다시 돌린다.
 
 1. 먼저 위 `tools/studio/walls_round.lua`로 투명벽을 세운다(작은 원 자리가 정해진다).
 2. `tools/studio/ice_fishing_zone.lua`를 Command Bar에 붙여 넣고 Enter.

@@ -1,0 +1,121 @@
+{
+ "size": [
+  8.736,
+  8.901,
+  0.966
+ ],
+ "colors": {
+  "Snow": [
+   242,
+   247,
+   255
+  ],
+  "SnowShade": [
+   206,
+   224,
+   245
+  ],
+  "Ice": [
+   176,
+   222,
+   244
+  ],
+  "IceDeep": [
+   112,
+   180,
+   222
+  ],
+  "Water1": [
+   52,
+   140,
+   188
+  ],
+  "Water2": [
+   27,
+   96,
+   148
+  ],
+  "Water3": [
+   13,
+   60,
+   108
+  ],
+  "Water4": [
+   6,
+   34,
+   72
+  ],
+  "Surface": [
+   110,
+   200,
+   236
+  ],
+  "Fish": [
+   214,
+   240,
+   248
+  ],
+  "FishDark": [
+   74,
+   128,
+   160
+  ],
+  "Eye": [
+   14,
+   24,
+   40
+  ],
+  "Foam": [
+   226,
+   246,
+   255
+  ]
+ },
+ "materials": {
+  "Snow": "Snow",
+  "SnowShade": "Snow",
+  "Ice": "Ice",
+  "IceDeep": "Ice",
+  "Water1": "SmoothPlastic",
+  "Water2": "SmoothPlastic",
+  "Water3": "SmoothPlastic",
+  "Water4": "SmoothPlastic",
+  "Surface": "Glass",
+  "Fish": "SmoothPlastic",
+  "FishDark": "SmoothPlastic",
+  "Eye": "SmoothPlastic",
+  "Foam": "SmoothPlastic"
+ },
+ "transparency": {
+  "Surface": 0.7,
+  "Foam": 0.35
+ },
+ "parts": [
+  "IceHole_Base_Ice",
+  "IceHole_Base_IceDeep",
+  "IceHole_Base_Snow",
+  "IceHole_Base_SnowShade",
+  "IceHole_Base_Surface",
+  "IceHole_Base_Water1",
+  "IceHole_Base_Water2",
+  "IceHole_Base_Water3",
+  "IceHole_Base_Water4",
+  "IceHole_Chip1_Ice",
+  "IceHole_Chip1_Snow",
+  "IceHole_Chip2_Ice",
+  "IceHole_Chip2_Snow",
+  "IceHole_Chip3_Ice",
+  "IceHole_Chip3_Snow",
+  "IceHole_Fish1_Eye",
+  "IceHole_Fish1_Fish",
+  "IceHole_Fish1_FishDark",
+  "IceHole_Fish2_Eye",
+  "IceHole_Fish2_Fish",
+  "IceHole_Fish2_FishDark",
+  "IceHole_Fish3_Eye",
+  "IceHole_Fish3_Fish",
+  "IceHole_Fish3_FishDark",
+  "IceHole_Ripple1_Foam",
+  "IceHole_Ripple2_Foam"
+ ]
+}
