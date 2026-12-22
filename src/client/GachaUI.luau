@@ -104,7 +104,7 @@ local MENU_ICON_SIZE = 54 -- 오른쪽 메뉴 칸 아이콘 크기(픽셀)
 local COLORS = {
 	panel = Color3.fromRGB(44, 112, 214), -- 창 배경 (밝은 파랑)
 	panelLight = Color3.fromRGB(78, 152, 240), -- 창 안 버튼·칸 배경 (하늘색)
-	panelHover = Color3.fromRGB(120, 190, 255), -- 고른 칸·끄기 버튼
+	panelHover = Color3.fromRGB(120, 190, 255), -- 고른 칸
 	text = Color3.fromRGB(255, 255, 255),
 	subText = Color3.fromRGB(205, 225, 250),
 	green = Color3.fromRGB(56, 204, 92),
@@ -501,6 +501,70 @@ local function setButton(btn: TextButton, text: string, enabled: boolean, color:
 	btn.Text = text
 	btn.BackgroundColor3 = if enabled then color else COLORS.disabled
 	btn.TextColor3 = if enabled then COLORS.text else COLORS.subText
+end
+
+-- 켜고 끄는 스위치: 손잡이가 오른쪽·초록이면 켜짐, 왼쪽·회색이면 꺼짐. 빈 쪽에 지금 상태를 글자로 쓴다
+local SWITCH = { width = 104, height = 42, gap = 5 } -- gap: 손잡이와 테두리 사이
+
+local function makeSwitch(props): TextButton
+	local track = create("TextButton", {
+		Name = props.Name or "Switch",
+		Text = "",
+		AutoButtonColor = false,
+		BackgroundColor3 = COLORS.disabled,
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(SWITCH.width, SWITCH.height),
+		AnchorPoint = props.AnchorPoint,
+		Position = props.Position,
+		Visible = props.Visible,
+		Parent = props.Parent,
+	})
+	corner(track, SWITCH.height / 2)
+	create("UIStroke", {
+		Color = THEME.outline,
+		Thickness = THEME.buttonOutline,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Parent = track,
+	})
+	label({
+		Name = "StateLabel",
+		Text = "",
+		FontFace = THEME.font,
+		TextSize = 17,
+		Size = UDim2.new(1, -SWITCH.height, 1, 0),
+		Parent = track,
+	})
+	local knobSize = SWITCH.height - SWITCH.gap * 2
+	local knob = create("Frame", {
+		Name = "Knob",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Size = UDim2.fromOffset(knobSize, knobSize),
+		Position = UDim2.fromOffset(SWITCH.gap, SWITCH.gap),
+		Parent = track,
+	})
+	corner(knob, knobSize / 2)
+	create("UIStroke", { Color = THEME.outline, Thickness = 2, Parent = knob })
+	return track
+end
+
+local function setSwitch(track: TextButton, on: boolean)
+	if track:GetAttribute("On") == on then
+		return
+	end
+	local first = track:GetAttribute("On") == nil -- 처음 그릴 때는 움직이지 않고 바로 놓는다
+	track:SetAttribute("On", on)
+	local stateLabel = track:FindFirstChild("StateLabel") :: TextLabel
+	stateLabel.Text = if on then "켜짐" else "꺼짐"
+	stateLabel.Position = UDim2.fromOffset(if on then 4 else SWITCH.height - 4, 0)
+	local info = TweenInfo.new(if first then 0 else 0.15, Enum.EasingStyle.Quad)
+	TweenService:Create(track, info, { BackgroundColor3 = if on then COLORS.green else COLORS.disabled }):Play()
+	TweenService:Create(track:FindFirstChild("Knob") :: Frame, info, {
+		Position = UDim2.fromOffset(
+			if on then SWITCH.width - SWITCH.height + SWITCH.gap else SWITCH.gap,
+			SWITCH.gap
+		),
+	}):Play()
 end
 
 ----------------------------------------------------------------
@@ -1219,7 +1283,14 @@ local function buildShopWindow(gui)
 			Position = UDim2.fromScale(1, 0.5),
 			Parent = frame,
 		})
-		ui.shopRows[fx.id] = { frame = frame, title = title, info = info, button = btn }
+		-- 산 효과는 구매 버튼 대신 스위치가 보인다 (refreshShop)
+		local switch = makeSwitch({
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -4, 0.5, 0),
+			Visible = false,
+			Parent = frame,
+		})
+		ui.shopRows[fx.id] = { frame = frame, title = title, info = info, button = btn, switch = switch }
 	end
 end
 
@@ -2343,13 +2414,15 @@ local function refreshShop()
 
 		local areaName = Catalog.TREE_EFFECT_AREAS[fx.area]
 		local info = "[" .. areaName .. "]"
+		row.button.Visible = not has
+		row.switch.Visible = has
 		if has then
 			local on = isEffectOn(fx)
-			info ..= if on then " 켜져 있습니다" else " 가지고 있습니다"
+			info ..= if on then " 내 트리에 켜져 있습니다" else " 꺼져 있습니다"
 			if not on and fx.area == "Floor" and floorCount >= Config.MAX_FLOOR_ITEMS then
 				info ..= string.format(" (바닥 %d개가 모두 켜져 있습니다)", Config.MAX_FLOOR_ITEMS)
 			end
-			setButton(row.button, if on then "끄기" else "켜기", true, if on then COLORS.panelHover else COLORS.green)
+			setSwitch(row.switch, on)
 		else
 			if fx.robux then
 				info ..= string.format(" 로벅스 %d (준비 중)", fx.robux)
@@ -3891,6 +3964,9 @@ function GachaUI.Start()
 	end)
 	for _, fx in Catalog.TreeEffects do
 		ui.shopRows[fx.id].button.Activated:Connect(function()
+			shopPress(fx)
+		end)
+		ui.shopRows[fx.id].switch.Activated:Connect(function()
 			shopPress(fx)
 		end)
 	end
