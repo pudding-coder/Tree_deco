@@ -30,7 +30,9 @@
         "Cook": { "$className": "RemoteFunction" },
         "FoodEvent": { "$className": "RemoteEvent" },
         "ThrowSnowball": { "$className": "RemoteEvent" },
-        "SnowballEvent": { "$className": "RemoteEvent" }
+        "SnowballEvent": { "$className": "RemoteEvent" },
+        "Prank": { "$className": "RemoteFunction" },
+        "PrankEvent": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": {

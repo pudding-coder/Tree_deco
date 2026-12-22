@@ -18,6 +18,8 @@ local TreeFxMotion = require(script.Parent.TreeFxMotion)
 local BoothTrain = require(script.Parent.BoothTrain)
 local SnowballUI = require(script.Parent.SnowballUI)
 local IceWater = require(script.Parent.IceWater)
+local PrankFx = require(script.Parent.PrankFx)
+local PrankUI = require(script.Parent.PrankUI)
 
 Music.Start()
 TraitAnimator.Start()
@@ -35,9 +37,11 @@ TreeFxMotion.Start() -- 상점 트리 효과 움직임 (고양이 산책, 나비
 BoothTrain.Start() -- 업그레이드 부스 둘레를 도는 작은 기차
 IceWater.Start() -- 빙어 낚시 얼음 구멍의 빙어·물결
 SnowballUI.Start() -- 눈뭉치 조준·던지기, 날아가는 모습
+task.spawn(PrankFx.Start) -- 트리 장난 효과 (불·뒤집기·휴지·물)
+PrankUI.Start() -- 트리 장난 버튼 (집기·쓰기·물 담기)
 
--- 아래 도구 칸(Backpack)을 숨긴다. 이 게임의 도구는 트리 장식을 잡을 때 생기는 보이지 않는 사본뿐이라
--- 칸이 보이면 눌러서 내려놓거나 다시 들 수 있어 헷갈린다. 나중에 들고 다니는 도구를 넣으면 이 줄을 지운다
+-- 아래 도구 칸(Backpack)을 숨긴다. 이 게임의 도구는 트리 장식을 잡을 때 생기는 보이지 않는 사본과
+-- 장난 아이템(서버 PrankService가 바로 손에 쥐여 준다)뿐이라, 칸이 보이면 눌러서 내려놓을 수 있어 헷갈린다
 game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Backpack, false)
 -- 오른쪽 위 플레이어 목록을 숨긴다. 그 자리에 코인 칸과 메뉴가 있어 겹친다 (코인은 코인 칸에 보인다)
 -- 다시 보이게 하려면 이 줄을 지운다

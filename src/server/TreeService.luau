@@ -624,6 +624,7 @@ local function buildPlot(index: number)
 		})
 		base = cframe * CFrame.new(0, 1, 0)
 	end
+	model:SetAttribute("Base", base) -- 트리 밑동 바닥 가운데 (장난 시스템: PrankService·PrankFx)
 	if treeTemplate then
 		local tree = treeTemplate:Clone()
 		tree.Name = "Tree"

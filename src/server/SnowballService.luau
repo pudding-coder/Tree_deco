@@ -182,7 +182,7 @@ local function refreshHand(player: Player)
 	if not character then
 		return
 	end
-	local want = countOf(player) > 0 and rootOf(player) ~= nil and character:GetAttribute("HeldStack") == nil
+	local want = countOf(player) > 0 and rootOf(player) ~= nil and character:GetAttribute("HeldStack") == nil and character:GetAttribute("PrankItem") == nil
 	local current = character:FindFirstChild(HAND_NAME)
 	if not want then
 		if current then

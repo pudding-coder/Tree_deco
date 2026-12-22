@@ -287,6 +287,23 @@ Config.SNOWBALL_RANGE = 90 -- 겨냥할 수 있는 최대 거리(스터드)
 Config.SNOWBALL_HIT_RADIUS = 2.8 -- 몸통 가운데에서 이 거리 안을 지나가면 맞은 것으로 친다
 
 ----------------------------------------------------------------
+-- 트리 장난 (GAME_RULES.md '트리 장난'). 재미용이라 코인·장식·트리 가치·투표에는 영향이 없고 저장하지 않는다
+----------------------------------------------------------------
+Config.PRANK_COOLDOWN = 60 -- 장난을 한 번 한 뒤 다시 할 수 있을 때까지(초). 불 끄기는 기다리지 않는다
+Config.PRANK_PROTECT_SECONDS = 120 -- 장난이 끝난 트리를 이 시간(초) 동안 지킨다
+Config.PRANK_FIRE_SECONDS = 60 -- 불이 저절로 꺼질 때까지(초)
+Config.PRANK_GRAVITY_SECONDS = 20 -- 뒤집힌 트리가 돌아올 때까지(초)
+Config.PRANK_TISSUE_SECONDS = 30 -- 휴지가 저절로 없어질 때까지(초)
+Config.PRANK_USE_DISTANCE = 12 -- 트리 밑동 가운데에서 이 거리(스터드) 안에서 쓸 수 있다
+Config.PRANK_STAND_DISTANCE = 6 -- 거치대에서 아이템을 집을 수 있는 거리
+Config.PRANK_FILL_DISTANCE = 8 -- 얼음 구멍에서 물을 담을 수 있는 거리
+Config.PRANK_SPLASH_DISTANCE = 8 -- 다른 사람에게 물을 뿌릴 수 있는 거리
+Config.PRANK_DISTANCE_SLACK = 4 -- 서버가 거리를 검사할 때 더 봐주는 거리 (움직이는 중의 차이)
+Config.PRANK_FIRE_GROW_SECONDS = 12 -- 작은 불꽃이 다 커질 때까지(초)
+Config.PRANK_CHAR_START = 9 -- 불이 붙고 이만큼 뒤부터 트리가 그을린다(초)
+Config.PRANK_CHAR_SECONDS = 14 -- 완전히 그을릴 때까지 걸리는 시간(초)
+
+----------------------------------------------------------------
 -- 로벅스
 -- 가격(_PRICE)은 화면 표시·문서용이다. 실제 결제 가격은 Roblox 크리에이터 대시보드에서
 -- 게임패스·개발자 상품마다 정하므로, 가격을 바꿀 때는 대시보드와 이 파일을 같이 고친다.

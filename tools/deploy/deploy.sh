@@ -135,6 +135,12 @@ if [[ -n "${BOOTH_YARDS:-}" ]]; then
   "$LUNE" run tools/deploy/place_booth_yards.luau "$BASE" "$NEXT" "$BOOTH_YARDS" assets/models/map
   BASE="$NEXT"
 fi
+# 트리 장난 아이템과 거치대 (선택): PRANKS=build/models (tools/deploy/place_pranks.luau)
+if [[ -n "${PRANKS:-}" ]]; then
+  NEXT="$OUT/withpranks-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_pranks.luau "$BASE" "$NEXT" "$PRANKS" assets/models/map/PrankItems.json
+  BASE="$NEXT"
+fi
 # 상점 트리 효과 모델 넣기 (선택): TREE_EFFECTS=assets/models/tree_effects (tools/deploy/insert_tree_effects.luau)
 if [[ -n "${TREE_EFFECTS:-}" ]]; then
   NEXT="$OUT/witheffects-$STAMP.rbxl"
