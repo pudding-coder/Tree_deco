@@ -1,4 +1,4 @@
-"""광장 마켓 부스 네 개의 둘레 눈밭을 꽉 채우는 장식을 만든다 (룰렛: 사탕, 트리효과: 오너먼트, 업그레이드: 장난감+기차, 물약: 마법).
+"""광장 마켓 부스 다섯 개의 둘레 눈밭을 꽉 채우는 장식을 만든다 (룰렛: 사탕, 트리효과: 오너먼트, 업그레이드: 장난감+기차, 물약: 마법, 리더보드: 시상식).
 
 실행 (PyPI의 bpy 모듈. 부스마다 따로 돌리면 빠르다):
   python tools/blender/make_booth_yards.py -- <저장할 폴더> [--only Roulette,Potion] [--render <미리보기 폴더>]
@@ -25,7 +25,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(argv[0] if argv and not argv[0].startswith("--") else "assets/models/map")
-ONLY = argv[argv.index("--only") + 1].split(",") if "--only" in argv else ["Roulette", "TreeFx", "Upgrade", "Potion"]
+ONLY = argv[argv.index("--only") + 1].split(",") if "--only" in argv else ["Roulette", "TreeFx", "Upgrade", "Potion", "Leaderboard"]
 RENDER = os.path.abspath(argv[argv.index("--render") + 1]) if "--render" in argv else None
 LANE = 4.6  # 가운데 길 반쪽 폭
 MAX_H = 12.8  # 별 기둥 전구 줄(가장 낮은 곳 12.9) 아래
@@ -78,6 +78,19 @@ ITEMS = {
     "stone_star": (Y.stone_star, 0.0, None),
     "wood_disc": (Y.wood_disc, 0.0, None),
     "flake_disc": (Y.flake_disc, 0.0, None),
+    "trophy": (Y.trophy, 2.2, (3.6, 3.6, 8)),
+    "medal": (Y.medal, 1.7, (3.2, 1.2, 6)),
+    "crown_stand": (Y.crown_stand, 1.6, (2.5, 2.5, 4)),
+    "banner_pole": (Y.banner_pole, 1.0, (1.1, 1.1, 9)),
+    "spotlight": (Y.spotlight, 0.95, (1.4, 1.4, 3.5)),
+    "popper": (Y.popper, 1.2, (1.5, 1.6, 3)),
+    "balloons": (Y.balloons, 1.3, (1.7, 1.7, 1.6)),
+    "bleachers": (Y.bleachers, 2.4, (4.7, 2.8, 2.6)),
+    "trumpeter": (Y.trumpeter, 1.6, (2.6, 2.4, 7)),
+    "fan": (Y.fan, 0.85, (1.0, 1.0, 1.9)),
+    "rosette": (Y.rosette, 0.8, (0.5, 0.5, 3)),
+    "star_post": (Y.star_post, 0.75, (0.7, 0.7, 4)),
+    "medal_disc": (Y.medal_disc, 0.0, None),
 }
 
 
@@ -415,7 +428,54 @@ def yard_potion():
     return y
 
 
-YARDS = {"Roulette": yard_roulette, "TreeFx": yard_treefx, "Upgrade": yard_upgrade, "Potion": yard_potion}
+# ================================================================ 리더보드: 시상식 축제
+def yard_leaderboard():
+    # 왼쪽 앞에 길, 오른쪽에 트리효과 부스 눈밭이 있어 다른 부스보다 좁다. 부스 모델 자리는 눈 더미까지 ±19.4 x ±13.3
+    y = Yard("Leaderboard", 21.5, 21.5, 19.5, 20, (19.0, 12.6, 12.6), 55)
+    for px, py in ((0.1, -14.6), (-0.5, -18.4), (0, 14.6), (0.5, 18.6)):
+        y.put("medal_disc", px, py, r=1.8)
+    for a0, a1 in ((286, 327), (213, 254), (33, 74), (106, 147)):
+        y.fence(a0, a1)
+    y.corners([(15.6, 5.0, 12.2), (15.8, 1.2, 12.2)], [(36, 10.8), (144, 10.4)])
+    for f in (1, -1):  # 앞(1)과 뒤(-1)는 180도 돌린 같은 배치, 색과 순서만 다르다
+        t = 0 if f > 0 else 180
+        P = lambda name, x, yy, rot=0, **kw: y.put(name, f * x, f * yy, rot + t, **kw)
+        P("trumpeter", -7.3, -14.4, 14, h=7.0, coat="CandyRed" if f > 0 else "Navy", flag="Green" if f > 0 else "CandyRed")
+        P("trumpeter", 7.3, -14.4, -14, h=7.0, coat="Green" if f > 0 else "CandyRed", flag="CandyRed" if f > 0 else "Navy")
+        P("medal", -10.9, -15.6, 10, tol=True)
+        P("crown_stand", 10.8, -15.6, 0, s=1.05, tol=True)
+        P("bleachers", -14.6, -13.4, 48, s=0.86, seed=0 if f > 0 else 2, tol=True)
+        P("bleachers", 14.6, -13.4, -48, s=0.86, seed=1 if f > 0 else 3, tol=True)
+        P("banner_pole", -11.3, -12.4, 0, h=9.6, color="CandyRed", tol=True)
+        P("banner_pole", 11.3, -12.4, 0, h=9.6, color="Green", mark="tree", tol=True)
+        P("spotlight", -6.6, -17.5, 196, s=0.95, tol=True)
+        P("spotlight", 6.6, -17.5, 164, s=0.95, tol=True)
+        P("balloons", -18.3, -8.6, 0, seed=1 + f, tol=True)
+        P("balloons", 18.3, -8.6, 0, seed=4 + f, tol=True)
+        y.light(f * -11, f * -14.5, 6.5, 14, 1.0)
+        y.light(f * 11, f * -14.5, 6.5, 14, 1.0)
+        for sx in (-1, 1):  # 기둥에서 깃대로 세모 깃발 줄
+            x, yy = y.edge(math.radians(308 if sx * f > 0 else 232) if f > 0 else math.radians(52 if sx * f > 0 else 128), 0.955)
+            Y.bunting(y.b, (x, yy, 8.4), (f * sx * 11.3, f * -12.4, 8.0), 0.8)
+    for sx in (-1, 1):  # 옆: 큰 우승컵
+        y.put("trophy", sx * 18.5, 0, sx * 90, h=8.2, tol=True)
+        y.put("star_post", sx * 20.2, -3.5, tol=True)
+        y.put("star_post", sx * 20.2, 3.5, tol=True, c0="Green")
+        y.put("popper", sx * 19.6, -5.9, sx * 80, seed=1 + sx, s=0.85, tol=True)
+        y.put("popper", sx * 19.6, 5.9, sx * 100, seed=5 + sx, s=0.85, color="Green", tol=True)
+        y.light(sx * 20.6, 0, 5, 13, 1.0)
+    y.fill([("rosette", {"n": SEED}), ("gift", {"style": STYLE}), ("fan", {"kind": lambda r: r.choice(Y.FANS), "scarf": lambda r: r.choice(Y.PARTY[:3]), "flag": lambda r: r.choice(Y.PARTY)}),
+            ("star_post", {"h": 3.0, "c0": lambda r: r.choice(("CandyRed", "Green"))}), ("drum", {}), ("poinsettia", {"seed": SEED})], 26, k=0.9, smin=0.7, smax=0.95)
+    y.fill([("clump", {"seed": SEED, "r": 0.8})], 16, k=0.92, smin=0.5, smax=0.85)
+    for px, py in ((0, -16.5), (0, 16.5)):  # 길 위에 떨어진 색종이
+        y.b.m = T(px, py, 0) @ S(1.5, 0.9, 1)
+        Y.confetti(y.b, 60, 3.6, 0.03, 0.06, seed=int(py))
+        y.b.m = Matrix.Identity(4)
+    y.rim()
+    return y
+
+
+YARDS = {"Leaderboard": yard_leaderboard, "Roulette": yard_roulette, "TreeFx": yard_treefx, "Upgrade": yard_upgrade, "Potion": yard_potion}
 
 
 # ================================================================ 저장
@@ -486,7 +546,8 @@ def build(kind):
 # ================================================================ 미리보기
 def preview(kind, yard):
     scene = bpy.context.scene
-    with bpy.data.libraries.load(os.path.join(K.ROOT, "assets/models/map/MarketBooths2.blend")) as (src, dst):
+    src_file = "LeaderboardBooth.blend" if kind == "Leaderboard" else "MarketBooths2.blend"  # 리더보드 부스는 make_leaderboard_booth.py가 만든다
+    with bpy.data.libraries.load(os.path.join(K.ROOT, "assets/models/map", src_file)) as (src, dst):
         dst.objects = [n for n in src.objects if n.startswith("Booth2" + kind)]
     for o in dst.objects:
         scene.collection.objects.link(o)

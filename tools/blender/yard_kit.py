@@ -1259,6 +1259,318 @@ def flake_disc(b, r=1.9):
 
 
 # ---------------------------------------------------------------- 기차 (앞 -Y, 바퀴 밑이 z = 0)
+# ---------------------------------------------------------------- 리더보드: 시상식 축제
+COLORS.update({"TrGold": (250, 192, 60), "TrGoldDark": (204, 140, 34), "TrSilver": (212, 218, 232), "TrBronze": (216, 134, 80),
+               "FanGrey": (150, 156, 176), "FanFox": (232, 128, 58)})
+MATERIAL.update({"TrGold": "Metal", "TrGoldDark": "Metal", "TrSilver": "Metal", "TrBronze": "Metal", "FanGrey": "Fabric", "FanFox": "Fabric"})
+UP = lambda: rot_x(PI / 2)  # z축으로 돌린 그릇·원판을 앞(-Y)을 보게 세운다
+PARTY = ("CandyRed", "RibbonGold", "Green", "CandyWhite", "CandyBlue", "CandyPink")
+
+
+def laurel(b, c, r, color="TrGold", n=8, leaf=0.3):
+    """월계수: 아래에서 양쪽으로 올라가는 잎. c는 가운데, 앞이 -Y."""
+    for sx in (-1, 1):
+        arc = [(-PI / 2 + sx * (0.12 + 2.35 * i / 8)) for i in range(9)]
+        b.tube(color, [(c[0] + math.cos(a) * r, c[1], c[2] + math.sin(a) * r) for a in arc], leaf * 0.16, seg=4)
+        for i in range(n):
+            a = -PI / 2 + sx * (0.3 + 2.15 * i / (n - 1))
+            for side in (-1, 1):
+                q = r + side * leaf * 0.55
+                b.sphere(color, (c[0] + math.cos(a) * q, c[1] - 0.03, c[2] + math.sin(a) * q), leaf, seg=4, rings=3, scale=(0.4, 0.25, 1.0),
+                         matrix=rot_y(-(a + sx * PI / 2 - sx * side * 0.5) + PI / 2))
+
+
+def trophy(b, h=8.0, color="TrGold", dark="TrGoldDark", base=True, detail=1.0):
+    """큰 우승컵: 빨간 받침, 손잡이 둘, 앞뒤 별과 월계수, 리본."""
+    keep = b.m.copy()
+    b.m = b.m @ S(h / 8.0)
+    sg = max(10, int(22 * detail))
+    if base:
+        b.lathe("CandyRed", [(1.75, 0), (1.75, 0.95), (1.6, 1.05)], sg)
+        for z in (0.1, 0.9):
+            b.lathe(color, [(1.76, z - 0.1), (1.86, z - 0.06), (1.86, z + 0.06), (1.76, z + 0.1)], sg)
+        b.lathe("Snow", [(1.7, 1.0), (1.78, 1.1), (1.6, 1.3), (0.9, 1.4)], sg)
+    b.lathe(dark, [(1.15, 1.2), (1.15, 1.6), (0.95, 1.72), (0.6, 1.8)], sg)
+    b.lathe(color, [(0.62, 1.78), (0.4, 2.1), (0.3, 2.7), (0.36, 2.95), (0.62, 3.05), (0.62, 3.2), (0.34, 3.3), (0.6, 3.6), (1.25, 4.1),
+                    (1.7, 4.9), (1.95, 6.0), (2.05, 7.1), (2.2, 7.3), (2.2, 7.45), (1.98, 7.45), (1.85, 7.1), (0.0, 6.9)], sg)
+    for sx in (-1, 1):
+        b.tube(color, [(sx * x, 0, z) for x, z in ((1.9, 6.85), (2.5, 7.05), (3.0, 6.7), (3.05, 6.0), (2.7, 5.3), (2.15, 4.85), (1.6, 4.75))], 0.17, seg=7)
+        b.sphere(color, (sx * 3.08, 0, 6.35), 0.27, seg=7, rings=5)
+    for f in ((0, PI) if detail >= 1 else (0,)):
+        m = b.m.copy()
+        b.m = m @ rot_z(f)
+        K.star3d(b, (0, -1.98, 5.75), 0.72, 0.3, "CandyWhite")
+        laurel(b, (0, -1.98, 5.7), 1.1, dark, n=6, leaf=0.28)
+        bow(b, (0, -0.5, 3.1), 0.8)
+        b.m = m
+    for i in range(int(9 * detail)):  # 컵에 담긴 별과 공
+        a = i * 2.4
+        b.sphere(PARTY[i % 6], (math.cos(a) * 1.2, math.sin(a) * 1.2, 7.25), 0.5, seg=8, rings=5)
+    K.star3d(b, (0, 0, 8.25), 0.95, 0.4, "GlowWarm", facing=PI / 4)
+    b.m = keep
+    if base:
+        clump(b, 1.6 * h / 8, seed=3, n=4, h=0.35)
+
+
+def medal(b, n="1", color="TrGold", dark="TrGoldDark", ribbon=("CandyRed", "CandyWhite"), r=1.65):
+    """큰 메달 판: 받침, 리본 두 갈래, 숫자와 월계수 (앞뒤 같은 모양)."""
+    b.rbox("WoodDark", (0, 0, 0.3), (2.6, 1.3, 0.6), 0.1, seg=1)
+    b.rbox("Snow", (0, 0, 0.62), (2.7, 1.4, 0.24), 0.11)
+    b.cylinder("Wood", (0, 0.0, 0.5), (0, 0.0, 6.3), 0.15, seg=7)
+    b.rbox("Wood", (0, 0, 6.2), (3.0, 0.3, 0.3), 0.08, seg=1)
+    b.rbox("Snow", (0, 0, 6.42), (3.1, 0.44, 0.24), 0.11)
+    z = r + 0.95
+    for sx in (-1, 1):
+        for k, (w, c, d) in enumerate(((0.95, ribbon[0], 0.34), (0.34, ribbon[1], 0.4))):
+            x0, x1 = 0.22 * sx, 0.98 * sx
+            o = [(x0 - w / 2, z + r * 0.7), (x0 + w / 2, z + r * 0.7), (x1 + w / 2, 6.2), (x1 - w / 2, 6.2)]
+            b.plate(c, o, d + 0.02 * (sx > 0), bevel=0)
+    b.lathe(dark, [(0, -0.3), (r * 0.98, -0.3), (r * 1.04, -0.2), (r * 1.04, 0.2), (r * 0.98, 0.3), (0, 0.3)], 26, T(0, 0, z) @ UP())
+    for f in (0, PI):
+        m = b.m.copy()
+        b.m = m @ rot_z(f)
+        b.lathe(color, [(r * 0.96, 0.28), (r * 0.94, 0.42), (r * 0.82, 0.42), (r * 0.8, 0.32), (0, 0.32)], 26, T(0, 0, z) @ UP())
+        tm = K.text_mesh(n, r * 1.05, 0.1)
+        b.merge("CandyWhite", tm, T(0, -0.38, z + 0.05) @ rot_x(PI / 2))
+        tm.free()
+        laurel(b, (0, -0.36, z), r * 0.64, dark, n=6, leaf=0.2)
+        b.m = m
+    clump(b, 1.2, seed=ord(n[0]), n=3, h=0.4)
+
+
+def crown_stand(b, h=5.0):
+    """빨간 방석 위 왕관."""
+    b.lathe("CandyRed", [(1.3, 0), (1.3, 0.35), (0.85, 0.55), (0.7, 0.9), (0.7, 1.7), (0.95, 2.0), (1.25, 2.1), (1.25, 2.35), (0, 2.35)], 8)
+    for r, z in ((1.33, 0.32), (0.74, 1.3), (1.28, 2.22)):
+        b.lathe("TrGold", [(r - 0.04, z - 0.1), (r + 0.06, z - 0.06), (r + 0.06, z + 0.06), (r - 0.04, z + 0.1)], 8)
+    b.rbox("CandyRed", (0, 0, 2.68), (2.5, 2.5, 0.66), 0.32, rot_z(PI / 8), seg=2)
+    for i in range(4):
+        a = PI / 8 + PI / 4 + i * PI / 2
+        b.sphere("TrGold", (math.cos(a) * 1.65, math.sin(a) * 1.65, 2.62), 0.18, seg=6, rings=4)
+        b.cylinder("RibbonGold", (math.cos(a) * 1.65, math.sin(a) * 1.65, 2.6), (math.cos(a) * 1.7, math.sin(a) * 1.7, 2.1), 0.1, seg=5, r2=0.17)
+    b.lathe("TrGold", [(0.95, 3.0), (1.05, 3.05), (1.05, 3.35), (0.98, 3.42), (0.9, 3.35), (0.9, 3.0)], 20)
+    b.lathe("Ribbon", [(0.9, 3.2), (0.98, 3.7), (0.8, 4.1), (0.35, 4.3), (0, 4.32)], 14)
+    for i in range(8):
+        a = 2 * PI * i / 8
+        m = rot_z(a) @ T(0, -1.02, 3.3)
+        b.plate("TrGold", [(-0.38, 0), (0.38, 0), (0.12, 0.62), (0, 0.95), (-0.12, 0.62)], 0.12, m @ rot_x(0.14), bevel=0.03, seg=1)
+        b.sphere("CandyWhite" if i % 2 else "BulbRed", tuple(m @ Vector((0, 0.13, 1.02))), 0.14, seg=7, rings=5)
+        b.sphere(("BulbRed", "BulbGreen", "BulbBlue")[i % 3], tuple(m @ Vector((0, -0.05, -0.1))), 0.12, seg=6, rings=4)
+    b.sphere("TrGold", (0, 0, 4.42), 0.22, seg=8, rings=6)
+    clump(b, 1.3, seed=8, n=3, h=0.35)
+
+
+def banner_pole(b, h=9.6, color="CandyRed", mark="star"):
+    """금 별이 달린 높은 깃대와 긴 깃발 (앞뒤 같은 무늬)."""
+    b.lathe("StoneDark", [(0.75, 0), (0.75, 0.3), (0.45, 0.5), (0.25, 0.6)], 10)
+    b.cylinder("TrGold", (0, 0, 0.4), (0, 0, h - 0.5), 0.15, seg=8)
+    b.sphere("TrGold", (0, 0, h - 0.5), 0.26, seg=8, rings=6)
+    K.star3d(b, (0, 0, h + 0.15), 0.62, 0.28, "GlowWarm")
+    b.cylinder("TrGold", (-1.25, 0, h - 1.3), (1.25, 0, h - 1.3), 0.1, seg=6)
+    top, bot, w = h - 1.35, h - 6.0, 1.08
+    o = [(-w, top), (-w, bot), (0, bot + 0.75), (w, bot), (w, top)]
+    b.plate("RibbonGold", o, 0.42, T(0, 0, 0), bevel=0)
+    k = 0.84
+    zc = (top + bot) / 2 + 0.15
+    b.plate(color, [(x * k, zc + (z - zc) * 0.93) for x, z in o], 0.5, bevel=0)
+    for sx in (-1, 1):
+        b.sphere("TrGold", (sx * 1.3, 0, h - 1.3), 0.17, seg=6, rings=4)
+        b.sphere("TrGold", (sx * w, 0, bot - 0.1), 0.15, seg=6, rings=4)
+    for f in (0, PI):
+        m = b.m.copy()
+        b.m = m @ rot_z(f)
+        if mark == "star":
+            K.star3d(b, (0, -0.26, zc + 0.75), 0.6, 0.14, "TrGold")
+        else:
+            for i in range(3):
+                z, r = zc + 0.2 + i * 0.42, 0.62 - i * 0.14
+                b.plate("TrGold", [(-r, z), (r, z), (0, z + 0.75)], 0.1, T(0, -0.27 - 0.03 * i, 0), bevel=0)
+        laurel(b, (0, -0.28, zc + 0.75), 0.8, "TrGold", n=5, leaf=0.17)
+        b.m = m
+    clump(b, 1.0, seed=int(h * 3), n=3, h=0.4)
+
+
+def spotlight(b):
+    """시상대를 비추는 무대 조명 (앞 = 비추는 쪽)."""
+    for i in range(3):
+        a = PI / 2 + 2 * PI * i / 3
+        b.cylinder("Black2", (0, 0, 1.9), (math.cos(a) * 0.95, math.sin(a) * 0.95, 0), 0.09, seg=6)
+    b.cylinder("Black2", (0, 0, 1.2), (0, 0, 2.5), 0.11, seg=6)
+    m = T(0, 0, 2.95) @ rot_x(PI / 2 - 0.5)  # 살짝 위로
+    b.lathe("Black2", [(0, -0.85), (0.45, -0.8), (0.6, -0.5), (0.66, 0.5), (0.76, 0.75), (0.7, 0.75), (0.62, 0.55)], 14, m)
+    b.lathe("TrGold", [(0.66, 0.36), (0.72, 0.4), (0.72, 0.52), (0.67, 0.55)], 14, m)
+    b.lathe("GlowWarm", [(0.66, 0.6), (0.4, 0.68), (0, 0.7)], 14, m)
+    for sx in (-1, 1):
+        b.rbox("Black2", (sx * 0.78, 0, 2.7), (0.1, 0.3, 0.9), 0.04, seg=1)
+        b.rbox("Black2", tuple(m @ Vector((sx * 0.86, 0, 1.0))), (0.06, 1.0, 0.7), 0.02, rot_x(PI / 2 - 0.5) @ rot_y(sx * 0.45), seg=1)
+    b.dome("Snow", (0, 0.1, 3.5), 0.55, 0.5, 0.22, seed=2)
+
+
+def confetti(b, n, spread, z0, z1, seed=0, size=0.24):
+    rnd = random.Random(seed)
+    for i in range(n):
+        x, y, z = rnd.uniform(-1, 1) * spread, rnd.uniform(-1, 1) * spread, rnd.uniform(z0, z1)
+        rot = rot_z(rnd.uniform(0, 6)) @ rot_x(rnd.uniform(-1.2, 1.2) if z1 > 0.3 else 0)
+        b.cbox(PARTY[i % 6], (x, y, z), (size, size * 0.6, 0.05), rot)
+
+
+def popper(b, seed=0, color="CandyRed"):
+    """축포: 줄무늬 고깔에서 리본과 색종이가 터져 나온다."""
+    b.rbox("Wood", (0, 0.2, 0.25), (1.3, 1.5, 0.5), 0.08, seg=1)
+    m = T(0, 0.35, 0.5) @ rot_x(0.42)
+    b.lathe(color, [(0.12, 0), (0.95, 2.6)], 14, m)
+    for t in (0.25, 0.55, 0.85):
+        r = 0.12 + 0.83 * t
+        b.lathe("RibbonGold", [(r + 0.0, 2.6 * t - 0.12), (r + 0.06, 2.6 * t - 0.1), (r + 0.1, 2.6 * t + 0.12), (r + 0.04, 2.6 * t + 0.14)], 14, m)
+    b.lathe("TrGold", [(0.93, 2.5), (1.08, 2.55), (1.08, 2.72), (0.9, 2.72), (0.7, 2.5), (0, 2.45)], 14, m)
+    rnd = random.Random(seed)
+    for i in range(6):
+        a = 2 * PI * i / 6 + seed
+        ln = rnd.uniform(1.8, 2.8)
+        pts = []
+        for j in range(12):
+            t = j / 11
+            out = 0.3 + t * 1.15
+            w = 0.2 * math.sin(t * 13 + i)
+            pts.append(m @ Vector((math.cos(a) * out - math.sin(a) * w, math.sin(a) * out + math.cos(a) * w, 2.5 + ln * math.sin(t * 2.2) * 0.9)))
+        b.tube(PARTY[i], pts, 0.07, seg=4)
+    for i in range(16):
+        a, r, z = rnd.uniform(0, 6.3), rnd.uniform(0.1, 1.5), rnd.uniform(3.0, 5.0)
+        b.cbox(PARTY[i % 6], tuple(m @ Vector((math.cos(a) * r, math.sin(a) * r, z))), (0.26, 0.16, 0.05), rot_z(a) @ rot_x(r))
+    for i in range(2):
+        K.star3d(b, tuple(m @ Vector((-0.5 + i, 0, 4.0 + i * 0.7))), 0.34, 0.14, "GlowWarm")
+    clump(b, 1.0, seed=seed, n=3, h=0.35)
+
+
+def balloons(b, seed=0, colors=("CandyRed", "TrGold", "Green", "CandyWhite", "CandyRed", "Teal", "TrGold")):
+    """선물에 묶인 풍선 다발."""
+    gift(b, 1.7, 1.7, 1.4, seed % 6)
+    rnd = random.Random(seed)
+    for i, c in enumerate(colors):
+        a = 2 * PI * i / (len(colors) - 1)
+        r = 0 if i == len(colors) - 1 else 1.25
+        z = 8.9 if r == 0 else 6.4 + (i % 2) * 1.15 + rnd.uniform(-0.2, 0.2)
+        x, y = math.cos(a) * r, math.sin(a) * r
+        b.sphere(c, (x, y, z), 0.88, seg=11, rings=7, scale=(1, 1, 1.18))
+        b.cylinder(c, (x, y, z - 1.2), (x, y, z - 1.0), 0.17, seg=6, r2=0.05)
+        b.tube("CandyWhite", [(x, y, z - 1.15), (x * 0.45, y * 0.45, z * 0.5), (0, 0, 1.7)], 0.03, seg=3)
+
+
+def fan(b, kind="penguin", scarf="CandyRed", s=1.0, flag=None):
+    """응원하는 작은 동물 (키 약 2.2)."""
+    keep = b.m.copy()
+    b.m = b.m @ S(s)
+    body, belly, ear = {"penguin": ("Black2", "CandyWhite", None), "bear": ("BearBrown", "BearLight", "round"), "bunny": ("CandyWhite", "Blush", "long"),
+                        "fox": ("FanFox", "CandyWhite", "point"), "cat": ("FanGrey", "CandyWhite", "point")}[kind]
+    b.sphere(body, (0, 0, 0.72), 0.68, seg=9, rings=6, scale=(1, 0.9, 1.08))
+    b.sphere(belly, (0, -0.2, 0.7), 0.52, seg=8, rings=5, scale=(1, 0.9, 1.05))
+    b.sphere(body, (0, 0, 1.72), 0.58, seg=9, rings=6, scale=(1.08, 0.98, 0.95))
+    if kind == "penguin":
+        for sx in (-1, 1):
+            b.sphere(belly, (sx * 0.22, -0.3, 1.74), 0.32, seg=8, rings=5, scale=(1, 0.95, 1.1))
+        b.cylinder("Carrot", (0, -0.55, 1.62), (0, -0.88, 1.58), 0.14, seg=6, r2=0.02)
+    else:
+        b.sphere("CandyWhite" if kind != "bear" else belly, (0, -0.46, 1.58), 0.24, seg=7, rings=5, scale=(1.2, 0.8, 0.8))
+        b.sphere("Black2", (0, -0.65, 1.66), 0.08, seg=5, rings=4)
+    for sx in (-1, 1):
+        b.sphere("Black2", (sx * 0.24, -0.56 - 0.04 * (kind == "penguin"), 1.82), 0.075, seg=5, rings=3)
+        b.sphere("Carrot" if kind == "penguin" else body, (sx * 0.3, -0.35, 0.1), 0.22, seg=6, rings=4, scale=(1, 1.5, 0.6))
+        b.cylinder(body, (sx * 0.55, 0, 1.05), (sx * 0.98, -0.12, 1.75), 0.2, seg=7, r2=0.13)  # 번쩍 든 팔
+        if ear == "round":
+            b.sphere(body, (sx * 0.42, 0, 2.2), 0.22, seg=7, rings=5, scale=(1, 0.6, 1))
+        elif ear == "long":
+            b.sphere(body, (sx * 0.24, 0, 2.6), 0.18, seg=7, rings=6, scale=(1, 0.6, 2.8), matrix=rot_y(sx * 0.16))
+        elif ear == "point":
+            b.cylinder(body, (sx * 0.36, 0, 2.05), (sx * 0.46, 0, 2.55), 0.24, seg=4, r2=0.02)
+    b.lathe(scarf, [(0.42, 1.18), (0.58, 1.22), (0.58, 1.36), (0.42, 1.42)], 10)
+    b.rbox(scarf, (0.28, -0.56, 0.98), (0.24, 0.12, 0.6), 0.05, seg=1)
+    if flag:
+        b.cylinder("WoodLight", (0.98, -0.12, 1.45), (1.12, -0.12, 3.05), 0.05, seg=5)
+        b.plate(flag, [(1.1, 2.3), (1.95, 2.5), (1.12, 3.0)], 0.07, T(0, -0.12, 0), bevel=0)
+    b.m = keep
+
+
+FANS = ("penguin", "bear", "bunny", "fox", "cat")
+
+
+def bleachers(b, seed=0):
+    """두 줄 응원석과 동물 관중."""
+    b.rbox("CandyRed", (0, -0.7, 0.35), (4.7, 1.4, 0.7), 0.08, seg=1)
+    b.rbox("Green", (0, 0.7, 0.75), (4.7, 1.4, 1.5), 0.08, seg=1)
+    for y, z in ((-1.4, 0.62), (0.0, 1.42)):
+        b.rbox("TrGold", (0, y, z), (4.76, 0.1, 0.14), 0.03, seg=1)
+    for x in (-1.5, 0, 1.5):
+        K.star3d(b, (x, -1.42, 0.3), 0.22, 0.1, "TrGold")
+    keep = b.m.copy()
+    k = 0
+    for y, z, xs in ((-0.65, 0.7, (-1.45, 0.05, 1.5)), (0.75, 1.5, (-1.5, 0.0, 1.45))):
+        for x in xs:
+            b.m = keep @ T(x, y, z) @ rot_z(((k * 7) % 5 - 2) * 0.1)
+            fan(b, FANS[(k * 2 + seed + k // 5) % 5], PARTY[(k + seed) % 3], 0.82, PARTY[(k + 1) % 6] if k % 2 == 0 else None)
+            k += 1
+    b.m = keep
+    for sx in (-1, 1):
+        b.dome("Snow", (sx * 2.2, 0.3, -0.03), 0.9, 1.2, 0.5, seed=seed + sx + 2)
+
+
+def trumpeter(b, h=7.0, coat="CandyRed", flag="Green"):
+    """나팔 부는 호두까기 병정."""
+    nutcracker(b, h, coat)
+    keep = b.m.copy()
+    b.m = b.m @ S(h / 8.0) @ T(0, -0.85, 5.38) @ rot_x(-0.2)
+    b.cylinder("TrGold", (0, 0, 0), (0, -2.3, 0), 0.1, seg=7)
+    b.lathe("TrGold", [(0.1, 2.1), (0.2, 2.6), (0.42, 2.95), (0.7, 3.15), (0.62, 3.12), (0.15, 2.7)], 14, UP())
+    b.tube("TrGold", [(0, -0.6, 0), (0, -0.75, -0.42), (0, -1.6, -0.42), (0, -1.75, 0)], 0.08, seg=6)
+    b.plate(flag, [(0.45, -0.45), (0.45, -1.75), (1.1, -1.35), (1.75, -1.75), (1.75, -0.45)], 0.1, rot_z(-PI / 2), bevel=0)
+    for sx in (-1, 1):
+        K.star3d(b, (sx * 0.06, -1.1, -0.92), 0.3, 0.1, "TrGold", facing=PI / 2)
+    b.m = keep
+
+
+def rosette(b, n=0, h=2.6):
+    """꽃 리본 상장 팻말."""
+    c = PARTY[n % 5]
+    b.cylinder("CandyWhite", (0, 0, 0), (0, 0, h), 0.09, seg=6)
+    for sx in (-1, 1):
+        b.plate(c, [(sx * 0.05, h), (sx * 0.55, h - 1.45), (sx * 0.32, h - 1.3), (sx * 0.1, h - 1.5)][::sx], 0.1, T(0, -0.08, 0), bevel=0)
+    o = []
+    for i in range(24):
+        a = 2 * PI * i / 24
+        r = 0.86 if i % 2 else 0.7
+        o.append((math.cos(a) * r, h + math.sin(a) * r))
+    b.plate(c, o, 0.24, bevel=0.05, seg=1)
+    b.lathe("CandyWhite", [(0.52, -0.2), (0.56, 0), (0.52, 0.2), (0, 0.2)], 14, T(0, 0, h) @ UP())
+    K.star3d(b, (0, -0.2, h), 0.38, 0.14, "TrGold")
+    clump(b, 0.55, seed=n, n=2, h=0.25)
+
+
+def star_post(b, h=3.6, c0="CandyRed"):
+    """꼭대기에 빛나는 별이 달린 줄무늬 기둥."""
+    striped_post(b, h, c0)
+    K.star3d(b, (0, 0, h + 0.55), 0.72, 0.34, "GlowWarm")
+
+
+def medal_disc(b, r=1.9):
+    b.lathe("TrGoldDark", [(r * 0.98, 0), (r, 0.08), (r * 0.96, 0.24), (r * 0.86, 0.27)], 22)
+    b.lathe("CandyRed", [(r * 0.87, 0.26), (r * 0.6, 0.28), (0, 0.29)], 22)
+    b.add("TrGold", [(x, z, 0.33) for x, z in star_outline(r * 0.62)] + [(0, 0, 0.4)], [(i, (i + 1) % 10, 10) for i in range(10)])
+    for i in range(10):
+        a = 2 * PI * i / 10
+        b.sphere("GlowWarm", (math.cos(a) * r * 0.92, math.sin(a) * r * 0.92, 0.26), 0.11, seg=6, rings=3)
+    b.dome("Snow", (r * 0.85, r * 0.45, -0.02), 0.65, 0.5, 0.33, seed=4)
+
+
+def bunting(b, p0, p1, sag=0.9, gap=1.15, colors=("CandyRed", "RibbonGold", "Green", "CandyWhite")):
+    """세모 깃발 줄."""
+    p0, p1 = Vector(p0), Vector(p1)
+    at = lambda t: p0.lerp(p1, t) - Vector((0, 0, sag * 4 * t * (1 - t)))
+    b.tube("CandyWhite", [at(i / 10) for i in range(11)], 0.045, seg=3)
+    n = max(2, int((p1 - p0).length / gap))
+    face = math.atan2(p1.y - p0.y, p1.x - p0.x)
+    for i in range(n):
+        b.plate(colors[i % len(colors)], [(-0.42, 0), (0, -0.95), (0.42, 0)], 0.07, T(*at((i + 0.5) / n)) @ rot_z(face), bevel=0)
+
+
 def wheels(b, ys, r=0.42, x=0.72, color="CandyRed"):
     for y in ys:
         b.cylinder("Steel", (-x, y, r), (x, y, r), 0.08, seg=6)

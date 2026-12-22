@@ -1,8 +1,8 @@
 --!strict
--- 마켓 부스 네 개 둘레 눈밭에 꾸미기 모델(tools/blender/make_booth_yards.py)을 놓는다. 업그레이드 부스에는 도는 기차도 놓는다.
+-- 마켓 부스 다섯 개 둘레 눈밭에 꾸미기 모델(tools/blender/make_booth_yards.py)을 놓는다. 업그레이드 부스에는 도는 기차도 놓는다.
 --
 -- 사용법: lune run tools/deploy/place_booth_yards.luau <플레이스.rbxl> <결과.rbxl> <모델 폴더> <표 폴더>
---   <모델 폴더>: tools/deploy/upload_models.py로 받은 Yard2Roulette·Yard2TreeFx·Yard2Upgrade·Yard2Potion.rbxm이 든 폴더
+--   <모델 폴더>: tools/deploy/upload_models.py로 받은 Yard2Roulette·Yard2TreeFx·Yard2Upgrade·Yard2Potion·Yard2Leaderboard.rbxm이 든 폴더
 --   <표 폴더>: assets/models/map (Yard2<종류>.json)
 -- 결과: MapDecor.MarketBooths.<부스>.Yard (메시, Collision, 불빛, 업그레이드는 Train).
 -- 여러 번 돌려도 같다(Yard를 지우고 다시 만든다). 부스를 다시 놓으면(place_market_booths2.luau) Yard도 지워지므로 이 스크립트도 다시 돌린다.
@@ -17,9 +17,9 @@ local CFrame = roblox.CFrame
 local Color3 = roblox.Color3
 local Enum = roblox.Enum
 
-local KINDS = { "Roulette", "TreeFx", "Upgrade", "Potion" }
+local KINDS = { "Roulette", "TreeFx", "Upgrade", "Potion", "Leaderboard" }
 local TRAIN_TAG = "BoothTrain" -- src/client/BoothTrain.luau와 같게
-local CLEAR = { Roulette = { 24, 20 }, TreeFx = { 24, 19 }, Upgrade = { 23, 20 }, Potion = { 23, 19 } } -- 입체 눈을 치우는 반쪽 폭·깊이
+local CLEAR = { Roulette = { 24, 20 }, TreeFx = { 24, 19 }, Upgrade = { 23, 20 }, Potion = { 23, 19 }, Leaderboard = { 21, 19 } } -- 입체 눈을 치우는 반쪽 폭·깊이
 
 local basePath, outPath, modelDir, tableDir = process.args[1], process.args[2], process.args[3], process.args[4]
 if not (basePath and outPath and modelDir and tableDir) then
@@ -123,7 +123,7 @@ end
 local pivots = {}
 for _, kind in KINDS do
 	local booth = booths:FindFirstChild("Booth2" .. kind) or fail("Booth2" .. kind .. "가 없습니다")
-	local floor = booth.Collision.Floor
+	local floor = booth.Collision:FindFirstChild("Floor") or booth.Collision.Wall -- 리더보드 부스는 마루 대신 가운데 벽
 	local pivot = floor.CFrame * CFrame.new(0, -floor.Size.Y / 2, 0) -- 부스 바닥 가운데, 앞이 -Z
 	pivots[kind] = pivot
 	local name = "Yard2" .. kind
@@ -232,13 +232,14 @@ for _, kind in KINDS do
 	print(string.format("[%s] 메시 %d개, 충돌 %d개, 불빛 %d개%s", name, #meshes, #info.solids, #info.lights, if train then ", 기차 " .. #info.train.cars .. "칸" else ""))
 end
 
--- 꾸민 자리에 솟은 입체 눈(MapSnow)은 선로·길을 덮으므로 ServerStorage.RemovedByBooths로 옮긴다 (지우지 않는다)
+-- 꾸민 자리에 솟은 입체 눈(MapSnow)은 선로·길을 덮으므로 ServerStorage.RemovedByYards로 옮긴다 (지우지 않는다).
+-- RemovedByBooths에 넣으면 place_market_booths2.luau가 "부스와 안 겹치는 눈"으로 보고 되돌려 놓으므로 따로 둔다
 local moved = 0
 local snow = ws:FindFirstChild("MapSnow")
 if snow then
 	local store = game:GetService("ServerStorage")
-	local keep = store:FindFirstChild("RemovedByBooths") or Instance.new("Folder")
-	keep.Name = "RemovedByBooths"
+	local keep = store:FindFirstChild("RemovedByYards") or Instance.new("Folder")
+	keep.Name = "RemovedByYards"
 	keep.Parent = store
 	for _, d in snow:GetDescendants() do
 		if d:IsA("BasePart") then
@@ -254,7 +255,7 @@ if snow then
 		end
 	end
 end
-print(string.format("[눈] 입체 눈 %d개를 ServerStorage.RemovedByBooths로 옮겼습니다", moved))
+print(string.format("[눈] 입체 눈 %d개를 ServerStorage.RemovedByYards로 옮겼습니다", moved))
 
 fs.writeFile(outPath, roblox.serializePlace(game))
 print("저장: " .. outPath)
