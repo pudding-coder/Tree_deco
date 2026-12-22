@@ -15,6 +15,7 @@ local EatAnim = require(script.Parent.EatAnim)
 local HeldPose = require(script.Parent.HeldPose)
 local SlotReels = require(script.Parent.SlotReels)
 local TreeFxMotion = require(script.Parent.TreeFxMotion)
+local BoothTrain = require(script.Parent.BoothTrain)
 
 Music.Start()
 TraitAnimator.Start()
@@ -29,6 +30,7 @@ EatAnim.Start() -- 포장마차에서 음식을 먹는 동작 (팔을 뻗어 집
 HeldPose.Start() -- 장식을 손에 든 캐릭터의 팔 자세
 SlotReels.Start() -- 룰렛을 돌리면 룰렛 부스 슬롯머신 릴도 같이 돈다
 TreeFxMotion.Start() -- 상점 트리 효과 움직임 (고양이 산책, 나비, UFO)
+BoothTrain.Start() -- 업그레이드 부스 둘레를 도는 작은 기차
 
 -- 아래 도구 칸(Backpack)을 숨긴다. 이 게임의 도구는 트리 장식을 잡을 때 생기는 보이지 않는 사본뿐이라
 -- 칸이 보이면 눌러서 내려놓거나 다시 들 수 있어 헷갈린다. 나중에 들고 다니는 도구를 넣으면 이 줄을 지운다
