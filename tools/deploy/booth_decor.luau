@@ -1,7 +1,6 @@
 --!strict
 -- 광장 둘레 마켓 부스 네 개 둘레 눈밭 꾸미기 (place_market_booths2.luau가 부른다).
--- 지금은 트리효과 부스만 꾸민다 (오너먼트 숲, 짙은 초록·골드·버건디): 크기가 다른 큰 오너먼트, 루돌프, 오너먼트 아치,
--- 별 단 작은 트리, 광장 눈사람·크리스마스 트리·식탁(음식을 올린 것) 복사. 식탁은 이 한 곳에만 둔다.
+-- 지금은 트리효과 부스만 꾸민다: 입구 앞뒤 오너먼트 공 아치와 큰 크리스마스 트리(광장 트리 복사) 하나.
 -- 룰렛·업그레이드·물약 부스 둘레는 사용자 요청으로 비웠다(2026-12-22, 사탕·장난감·마법 정원 꾸밈이 어울리지 않아 뺐다).
 -- 다른 부스를 꾸미려면 THEMES에 부스 이름으로 목록을 더한다.
 --
@@ -53,37 +52,13 @@ end
 
 local THEMES = {}
 
--- 트리효과: 오너먼트 숲
+-- 트리효과: 입구 앞뒤 오너먼트 공 아치와 큰 크리스마스 트리(광장 트리 복사)만 둔다.
+-- 2026-12-22 사용자 요청으로 나머지(큰 오너먼트·오너먼트 공 더미·루돌프·작은 트리·눈사람·음식 올린 식탁)는 뺐다.
+-- 식탁에 음식을 올리는 방법(foods)은 아래 plazaModel에 남아 있다: { plaza = "Festive Table", ..., foods = { { name, x, z, scale } } }
 do
 	local L = {}
 	both(L, { arch = true, bx = 0, by = -11.8 })
-	table.insert(L, { store = ORN1, size = 4.6, bx = -9.6, by = -11.6, yaw = 0 })
-	table.insert(L, { store = ORN2, size = 4.0, bx = 9.6, by = -11.6, yaw = 0 })
-	table.insert(L, { store = ORN3, size = 4.2, bx = 9.6, by = 11.6, yaw = 180 })
-	table.insert(L, { store = ORN4, size = 3.0, bx = -9.6, by = 11.6, yaw = 180 })
-	both(L, { balls = { { -13.0, -15.6, 1.4, BURGUNDY }, { -11.2, -16.9, 1.0, GOLD }, { -14.6, -17.2, 0.8, GREEN } }, bx = 0, by = 0 })
-	both(L, { balls = { { 13.0, -15.6, 1.3, GOLD }, { 14.7, -16.9, 0.9, RED }, { 11.4, -17.2, 0.8, BURGUNDY } }, bx = 0, by = 0 })
-	table.insert(L, { store = REINDEER, h = 6, bx = -18.0, by = -10.4, yaw = 0, pedestal = GOLD })
-	table.insert(L, { store = REINDEER, h = 6, bx = 18.0, by = -10.4, yaw = 0, pedestal = GOLD })
-	table.insert(L, { store = REINDEER, h = 6, bx = -18.0, by = 10.4, yaw = 180, pedestal = GOLD })
-	table.insert(L, { store = REINDEER, h = 6, bx = 18.0, by = 10.4, yaw = 180, pedestal = GOLD })
-	pair(L, { store = TREE1, h = 8, bx = -22.0, by = -3.0, yaw = 0, top = true, lightsOn = true })
-	pair(L, { store = TREE2, h = 8, bx = -22.5, by = 6.5, yaw = 0, top = true, lightsOn = true })
-	table.insert(L, { plaza = "Snowman", bx = 24.5, by = -10.0, yaw = 0 })
 	table.insert(L, { plaza = "Christmas Tree", h = 12, bx = -23.5, by = 15.0 })
-	-- 식탁 위 음식: 광장에 있는 음식 모델을 복사해 원래 식탁 윗면(광장 식탁 기준 좌표)에 올린다
-	table.insert(L, {
-		plaza = "Festive Table",
-		bx = 25.0,
-		by = 14.0,
-		yaw = 0,
-		foods = {
-			{ name = "Christmas Fruitcake", x = -37.0, z = 13.0 },
-			{ name = "Christmas Hot Cocoa", x = -36.7, z = 10.0 },
-			{ name = "christmas food with bowl", x = -37.0, z = 15.9, scale = 0.72 },
-			{ name = "Owens Santa Duck of Christmas", x = -38.1, z = 10.3 },
-		},
-	})
 	THEMES.Booth2TreeFx = L
 end
 

@@ -30,7 +30,7 @@
 | 에셋·맵 꾸미기 팀 매뉴얼(Studio) | `docs/ASSET_GUIDE.md` (Command Bar 스크립트는 `tools/studio/`) |
 | 장식 3D 모델 넣기·바꾸기·방향 맞추기(Studio) | `docs/DECORATION_MODELS.md` (모델은 플레이스 파일의 `ReplicatedStorage.DecorationModels`) |
 | 장식 모델 현황(Creator Store에서 넣은 것·Blender로 만든 것) | `docs/DECORATION_MODEL_STATUS.md` |
-| 광장 둘레 눈밭 마켓 부스(앞뒤 양면 네 개: 룰렛·트리효과·물약·업그레이드, Blender. 룰렛은 슬롯머신 여섯 대와 앉는 의자, 룰렛을 돌리면 릴도 돎(`src/client/SlotReels.luau`). 앞·뒤·안 어디서나 버튼. 둘레 눈밭은 트리효과 부스만 꾸밈(오너먼트 숲 + 광장 눈사람·트리·음식 올린 식탁, `tools/deploy/booth_decor.luau`), 지나는 전구 줄은 처마 끝에 묶음) | `docs/MAP.md` 2-6 (모델 `tools/blender/make_market_booths2.py`, 맵에 넣기 `tools/deploy/place_market_booths2.luau`, 배포 `MARKET_BOOTHS2=build/models`) |
+| 광장 둘레 눈밭 마켓 부스(앞뒤 양면 네 개: 룰렛·트리효과·물약·업그레이드, Blender. 룰렛은 슬롯머신 여섯 대와 앉는 의자, 룰렛을 돌리면 릴도 돎(`src/client/SlotReels.luau`). 앞·뒤·안 어디서나 버튼. 둘레 눈밭은 트리효과 부스에 오너먼트 공 아치와 큰 트리만(`tools/deploy/booth_decor.luau`), 지나는 전구 줄은 처마 끝에 묶음) | `docs/MAP.md` 2-6 (모델 `tools/blender/make_market_booths2.py`, 맵에 넣기 `tools/deploy/place_market_booths2.luau`, 배포 `MARKET_BOOTHS2=build/models`) |
 | 빙어 낚시(얼음 구멍 미니게임·낚시 아이템)·포장마차 요리 버프 | `GAME_RULES.md`의 "빙어 낚시"·"포장마차" (서버 `src/server/FishingService.luau`·`FoodService.luau`, 화면 `src/client/FishingUI.luau`, 확률·가격·요리는 `Config.luau`의 `FISH_ITEMS`·`FOOD_RECIPES`, 요리 이름 `src/shared/Catalog/Foods.luau`) |
 | 포장마차 요리 3D 모델(Blender, 텍스처 구움)·먹는 동작 | `docs/MAP.md` 2-2 "포장마차 요리 모델" (모델 `tools/blender/make_smelt_dishes.py`, 게임 `ReplicatedStorage.FoodModels`, 먹는 동작 `src/client/EatAnim.luau`) |
 | 낚시 아이템 3D 모델(Blender) | `tools/blender/make_fishing_items.py` (`docs/DECORATION_MODEL_STATUS.md`) |
