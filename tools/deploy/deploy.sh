@@ -123,6 +123,12 @@ if [[ -n "${PLOT_LAYOUT:-}" ]]; then
   "$LUNE" run tools/deploy/layout_plot_spots.luau "$BASE" "$NEXT"
   BASE="$NEXT"
 fi
+# 마켓 부스 둘레 꾸미기와 기차 (선택): BOOTH_YARDS=build/models (tools/deploy/place_booth_yards.luau. 부스를 다시 놓았으면 이것도 꼭 같이 준다)
+if [[ -n "${BOOTH_YARDS:-}" ]]; then
+  NEXT="$OUT/withyards-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_booth_yards.luau "$BASE" "$NEXT" "$BOOTH_YARDS" assets/models/map
+  BASE="$NEXT"
+fi
 # 상점 트리 효과 모델 넣기 (선택): TREE_EFFECTS=assets/models/tree_effects (tools/deploy/insert_tree_effects.luau)
 if [[ -n "${TREE_EFFECTS:-}" ]]; then
   NEXT="$OUT/witheffects-$STAMP.rbxl"
