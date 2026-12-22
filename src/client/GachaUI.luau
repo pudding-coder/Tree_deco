@@ -77,7 +77,21 @@ local FRAMES = {
 		fill = true,
 	},
 }
-local DEFAULT_FRAME = "cane" -- panel()에 Frame을 안 주면 쓰는 테두리. "none"이면 예전 모양
+local DEFAULT_FRAME = "cane"
+
+-- 룰렛 창의 금색 슬롯머신 틀 (Creator Store 95758913233385, 오른쪽 손잡이 포함). 릴 3칸을 이 틀의 창 3개에 맞춘다
+-- 원본 그림 549x452 기준 픽셀: windows는 창 3개의 왼쪽·오른쪽 x, top/bottom은 창의 위·아래 y
+-- scaleX: 가로 배율 (세로는 릴 높이에 맞춰 정해진다). 크면 칸이 넓어지고 틀이 창 밖으로 더 나간다
+local SLOT_FRAME = {
+	image = "rbxassetid://77226824233071",
+	size = Vector2.new(549, 452),
+	windows = { { 57, 144 }, { 189, 286 }, { 336, 418 } },
+	top = 176,
+	bottom = 395,
+	scaleX = 1.15,
+	inset = 3, -- 칸을 창보다 이만큼 안쪽으로 (금색 테두리가 보이게)
+	cropLeft = 18, -- 원본 왼쪽 위에 검은 세로줄이 있어 왼쪽 18px은 잘라 쓴다
+} -- panel()에 Frame을 안 주면 쓰는 테두리. "none"이면 예전 모양
 
 local MENU_ICON_SIZE = 40 -- 오른쪽 위 메뉴 버튼 아이콘 크기(픽셀)
 
@@ -448,7 +462,7 @@ local REEL_ROW_H = 74 -- 슬롯 한 칸 높이(픽셀). 칸 안에서 위에서 
 local function buildSlot(gui)
 	local slot = panel({
 		Name = "Slot",
-		Size = UDim2.fromOffset(520, 330),
+		Size = UDim2.fromOffset(520, 358),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -20),
 		Visible = false, -- 룰렛 버튼으로 열고 닫는다
@@ -484,29 +498,46 @@ local function buildSlot(gui)
 		Parent = slot,
 	})
 
-	-- 슬롯 3칸: 등급 · 장식 · 특성
+	-- 슬롯 3칸: 특성 · 크기 · 장식. 금색 슬롯머신 틀(SLOT_FRAME)의 창 3개에 맞춰 놓는다
+	local REELS_TOP = 44
+	local REELS_H = 96
+	local sx = SLOT_FRAME.scaleX
+	local sy = REELS_H / (SLOT_FRAME.bottom - SLOT_FRAME.top)
+	local firstX = SLOT_FRAME.windows[1][1]
+	local reelsW = (SLOT_FRAME.windows[3][2] - firstX) * sx
 	local reels = create("Frame", {
 		Name = "Reels",
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(0, 36),
-		Size = UDim2.new(1, 0, 0, 96),
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, REELS_TOP),
+		Size = UDim2.fromOffset(reelsW, REELS_H),
 		Parent = slot,
 	})
-	create("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
+	-- 틀 그림: 릴 뒤에 놓고(ZIndex 0) 창 위치가 칸과 겹치게 옮긴다. 손잡이는 창 오른쪽 밖으로 나온다
+	create("ImageLabel", {
+		Name = "MachineFrame",
+		BackgroundTransparency = 1,
+		Image = SLOT_FRAME.image,
+		ScaleType = Enum.ScaleType.Stretch,
+		ImageRectOffset = Vector2.new(SLOT_FRAME.cropLeft, 0),
+		ImageRectSize = Vector2.new(SLOT_FRAME.size.X - SLOT_FRAME.cropLeft, SLOT_FRAME.size.Y),
+		Size = UDim2.fromOffset((SLOT_FRAME.size.X - SLOT_FRAME.cropLeft) * sx, SLOT_FRAME.size.Y * sy),
+		Position = UDim2.fromOffset(-(firstX - SLOT_FRAME.cropLeft) * sx, -SLOT_FRAME.top * sy),
+		ZIndex = 0,
 		Parent = reels,
 	})
 	ui.reels = {}
 	ui.reelsFrame = reels
-	local widths = { 0.27, 0.27, 0.46 } -- 장식 이름이 길어서 오른쪽 칸을 넓게
 	for i, title in REEL_TITLES do
 		local cell = create("Frame", {
 			Name = "Reel" .. i,
 			BackgroundColor3 = COLORS.panelLight,
 			BorderSizePixel = 0,
-			Size = UDim2.new(widths[i], -6, 1, 0),
+			Position = UDim2.fromOffset((SLOT_FRAME.windows[i][1] - firstX) * sx + SLOT_FRAME.inset, SLOT_FRAME.inset),
+			Size = UDim2.fromOffset(
+				(SLOT_FRAME.windows[i][2] - SLOT_FRAME.windows[i][1]) * sx - SLOT_FRAME.inset * 2,
+				REELS_H - SLOT_FRAME.inset * 2
+			),
 			LayoutOrder = i,
 			ClipsDescendants = true,
 			Parent = reels,
@@ -584,7 +615,7 @@ local function buildSlot(gui)
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.subText,
 		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 138),
+		Position = UDim2.fromOffset(0, 166),
 		Parent = slot,
 	})
 
@@ -593,7 +624,7 @@ local function buildSlot(gui)
 		Text = "무료 돌리기",
 		Color = COLORS.green,
 		Size = UDim2.new(0.5, -6, 0, 54),
-		Position = UDim2.fromOffset(0, 166),
+		Position = UDim2.fromOffset(0, 194),
 		Parent = slot,
 	})
 	ui.coinButton = button({
@@ -601,7 +632,7 @@ local function buildSlot(gui)
 		Text = "코인 돌리기",
 		Color = COLORS.gold,
 		Size = UDim2.new(0.5, -6, 0, 54),
-		Position = UDim2.new(0.5, 6, 0, 166),
+		Position = UDim2.new(0.5, 6, 0, 194),
 		Parent = slot,
 	})
 
@@ -612,7 +643,7 @@ local function buildSlot(gui)
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.subText,
 		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 228),
+		Position = UDim2.fromOffset(0, 256),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = slot,
 	})
@@ -620,7 +651,7 @@ local function buildSlot(gui)
 		Name = "AutoSell",
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 34),
-		Position = UDim2.fromOffset(0, 246),
+		Position = UDim2.fromOffset(0, 274),
 		Parent = slot,
 	})
 	create("UIListLayout", {
@@ -677,7 +708,7 @@ local function buildSlot(gui)
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.errorText,
 		Size = UDim2.new(1, 0, 0, 20),
-		Position = UDim2.fromOffset(0, 284),
+		Position = UDim2.fromOffset(0, 312),
 		Parent = slot,
 	})
 end
