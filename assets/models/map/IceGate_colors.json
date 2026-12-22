@@ -1,0 +1,180 @@
+{
+ "colors": {
+  "Wood": [
+   142,
+   86,
+   50
+  ],
+  "WoodLight": [
+   172,
+   112,
+   66
+  ],
+  "WoodDark": [
+   92,
+   54,
+   31
+  ],
+  "WoodDeep": [
+   58,
+   35,
+   22
+  ],
+  "Snow": [
+   246,
+   249,
+   255
+  ],
+  "Cream": [
+   255,
+   240,
+   205
+  ],
+  "White": [
+   246,
+   240,
+   232
+  ],
+  "Red": [
+   196,
+   36,
+   44
+  ],
+  "RedDark": [
+   140,
+   24,
+   32
+  ],
+  "Green": [
+   38,
+   120,
+   70
+  ],
+  "Gold": [
+   238,
+   182,
+   58
+  ],
+  "Iron": [
+   40,
+   40,
+   46
+  ],
+  "Garland": [
+   34,
+   96,
+   52
+  ],
+  "GarlandLight": [
+   60,
+   132,
+   70
+  ],
+  "GlowWarm": [
+   255,
+   200,
+   104
+  ],
+  "WoodMid": [
+   124,
+   73,
+   42
+  ],
+  "FishBlue": [
+   72,
+   132,
+   196
+  ],
+  "FishDeep": [
+   42,
+   86,
+   148
+  ],
+  "FishBelly": [
+   206,
+   228,
+   242
+  ],
+  "DryFish": [
+   214,
+   128,
+   62
+  ],
+  "DryFishDark": [
+   166,
+   88,
+   40
+  ],
+  "Black": [
+   24,
+   24,
+   30
+  ],
+  "Net": [
+   176,
+   138,
+   88
+  ],
+  "Steel": [
+   92,
+   122,
+   132
+  ]
+ },
+ "materials": {
+  "Wood": "Wood",
+  "WoodLight": "Wood",
+  "WoodDark": "Wood",
+  "WoodDeep": "Wood",
+  "Snow": "Snow",
+  "Red": "Fabric",
+  "RedDark": "Fabric",
+  "Green": "Fabric",
+  "White": "Fabric",
+  "Gold": "Metal",
+  "Iron": "Metal",
+  "Garland": "Grass",
+  "GarlandLight": "Grass",
+  "GlowWarm": "Neon",
+  "WoodMid": "Wood",
+  "Net": "Fabric",
+  "Steel": "Metal"
+ },
+ "transparency": {},
+ "meshes": {
+  "IceGate_Black": 15.084,
+  "IceGate_Cream": 10.5192,
+  "IceGate_DryFish": 4.5511,
+  "IceGate_DryFishDark": 4.9955,
+  "IceGate_FishBelly": 15.537,
+  "IceGate_FishBlue": 15.5728,
+  "IceGate_FishDeep": 15.8285,
+  "IceGate_Garland": 2.6886,
+  "IceGate_GarlandLight": 2.6165,
+  "IceGate_GlowWarm": 20.912,
+  "IceGate_Gold": 1.9164,
+  "IceGate_Green": 0.76,
+  "IceGate_Iron": 21.418,
+  "IceGate_Net": 9.4388,
+  "IceGate_Red": 13.3141,
+  "IceGate_RedDark": 0.54,
+  "IceGate_Snow": 25.8484,
+  "IceGate_Steel": 2.9834,
+  "IceGate_White": 15.1172,
+  "IceGate_Wood": 24.0581,
+  "IceGate_WoodDark": 18.8,
+  "IceGate_WoodDeep": 21.9,
+  "IceGate_WoodLight": 23.5777,
+  "IceGate_WoodMid": 24.0581
+ },
+ "lo": [
+  -11.8592,
+  -6.12,
+  -0.1
+ ],
+ "hi": [
+  13.9892,
+  5.1598,
+  17.6309
+ ]
+}

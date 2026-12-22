@@ -35,6 +35,8 @@
 | 포장마차 요리 3D 모델(Blender, 텍스처 구움)·먹는 동작 | `docs/MAP.md` 2-2 "포장마차 요리 모델" (모델 `tools/blender/make_smelt_dishes.py`, 게임 `ReplicatedStorage.FoodModels`, 먹는 동작 `src/client/EatAnim.luau`) |
 | 낚시 아이템 3D 모델(Blender) | `tools/blender/make_fishing_items.py` (`docs/DECORATION_MODEL_STATUS.md`) |
 | 빙어 체험 존 포장마차 트럭(Blender, 간판 "포장마차", 안은 분식 트럭처럼, Creator Store 음식 소품 `assets/models/store`, 주인은 Roblox NPC: `FoodService.luau`의 `VENDOR_LOOK`) | `docs/MAP.md` 2-2 "포장마차 트럭" (모델 `tools/blender/make_food_truck.py`, 맵에 넣기 `tools/deploy/place_food_truck.luau`) |
+| 빙어 체험 존 소품(빙어 상자·얼음 블록·썰매·건조대·벤치는 Blender, 펭귄·눈사람·텐트·모닥불·소나무 등은 Creator Store) | `docs/MAP.md` 2-2 "빙어 체험 존 소품" (모델 `tools/blender/make_ice_zone_props.py`, 맵에 넣기 `tools/deploy/place_ice_zone_props.luau`, 결과 `IceFishingZone.Decor`) |
+| 빙어 체험 존 입구 문(Blender, 입체 글자 "빙어 체험존", 걸어서 지나감) | `docs/MAP.md` 2-2 "입구 문" (모델 `tools/blender/make_ice_gate.py`, 맵에 넣기 `tools/deploy/place_ice_gate.luau`, 결과 `IceFishingZone.Gate`) |
 | 빙어 체험 존 통나무 산장(Blender, 안에 들어갈 수 있음) | `docs/MAP.md` 2-2 "통나무 산장" (모델 `tools/blender/make_log_cabin.py`, 맵에 넣기 `tools/deploy/place_log_cabin.luau`) |
 | 맵·트리 자리·투명벽 | `docs/MAP.md` (맵은 플레이스 파일에 있고 Rojo는 Workspace를 건드리지 않음) |
 | 바닥(눈 바닥·보도블럭·입체 눈) | `tools/studio/ground_paving.lua` (`docs/MAP.md` 2-1-d, 전후 같은 시점 찍기는 `tools/studio/camera_views.lua`) |

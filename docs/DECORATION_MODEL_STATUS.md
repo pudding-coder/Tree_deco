@@ -35,6 +35,11 @@
 | `SmeltStew` | 빙어탕 | 73599749340248 |
 | `GoldenFriedSmelt` | 황금 빙어튀김 | 79467628699063 |
 
+## 빙어 체험 존 소품 (Blender 5개 + Creator Store 8개)
+
+장식이 아니라 맵 소품이다. 빙어 상자·얼음 블록·나무 썰매·빙어 건조대·휴식 벤치는 `tools/blender/make_ice_zone_props.py`로 만들었고(2026-12-21), 펭귄·눈사람·텐트·낚싯대 걸이·나무통·장작·모닥불·눈 덮인 소나무는 Creator Store 무료 모델이다.
+에셋 ID·자리·다시 넣는 순서는 `docs/MAP.md` 2-2 "빙어 체험 존 소품". 게임에서는 `Workspace.IceFishingZone.Decor`.
+
 ## Blender로 만든 것 (8개)
 
 Creator Store에 없던 8개는 시안 그림을 보고 `tools/blender/make_keyring_set.py`로 만들었다. 파일은 `assets/models/decorations/<id>.fbx`·`.blend`, 미리보기는 `<id>_preview.png`, 8개 한꺼번에는 `keyring_set_preview.png`.

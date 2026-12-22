@@ -97,6 +97,19 @@ if [[ -n "${FOOD_TRUCK:-}" ]]; then
   "$LUNE" run tools/deploy/place_food_truck.luau "$BASE" "$NEXT" "$FOOD_TRUCK" assets/models/map/FoodTruck_colors.json assets/models/store
   BASE="$NEXT"
 fi
+# 빙어 체험 존 소품 넣기 (선택): ICE_ZONE_PROPS=build/models (FishCrate·IceBlocks·WoodSled·DryingRack·SnowBench.rbxm이 든 폴더,
+#   tools/deploy/place_ice_zone_props.luau. Creator Store 모델은 assets/models/store)
+if [[ -n "${ICE_ZONE_PROPS:-}" ]]; then
+  NEXT="$OUT/withiceprops-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_ice_zone_props.luau "$BASE" "$NEXT" "$ICE_ZONE_PROPS" assets/models/map/IceZoneProps_colors.json assets/models/store
+  BASE="$NEXT"
+fi
+# 빙어 체험 존 입구 문 넣기 (선택): ICE_GATE=build/models/IceGate.rbxm (tools/deploy/place_ice_gate.luau)
+if [[ -n "${ICE_GATE:-}" ]]; then
+  NEXT="$OUT/withicegate-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_ice_gate.luau "$BASE" "$NEXT" "$ICE_GATE" assets/models/map/IceGate_colors.json
+  BASE="$NEXT"
+fi
 # 트리 자리 다시 놓기 (선택): PLOT_LAYOUT=1 (tools/deploy/layout_plot_spots.luau. 길과 겹치지 않게 원 둘레에 Config의 자리 수만큼)
 if [[ -n "${PLOT_LAYOUT:-}" ]]; then
   NEXT="$OUT/withplots-$STAMP.rbxl"
