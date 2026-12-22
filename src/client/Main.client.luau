@@ -17,6 +17,7 @@ local SlotReels = require(script.Parent.SlotReels)
 local TreeFxMotion = require(script.Parent.TreeFxMotion)
 local BoothTrain = require(script.Parent.BoothTrain)
 local SnowballUI = require(script.Parent.SnowballUI)
+local IceWater = require(script.Parent.IceWater)
 
 Music.Start()
 TraitAnimator.Start()
@@ -32,6 +33,7 @@ HeldPose.Start() -- 장식을 손에 든 캐릭터의 팔 자세
 SlotReels.Start() -- 룰렛을 돌리면 룰렛 부스 슬롯머신 릴도 같이 돈다
 TreeFxMotion.Start() -- 상점 트리 효과 움직임 (고양이 산책, 나비, UFO)
 BoothTrain.Start() -- 업그레이드 부스 둘레를 도는 작은 기차
+IceWater.Start() -- 빙어 낚시 얼음 구멍의 빙어·물결
 SnowballUI.Start() -- 눈뭉치 조준·던지기, 날아가는 모습
 
 -- 아래 도구 칸(Backpack)을 숨긴다. 이 게임의 도구는 트리 장식을 잡을 때 생기는 보이지 않는 사본뿐이라

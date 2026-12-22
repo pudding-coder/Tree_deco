@@ -111,6 +111,12 @@ if [[ -n "${ICE_ZONE_PROPS:-}" ]]; then
   "$LUNE" run tools/deploy/place_ice_zone_props.luau "$BASE" "$NEXT" "$ICE_ZONE_PROPS" assets/models/map/IceZoneProps_colors.json assets/models/store
   BASE="$NEXT"
 fi
+# 빙어 낚시 얼음 구멍 모양 바꾸기 (선택): ICE_HOLES=build/models/IceHole.rbxm (tools/deploy/place_ice_holes.luau)
+if [[ -n "${ICE_HOLES:-}" ]]; then
+  NEXT="$OUT/withiceholes-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_ice_holes.luau "$BASE" "$NEXT" "$ICE_HOLES" assets/models/map/IceHole_colors.json
+  BASE="$NEXT"
+fi
 # 빙어 체험 존 입구 문 넣기 (선택): ICE_GATE=build/models/IceGate.rbxm (tools/deploy/place_ice_gate.luau)
 if [[ -n "${ICE_GATE:-}" ]]; then
   NEXT="$OUT/withicegate-$STAMP.rbxl"

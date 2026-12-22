@@ -36,6 +36,7 @@
 | 빙어 낚시(얼음 구멍 미니게임·낚시 아이템)·포장마차 요리 버프 | `GAME_RULES.md`의 "빙어 낚시"·"포장마차" (서버 `src/server/FishingService.luau`·`FoodService.luau`, 화면 `src/client/FishingUI.luau`, 확률·가격·요리는 `Config.luau`의 `FISH_ITEMS`·`FOOD_RECIPES`, 요리 이름 `src/shared/Catalog/Foods.luau`) |
 | 포장마차 요리 3D 모델(Blender, 텍스처 구움)·먹는 동작 | `docs/MAP.md` 2-2 "포장마차 요리 모델" (모델 `tools/blender/make_smelt_dishes.py`, 게임 `ReplicatedStorage.FoodModels`, 먹는 동작 `src/client/EatAnim.luau`) |
 | 눈뭉치 줍기·던지기 | `GAME_RULES.md`의 "눈뭉치" (서버 `src/server/SnowballService.luau`, 화면 `src/client/SnowballUI.luau`, 숫자는 `Config.luau`의 `SNOWBALL_*`) |
+| 빙어 낚시 얼음 구멍 물 모양(Blender)과 움직임 | `docs/MAP.md` 2-2 (모델 `tools/blender/make_ice_hole.py`, 맵에 넣기 `tools/deploy/place_ice_holes.luau`, 움직임 `src/client/IceWater.luau`) |
 | 낚시 아이템 3D 모델(Blender) | `tools/blender/make_fishing_items.py` (`docs/DECORATION_MODEL_STATUS.md`) |
 | 빙어 체험 존 포장마차 트럭(Blender, 간판 "포장마차", 안은 분식 트럭처럼, Creator Store 음식 소품 `assets/models/store`, 주인은 Roblox NPC: `FoodService.luau`의 `VENDOR_LOOK`) | `docs/MAP.md` 2-2 "포장마차 트럭" (모델 `tools/blender/make_food_truck.py`, 맵에 넣기 `tools/deploy/place_food_truck.luau`) |
 | 빙어 체험 존 소품(빙어 상자·얼음 블록·썰매·건조대·벤치는 Blender, 펭귄·눈사람·텐트·모닥불·소나무 등은 Creator Store) | `docs/MAP.md` 2-2 "빙어 체험 존 소품" (모델 `tools/blender/make_ice_zone_props.py`, 맵에 넣기 `tools/deploy/place_ice_zone_props.luau`, 결과 `IceFishingZone.Decor`) |
