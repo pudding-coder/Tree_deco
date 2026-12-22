@@ -1285,6 +1285,26 @@ FOOD_MODELS="FriedSmelt=build/models/FriedSmelt.rbxm SmeltSkewer=build/models/Sm
 
 텍스처를 바꿨으면 `build/models/textures.json`에서 그 줄을 지우고 `upload_textures.py`를 다시 돌린다(이미지는 데칼로 올린 뒤 안의 이미지 ID를 꺼내 쓴다).
 
+### 입구 문 (Blender)
+
+빨간 간판 문을 사용자가 준 시안의 나무 문으로 바꿨다(2026-12-22). 눈 쌓인 두 단 지붕, 입체 글자 `빙어 체험존`(앞뒤), 파란 빙어, 꼭대기 리본 화환, 등불, 전구 줄, 말린 빙어 넷, 빨간 장식판, 뜰채, 나무통. 시안의 생선 상자는 사용자 요청으로 뺐다.
+
+| 무엇 | 값 |
+| --- | --- |
+| 모델 만들기 | `tools/blender/make_ice_gate.py` (도우미는 `make_market_booths.py`의 앞부분을 읽어 쓴다) |
+| 모델 에셋 | 73360134754421 (`assets/models/map/IceGate.fbx`, 색·재질 `IceGate_colors.json`) |
+| 맵에 넣기 | `tools/deploy/place_ice_gate.luau` (결과 `IceFishingZone.Gate`, `SCALE` 0.97) |
+
+- 메시는 부딪히지 않고 투명 상자(`Gate.Collision`)가 막는다. 가운데 통로 약 10스터드는 비어 있다
+- 문을 넣을 때 옆벽과 겹치는 울타리 끝 기둥 하나와 입구 옆 작은 얼음 블록 둘을 빼고, 펭귄·눈사람을 옆으로 옮긴다
+- `ice_fishing_zone.lua`를 다시 돌리면 옛 빨간 간판이 생기므로 이 단계를 다시 한다
+
+```bash
+python3 tools/blender/make_ice_gate.py -- assets/models/map --render
+python3 tools/deploy/upload_models.py assets/models/map build/models IceGate
+ICE_GATE=build/models/IceGate.rbxm tools/deploy/deploy.sh --publish   # main에서
+```
+
 ### 빙어 체험 존 소품 (Blender + Creator Store)
 
 체험 존 안팎을 소품으로 꾸민다(2026-12-21 v296에 게임에 넣음). 결과는 `Workspace.IceFishingZone.Decor`에 들어가고, 넣는 스크립트는 `tools/deploy/place_ice_zone_props.luau`다(맨 위 `PLACES`에 자리·크기·방향). 자리는 다른 스크립트와 같은 각도(0도 = 입구 = 큰 원 쪽)와 거리로 적는다.
@@ -1294,7 +1314,7 @@ Blender로 만든 것 (`tools/blender/make_ice_zone_props.py`, 실사 비율의 
 | 이름 | 모양 | 모델 에셋 | 놓은 곳 |
 | --- | --- | --- | --- |
 | `FishCrate` | 파란 플라스틱 상자에 은빛 빙어와 얼음 조각 | 110940173540982 | 낚시 자리 넷 옆 얼음 위, 산장 앞 길 왼쪽에 셋(둘은 쌓음) |
-| `IceBlocks` | 눈 둔덕 위 얼음 기둥과 덩어리 | 123283012265212 | 입구 기둥 아래 작게 둘, 호수 가장자리 둘(100·-112도) |
+| `IceBlocks` | 눈 둔덕 위 얼음 기둥과 덩어리 | 123283012265212 | 호수 가장자리 둘(100·-112도) |
 | `WoodSled` | 앞이 말린 나무 썰매, 끈, 판자 위 눈 | 75909988095936 | 산장 앞 오른쪽 |
 | `DryingRack` | 나뭇가지 A자 틀과 매단 말린 빙어 여섯 | 105784066574830 | 산장 앞 왼쪽 옆 (벽과 나란히) |
 | `SnowBench` | 붉은 나무 벤치, 눈이 쌓임. 앉을 수 있다(투명 `BenchSeat` 둘, 벤치 몸통은 부딪히지 않아 다가가면 앉는다) | 77460548282263 | 울타리 안 눈 테두리 셋(65·-65·165도, 호수를 봄), 모닥불 쉼터 둘 |
