@@ -24,6 +24,7 @@ local STORE_NAME = "PlayerData_v1"
 local DATA_VERSION = 2 -- 2: 가방이 등급별 개수에서 장식·특성 칸 목록으로 바뀜
 local AUTOSAVE_INTERVAL = 60 -- 초
 local MAX_RETRIES = 3
+PlayerData.MAX_RECEIPTS = 100 -- 기억해 두는 로벅스 영수증 번호 개수 (두 번 지급하지 않게)
 local SHUTDOWN_SAVE_TIMEOUT = 25 -- 서버가 꺼질 때 저장을 기다리는 최대 시간(초)
 
 local IS_STUDIO = RunService:IsStudio()
@@ -75,6 +76,11 @@ local function newProfile()
 		-- 포장마차 요리 버프: [종류(luck/speed/income)] = { id = 요리 id, endsAt = 끝나는 서버 시각 }
 		-- 저장할 때는 남은 시간(초)으로 바꾼다 (물약처럼 접속 중에만 줄어듦). 세기는 Config.FOOD_RECIPES에서 읽는다
 		buffs = {},
+		-- 로벅스 (RobuxService)
+		robuxSpins = 0, -- 남은 로벅스 룰렛 횟수
+		robuxSpinDay = 0, -- 하루 구매 상한을 세는 날짜 번호
+		robuxSpinsBought = 0, -- 그 날짜에 산 룰렛 횟수
+		receipts = {}, -- 지급한 영수증 번호 (오래된 것부터)
 
 		-- 아래는 저장하지 않는 값
 		displayStartedAt = workspace:GetServerTimeNow(), -- 이번 접속에서 전시를 시작한 서버 시각 (전시 시간 보너스)
@@ -82,6 +88,8 @@ local function newProfile()
 		nextFreeSpinAt = 0, -- 서버 시각(workspace:GetServerTimeNow())
 		busyUntil = 0, -- 룰렛 연출이 끝나는 서버 시각
 		canSave = true,
+		passes = {}, -- 가진 게임패스: [luck/speed/auto] = true (접속할 때 Roblox에서 확인)
+		paidRandom = false, -- 유료 랜덤 상품을 살 수 있는 지역인지 (확인되기 전에는 false)
 	}
 end
 
@@ -154,6 +162,10 @@ local function serialize(profile)
 		effect = profile.effect,
 		floor = table.clone(profile.floor),
 		foodBuffs = serializeBuffs(profile.buffs),
+		robuxSpins = profile.robuxSpins,
+		robuxSpinDay = profile.robuxSpinDay,
+		robuxSpinsBought = profile.robuxSpinsBought,
+		receipts = table.clone(profile.receipts),
 	}
 end
 
@@ -192,6 +204,16 @@ local function reconcile(saved)
 		-- 옛 데이터: "이 등급 이하 자동 판매"(autoSellMax)를 등급별 켜기로 바꾼다
 		local level = readInt(saved.autoSellMax, 0, Config.AUTO_SELL_MAX_OPTION, 0)
 		profile.autoSellMask = 2 ^ level - 1
+	end
+	profile.robuxSpins = readInt(saved.robuxSpins, 0, math.huge, 0)
+	profile.robuxSpinDay = readInt(saved.robuxSpinDay, 0, math.huge, 0)
+	profile.robuxSpinsBought = readInt(saved.robuxSpinsBought, 0, math.huge, 0)
+	if type(saved.receipts) == "table" then
+		for _, id in saved.receipts do
+			if type(id) == "string" then
+				table.insert(profile.receipts, id)
+			end
+		end
 	end
 	profile.votes = readInt(saved.votes, 0, math.huge, 0)
 	profile.voteDay = readInt(saved.voteDay, 0, math.huge, 0)
@@ -353,10 +375,10 @@ local function saveData(userId: number, profile): boolean
 	if not profile.canSave or not store then
 		return true
 	end
-	local data = serialize(profile)
 	local ok, err = withRetries(function()
+		-- 쓰는 순간의 값을 담는다. 미리 담아 두면 늦게 끝난 저장이 방금 산 상품을 옛 값으로 덮을 수 있다
 		store:UpdateAsync(keyFor(userId), function()
-			return data
+			return serialize(profile)
 		end)
 	end)
 	if not ok then
@@ -374,6 +396,14 @@ end
 ----------------------------------------------------------------
 -- 공개 함수
 ----------------------------------------------------------------
+
+-- 지금 바로 저장하고 성공했는지 돌려준다 (로벅스 지급)
+function PlayerData.SaveNow(userId: number, profile): boolean
+	pendingSaves += 1
+	local ok = saveData(userId, profile)
+	pendingSaves -= 1
+	return ok
+end
 
 -- 불러오기가 끝나기 전에는 nil
 function PlayerData.Get(player: Player)

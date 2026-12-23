@@ -146,7 +146,7 @@ Config.GLOBAL_ANNOUNCE_MIN_RARITY = 6 -- 이 등급 이상: 모든 서버 공지
 ----------------------------------------------------------------
 Config.BAG_BASE_SLOTS = 50 -- 기본 가방 칸 수 (종류·특성 확정 후 재검토)
 Config.BAG_MAX_SLOTS = 500 -- 확장 포함 최대 칸 수 (저장 데이터 크기 제한, 미검증)
-Config.BAG_EXPAND_SLOTS = 25 -- [미구현] 확장 1회당 늘어나는 칸 수
+Config.BAG_EXPAND_SLOTS = 25 -- 확장 1회당 늘어나는 칸 수
 Config.BAG_EXPAND_COST_BASE = 5_000 -- [미구현] 첫 코인 확장 비용 (미검증)
 Config.BAG_EXPAND_COST_GROWTH = 3 -- [미구현] 확장할 때마다 비용에 곱하는 배수 (미검증)
 Config.SELL_RATE = 0.25 -- 판매 가격 = 장식 가치 × SELL_RATE (소수점 버림, 최소 1)
@@ -188,9 +188,9 @@ Config.TREE_EFFECT_COST = { -- 코인 가격. 없는 id는 코인으로 살 수 
 	Aurora = 200_000,
 	UFO = 500_000,
 }
-Config.TREE_EFFECT_ROBUX_PRICE = { -- [미구현] 로벅스 가격 (화면에 '준비 중'으로만 보인다. 대시보드 개발자 상품과 같이 정한다)
-	MagicCircle = 149,
-	Lightning = 249,
+Config.TREE_EFFECT_ROBUX_PRICE = { -- 로벅스 가격 (코인으로도 살 수 있다). 새로 넣으면 아래 ROBUX_PRICES에도 Effect<id>로 넣는다
+	MagicCircle = 99,
+	Lightning = 149,
 }
 
 ----------------------------------------------------------------
@@ -312,23 +312,40 @@ Config.PRANK_CHAR_START = 9 -- 불이 붙고 이만큼 뒤부터 트리가 그�
 Config.PRANK_CHAR_SECONDS = 14 -- 완전히 그을릴 때까지 걸리는 시간(초)
 
 ----------------------------------------------------------------
--- 로벅스
--- 가격(_PRICE)은 화면 표시·문서용이다. 실제 결제 가격은 Roblox 크리에이터 대시보드에서
--- 게임패스·개발자 상품마다 정하므로, 가격을 바꿀 때는 대시보드와 이 파일을 같이 고친다.
+-- 로벅스 (상품 이름·설명은 src/shared/RobuxProducts.luau)
+-- 실제 결제 가격은 Roblox 대시보드 값이다. 아래 가격을 바꾸면 tools/deploy/robux_products.py를 돌려 대시보드에도 넣는다.
+-- 화면에는 Roblox에서 그 사람에게 적용되는 가격을 불러와 보여 준다. 대시보드에서 Managed pricing(자동 가격 최적화·지역별 가격)을 켜면 사람마다 다를 수 있다.
 -- 원화는 400 R$ ≈ $4.99, $1 ≈ ₩1,350 기준 (1 R$ ≈ ₩17)
 ----------------------------------------------------------------
-Config.ROBUX_SPIN_DAILY_LIMIT = 300 -- [미구현] 로벅스 룰렛 하루 구매 상한(회). 상한까지 사면 첫 시크릿까지 약 11일
-Config.GAMEPASS_LUCK_MULT = 1.5 -- [미구현] 행운 게임패스 행운 배수 (BOOST_LUCK_CAP 적용)
-Config.GAMEPASS_SPEED_MULT = 0.85 -- [미구현] 속도 게임패스 속도 배수 (물약과 같이 쓰면 ×0.72)
+Config.ROBUX_SPIN_DAILY_LIMIT = 300 -- 로벅스 룰렛 하루 구매 상한(회). 상한까지 사면 첫 시크릿까지 약 11일
+Config.GAMEPASS_LUCK_MULT = 1.5 -- 행운 게임패스 행운 배수 (BOOST_LUCK_CAP 적용)
+Config.GAMEPASS_SPEED_MULT = 0.85 -- 속도 게임패스 속도 배수 (물약과 같이 쓰면 ×0.72)
 
-Config.GAMEPASS_LUCK_PRICE = 199 -- [미구현] 행운 게임패스 (약 ₩3,350)
-Config.GAMEPASS_SPEED_PRICE = 99 -- [미구현] 속도 게임패스 (약 ₩1,670)
-Config.GAMEPASS_AUTO_PRICE = 149 -- [미구현] 자동 돌리기 게임패스 (약 ₩2,510)
-Config.ROBUX_SPIN_50_PRICE = 49 -- [미구현] 룰렛 50회 (약 ₩830)
-Config.ROBUX_SPIN_300_PRICE = 249 -- [미구현] 룰렛 300회, 50회 6번보다 약 15% 저렴 (약 ₩4,190)
-Config.ROBUX_POTION_1_PRICE = 39 -- [미구현] 물약 1개 (약 ₩660)
-Config.ROBUX_POTION_5_PRICE = 149 -- [미구현] 물약 5개, 1개씩보다 약 25% 저렴 (약 ₩2,510)
-Config.ROBUX_BAG_EXPAND_PRICE = 49 -- [미구현] 가방 확장 1회 (약 ₩830)
+Config.ROBUX_PRICES = { -- [상품 key] = 기준 가격(R$)
+	PassLuck = 199, -- 행운 게임패스 (약 ₩3,350)
+	PassSpeed = 99, -- 속도 게임패스 (약 ₩1,670)
+	PassAuto = 149, -- 자동 돌리기 게임패스 (약 ₩2,510)
+	Spin50 = 49, -- 룰렛 50회 (약 ₩830)
+	Spin300 = 249, -- 룰렛 300회, 50회 6번보다 약 15% 저렴 (약 ₩4,190)
+	Potion1 = 39, -- 물약 1개 (약 ₩660)
+	Potion5 = 149, -- 물약 5개, 1개씩보다 약 25% 저렴 (약 ₩2,510)
+	BagExpand = 49, -- 가방 확장 1회 (약 ₩830)
+	EffectMagicCircle = Config.TREE_EFFECT_ROBUX_PRICE.MagicCircle,
+	EffectLightning = Config.TREE_EFFECT_ROBUX_PRICE.Lightning,
+}
+-- [상품 key] = 대시보드 id. 0이거나 없으면 화면에 '준비 중'으로 보인다 (tools/deploy/robux_products.py가 채운다)
+Config.ROBUX_IDS = {
+	PassLuck = 2132287239,
+	PassAuto = 2129597020,
+	PassSpeed = 2130505692,
+	Spin50 = 3750475898,
+	Spin300 = 3750475922,
+	Potion1 = 3750475940,
+	Potion5 = 3750475959,
+	BagExpand = 3750475973,
+	EffectMagicCircle = 3750475989,
+	EffectLightning = 3750476004,
+}
 
 ----------------------------------------------------------------
 -- 값 확인 (표 길이가 안 맞으면 게임 시작 때 바로 알려준다)

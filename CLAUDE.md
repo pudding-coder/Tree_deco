@@ -21,6 +21,7 @@
 | 장식·특성 목록 | `src/shared/Catalog/Decorations.luau`, `Traits.luau` (추가 방법: `docs/ADDING_ITEMS.md`) |
 | 트리 효과 상점 목록 | `src/shared/Catalog/TreeEffects.luau` (가격은 `Config.luau`, 기본 효과 모양은 `src/server/TreeFx.luau`) |
 | 등급 이름·색 | `src/shared/Rarity.luau` (확률·가치는 `Config.luau`) |
+| 로벅스 결제(게임패스·개발자 상품·확률 정보) | `GAME_RULES.md`의 "로벅스 결제" (목록 `src/shared/RobuxProducts.luau`, 가격·id는 `Config.luau`의 `ROBUX_*`, 지급 `src/server/RobuxService.luau`, 화면 `src/client/RobuxShopUI.luau`, Roblox 등록·가격 맞추기 `tools/deploy/robux_products.py`) |
 | 특성 글자색 | `src/client/GachaUI.luau`의 `TRAIT_COLORS` |
 | 화면 UI 아이콘·색·글자·위치 | `docs/UI.md` (아이콘 id는 `src/client/GachaUI.luau`의 `ICONS`) |
 | 배경음악 곡 목록·음량 | `src/shared/Config.luau`의 `MUSIC_PLAYLIST` (재생은 `src/client/Music.luau`) |
