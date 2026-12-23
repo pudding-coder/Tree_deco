@@ -240,11 +240,19 @@ Config.FISH_ITEMS = { -- [장식 id] = { chance = 확률(%), sell = 판매 가�
 }
 Config.FISHING_BITE_MIN = 3 -- 찌를 내린 뒤 입질까지 최소 시간(초)
 Config.FISHING_BITE_MAX = 7 -- 입질까지 최대 시간(초)
-Config.FISHING_NEEDLE_PERIOD = 1.6 -- 게이지 바늘이 왼쪽 끝 → 오른쪽 끝 → 왼쪽 끝으로 한 번 오가는 시간(초)
-Config.FISHING_ZONE_WIDTH = 0.22 -- 성공 구간 폭 (게이지 전체 = 1)
-Config.FISHING_BITE_WINDOW = 4 -- 입질 뒤 이 시간(초) 안에 누르지 않으면 물고기가 도망간다
-Config.FISHING_LAG_ALLOWANCE = 0.6 -- 누른 시각이 서버에 닿기까지 봐주는 시간(초). 이보다 늦게 닿은 입력은 실패
-Config.FISHING_SHOW_TIME = 3 -- 잡은 물고기를 머리 위로 들고 있는 시간(초). 이 동안은 다시 던질 수 없다
+Config.FISHING_BITE_WINDOW = 2 -- 입질 뒤 이 시간(초) 안에 낚시 버튼을 누르지 않으면 물고기가 도망간다
+Config.FISHING_LAG_ALLOWANCE = 0.4 -- 누른 시각이 서버에 닿기까지 봐주는 시간(초)
+-- 힘겨루기: 장력은 0~1. 누르면 오르고 놓으면 내려가며, 빙어가 당기는 힘이 더해진다 (src/shared/Fishing.luau)
+Config.FISHING_TENSION_RISE = 0.55 -- 누르고 있을 때 장력이 오르는 빠르기(/초)
+Config.FISHING_TENSION_FALL = 0.5 -- 놓았을 때 장력이 내려가는 빠르기(/초)
+Config.FISHING_FISH_PULL = 0.24 -- 빙어가 당기는 힘의 세기
+Config.FISHING_GREEN_LOW = 0.34 -- 안정(초록) 구간 아래 끝
+Config.FISHING_GREEN_HIGH = 0.72 -- 안정(초록) 구간 위 끝
+Config.FISHING_GOOD_TIME = 3 -- 초록 구간에 모두 합쳐 이만큼(초) 있으면 낚는다
+Config.FISHING_SLIP_TIME = 2 -- 초록 구간 밖에 이어서 이만큼(초) 있으면 놓친다
+Config.FISHING_REEL_LIMIT = 20 -- 힘겨루기가 이보다 길어지면 놓친다(초)
+Config.FISHING_SUCCESS_TIME = 1.5 -- 낚은 뒤 다음 찌를 던지기까지(초)
+Config.FISHING_FAIL_TIME = 1.2 -- 놓친 뒤 다음 찌를 던지기까지(초)
 Config.FISHING_START_DISTANCE = 12 -- 얼음 구멍에서 이 거리(스터드) 안이어야 낚시를 시작할 수 있다
 Config.FISHING_LEAVE_DISTANCE = 6 -- 낚시를 시작한 자리에서 이만큼 움직이면 낚시가 취소된다
 Config.FISHING_REQUEST_GAP = 0.25 -- 낚시 요청 사이 최소 간격(초). 이보다 빠른 요청은 무시한다

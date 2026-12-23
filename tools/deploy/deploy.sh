@@ -141,6 +141,12 @@ if [[ -n "${PRANKS:-}" ]]; then
   "$LUNE" run tools/deploy/place_pranks.luau "$BASE" "$NEXT" "$PRANKS" assets/models/map/PrankItems.json
   BASE="$NEXT"
 fi
+# 빙어 낚시 도구 (선택): FISHING_KIT=build/models (tools/deploy/place_fishing_kit.luau)
+if [[ -n "${FISHING_KIT:-}" ]]; then
+  NEXT="$OUT/withfishingkit-$STAMP.rbxl"
+  "$LUNE" run tools/deploy/place_fishing_kit.luau "$BASE" "$NEXT" "$FISHING_KIT" assets/models/map/FishingKit.json
+  BASE="$NEXT"
+fi
 # 상점 트리 효과 모델 넣기 (선택): TREE_EFFECTS=assets/models/tree_effects (tools/deploy/insert_tree_effects.luau)
 if [[ -n "${TREE_EFFECTS:-}" ]]; then
   NEXT="$OUT/witheffects-$STAMP.rbxl"
