@@ -170,7 +170,7 @@ Claude에게 "배포해줘"라고 하면 `main`의 코드를 실제 게임(크�
 | Universe ID | `10776362805` |
 | 시작 Place ID | `87097145384714` |
 | 스크립트 | `tools/deploy/deploy.sh`, `tools/deploy/merge.luau` |
-| API 키 | Open Cloud 키 `클로드`: `universe-places` write, `legacy-asset` manage. Claude 클라우드 환경의 네트워크 비밀값(`apis.roblox.com`, `x-api-key`)에 저장 |
+| API 키 | Open Cloud 키 `클로드`: `universe-places` write, `legacy-asset` manage, `universe.place` write(서버 인원), `game-pass`·`developer-product` write(로벅스 상품). Claude 클라우드 환경의 네트워크 비밀값(`apis.roblox.com`, `x-api-key`)에 저장 |
 
 **하는 일**
 

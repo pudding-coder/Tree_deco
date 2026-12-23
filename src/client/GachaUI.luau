@@ -17,6 +17,8 @@ local GachaSfx = require(script.Parent.GachaSfx)
 
 local player = Players.LocalPlayer
 
+local RobuxPrices = require(script.Parent.RobuxPrices)
+
 local GachaUI = {}
 
 -- 서버 상태가 바뀔 때마다 새 상태로 불린다 (FishingUI가 버프 표시·재료 수를 고친다)
@@ -577,7 +579,7 @@ local REEL_ROW_H = 74 -- 슬롯 한 칸 높이(픽셀). 칸 안에서 위에서 
 local function buildSlot(gui)
 	local slot = panel({
 		Name = "Slot",
-		Size = UDim2.fromOffset(SLOT_WINDOW_W, 394),
+		Size = UDim2.fromOffset(SLOT_WINDOW_W, 442),
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.new(0.5, 0, 1, -20),
 		Visible = false, -- 룰렛 버튼으로 열고 닫는다
@@ -773,6 +775,21 @@ local function buildSlot(gui)
 		Parent = slot,
 	})
 
+	-- 로벅스 룰렛(횟수가 없으면 로벅스 상점) · 자동 돌리기 · 자동 돌리기에 코인도 쓸지
+	local function extraButton(name: string, index: number): TextButton
+		return button({
+			Name = name,
+			Text = "",
+			TextSize = 15,
+			Size = UDim2.new(1 / 3, -6, 0, 38),
+			Position = UDim2.new((index - 1) / 3, (index - 1) * 3, 0, 294),
+			Parent = slot,
+		})
+	end
+	ui.robuxSpinButton = extraButton("RobuxSpin", 1)
+	ui.autoButton = extraButton("AutoSpin", 2)
+	ui.autoCoinButton = extraButton("AutoCoin", 3)
+
 	-- 자동 판매: 등급마다 자물쇠 칸. 자물쇠를 풀면 그 등급은 뽑자마자 판다 (실수로 좋은 장식을 팔지 않도록 처음엔 모두 잠김)
 	label({
 		Text = "자동 판매 (자물쇠를 풀면 그 등급은 뽑자마자 팝니다)",
@@ -780,7 +797,7 @@ local function buildSlot(gui)
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.subText,
 		Size = UDim2.new(1, 0, 0, 16),
-		Position = UDim2.fromOffset(0, 292),
+		Position = UDim2.fromOffset(0, 340),
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Parent = slot,
 	})
@@ -788,7 +805,7 @@ local function buildSlot(gui)
 		Name = "AutoSell",
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 34),
-		Position = UDim2.fromOffset(0, 310),
+		Position = UDim2.fromOffset(0, 358),
 		Parent = slot,
 	})
 	create("UIListLayout", {
@@ -845,7 +862,7 @@ local function buildSlot(gui)
 		Font = Enum.Font.Gotham,
 		TextColor3 = COLORS.errorText,
 		Size = UDim2.new(1, 0, 0, 20),
-		Position = UDim2.fromOffset(0, 348),
+		Position = UDim2.fromOffset(0, 396),
 		Parent = slot,
 	})
 end
@@ -981,6 +998,15 @@ local function buildInventory(gui)
 		TextSize = 20,
 		Size = UDim2.new(1, -40, 0, 30),
 		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = window,
+	})
+	ui.bagExpandButton = button({
+		Text = "",
+		TextSize = 14,
+		Color = COLORS.green,
+		Size = UDim2.fromOffset(210, 30),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -44, 0, 0),
 		Parent = window,
 	})
 	ui.invClose = button({
@@ -1186,6 +1212,18 @@ local function buildUpgradeWindow(gui)
 		speed = row(2),
 		potion = row(3),
 	}
+	-- 물약은 코인 버튼 왼쪽에 로벅스 버튼을 하나 더 둔다
+	local potion = ui.upgradeRows.potion
+	potion.info.Size = UDim2.new(1, -290, 0, 32)
+	ui.potionRobux = button({
+		Text = "",
+		TextSize = 15,
+		Color = COLORS.green,
+		Size = UDim2.fromOffset(112, 46),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -160, 0.5, 0),
+		Parent = potion.button.Parent,
+	})
 end
 
 -- 상점 버튼 (룰렛 버튼 위)
@@ -1220,6 +1258,15 @@ local function buildShopWindow(gui)
 		Size = UDim2.fromOffset(32, 30),
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.fromScale(1, 0),
+		Parent = window,
+	})
+	ui.robuxShopButton = button({
+		Text = "로벅스 상점",
+		TextSize = 15,
+		Color = COLORS.green,
+		Size = UDim2.fromOffset(130, 30),
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, -44, 0, 0),
 		Parent = window,
 	})
 	scaledLabel({
@@ -1290,7 +1337,22 @@ local function buildShopWindow(gui)
 			Visible = false,
 			Parent = frame,
 		})
-		ui.shopRows[fx.id] = { frame = frame, title = title, info = info, button = btn, switch = switch }
+		-- 로벅스 가격이 있는 효과: 코인 버튼 왼쪽에 로벅스 버튼
+		local robuxButton = nil
+		if fx.robux and not fx.retired then
+			title.Size = UDim2.new(1, -290, 0, 24)
+			info.Size = UDim2.new(1, -290, 0, 22)
+			robuxButton = button({
+				Text = "",
+				TextSize = 15,
+				Color = COLORS.green,
+				Size = UDim2.fromOffset(112, 46),
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -160, 0.5, 0),
+				Parent = frame,
+			})
+		end
+		ui.shopRows[fx.id] = { frame = frame, title = title, info = info, button = btn, switch = switch, robux = robuxButton }
 	end
 end
 
@@ -2080,6 +2142,13 @@ local function refreshBagButton()
 	ui.bagLabel.Text = string.format("가방 %d/%d", state.bagUsed, state.bagCapacity)
 	ui.bagLabel.TextColor3 = if full then COLORS.errorText else COLORS.text
 	ui.invTitle.Text = string.format("가방 %d/%d", state.bagUsed, state.bagCapacity)
+	ui.bagExpandButton.Visible = state.bagCapacity + Config.BAG_EXPAND_SLOTS <= Config.BAG_MAX_SLOTS
+	setButton(
+		ui.bagExpandButton,
+		string.format("+%d칸 %s", Config.BAG_EXPAND_SLOTS, RobuxPrices.Text("BagExpand")),
+		RobuxPrices.IsReady("BagExpand"),
+		COLORS.green
+	)
 end
 
 local function refreshSellButtons()
@@ -2386,6 +2455,8 @@ local function refreshUpgrades()
 		state.coins >= currentPotionCost(),
 		COLORS.gold
 	)
+	ui.potionRobux.Visible = state.paidRandom == true
+	setButton(ui.potionRobux, RobuxPrices.Text("Potion1"), RobuxPrices.IsReady("Potion1"), COLORS.green)
 	refreshPotionTimer()
 end
 
@@ -2416,6 +2487,11 @@ local function refreshShop()
 		local info = "[" .. areaName .. "]"
 		row.button.Visible = not has
 		row.switch.Visible = has
+		if row.robux then
+			row.robux.Visible = not has
+			local key = "Effect" .. fx.id
+			setButton(row.robux, RobuxPrices.Text(key), RobuxPrices.IsReady(key), COLORS.green)
+		end
 		if has then
 			local on = isEffectOn(fx)
 			info ..= if on then " 내 트리에 켜져 있습니다" else " 꺼져 있습니다"
@@ -2424,9 +2500,6 @@ local function refreshShop()
 			end
 			setSwitch(row.switch, on)
 		else
-			if fx.robux then
-				info ..= string.format(" 로벅스 %d (준비 중)", fx.robux)
-			end
 			if fx.cost then
 				setButton(row.button, Gacha.FormatNumber(fx.cost) .. "코인", state.coins >= fx.cost, COLORS.gold)
 			else
@@ -2668,10 +2741,26 @@ local function applyState(newState)
 	stateChanged:Fire(state)
 end
 
+-- 자동 돌리기 (게임패스). 룰렛 창이 열려 있는 동안만 돈다. 무료 → 로벅스 룰렛 → (켰으면) 코인 순서로 쓴다
+local auto = { on = false, useCoins = false }
+
 local function refreshSpinButtons()
 	if not state then
 		return
 	end
+	ui.robuxSpinButton.Visible = state.paidRandom == true
+	if state.robuxSpins > 0 then
+		setButton(ui.robuxSpinButton, string.format("로벅스 룰렛 %d회", state.robuxSpins), not spinning, MENU_COLORS.roulette)
+	else
+		setButton(ui.robuxSpinButton, "로벅스 룰렛 사기", true, MENU_COLORS.roulette)
+	end
+	if state.passes.auto then
+		setButton(ui.autoButton, if auto.on then "자동 돌리기: 켬" else "자동 돌리기: 끔", true, if auto.on then COLORS.green else COLORS.panelLight)
+	else
+		setButton(ui.autoButton, "자동 돌리기 (잠금)", true, COLORS.panelLight)
+	end
+	ui.autoCoinButton.Visible = state.passes.auto == true
+	setButton(ui.autoCoinButton, if auto.useCoins then "자동에 코인: 켬" else "자동에 코인: 끔", true, if auto.useCoins then COLORS.gold else COLORS.panelLight)
 	if spinning then
 		setButton(ui.freeButton, "돌리는 중...", false, COLORS.green)
 		setButton(ui.coinButton, "돌리는 중...", false, COLORS.gold)
@@ -3305,9 +3394,10 @@ end
 local lastSpinKey: string? = nil
 local refreshSlotHold
 
-local function spin(kind: string)
+-- 돌렸으면 true
+local function spin(kind: string): boolean
 	if spinning or not state then
-		return
+		return false
 	end
 	GachaSfx.PlayClick()
 	spinning = true
@@ -3322,12 +3412,12 @@ local function spin(kind: string)
 	if not ok or type(result) ~= "table" then
 		spinning = false
 		setStatus("서버와 연결이 불안정합니다. 다시 눌러 주세요")
-		return
+		return false
 	end
 	if not result.ok then
 		spinning = false
 		setStatus(result.reason or "지금은 돌릴 수 없습니다")
-		return
+		return false
 	end
 
 	local deco = Catalog.DecorationById[result.decoId]
@@ -3336,6 +3426,7 @@ local function spin(kind: string)
 	-- 쓴 코인과 쿨타임은 바로, 가방과 자동 판매 코인은 슬롯이 멈춘 뒤에 반영
 	state.coins = result.coinsAfterCost
 	state.nextFreeSpinAt = result.state.nextFreeSpinAt
+	state.robuxSpins = result.state.robuxSpins
 	refreshCoins()
 
 	if GachaUI.OnReelSpin then -- 룰렛 부스 슬롯머신 릴도 같이 돌린다 (SlotReels.luau, 보이기만 하는 연출)
@@ -3351,6 +3442,7 @@ local function spin(kind: string)
 	end
 	spinning = false
 	refreshSlotHold()
+	return true
 end
 
 -- 가방 요청 공통 처리
@@ -3609,6 +3701,74 @@ local function closeOthers(keep: string)
 	end
 	if keep ~= "inventory" then
 		selectedKey = nil
+	end
+	for _, window in ui.extraWindows or {} do
+		window.Visible = false
+	end
+end
+
+-- 다른 파일이 만든 창(로벅스 상점)도 창을 열 때 같이 닫히게 한다
+function GachaUI.RegisterWindow(window: GuiObject)
+	ui.extraWindows = ui.extraWindows or {}
+	table.insert(ui.extraWindows, window)
+end
+
+function GachaUI.CloseWindows()
+	closeOthers("")
+end
+
+-- RobuxShopUI가 채운다
+GachaUI.OpenRobuxShop = function() end
+GachaUI.BuyRobux = function(_key: string) end
+
+-- 서버 값을 다시 받아 화면에 반영한다. 룰렛이 도는 중이면 결과가 미리 보이지 않게 멈춘 뒤에 받는다
+function GachaUI.RefreshFromServer()
+	while true do
+		while spinning do
+			task.wait(0.1)
+		end
+		local ok, result = pcall(function()
+			return Remotes.GetState:InvokeServer()
+		end)
+		if not ok or type(result) ~= "table" then
+			return
+		end
+		if not spinning then
+			applyState(result)
+			return
+		end
+	end
+end
+
+-- 자동 돌리기: 다음에 쓸 룰렛 종류 (지금 돌릴 수 없으면 nil)
+local function nextAutoSpin(): string?
+	if state.nextFreeSpinAt <= workspace:GetServerTimeNow() then
+		return "free"
+	elseif state.robuxSpins > 0 and state.paidRandom then
+		return "robux"
+	elseif auto.useCoins and state.coins >= currentCoinSpinCost() then
+		return "coin"
+	end
+	return nil
+end
+
+local function runAuto()
+	while true do
+		task.wait(0.2)
+		if not auto.on or not state or spinning then
+			continue
+		end
+		if not ui.slot.Visible or not state.passes.auto then
+			auto.on = false
+		elseif state.bagUsed >= state.bagCapacity then
+			auto.on = false
+			showToast("가방이 가득 차서 자동 돌리기를 멈췄습니다", COLORS.error)
+		else
+			local kind = nextAutoSpin()
+			if kind and not spin(kind) then
+				task.wait(1.5) -- 실패하면 잠깐 쉬었다가 다시 한다
+			end
+		end
 	end
 end
 
@@ -3898,6 +4058,42 @@ function GachaUI.Start()
 	ui.coinButton.Activated:Connect(function()
 		spin("coin")
 	end)
+	ui.robuxSpinButton.Activated:Connect(function()
+		if state.robuxSpins > 0 then
+			spin("robux")
+		else
+			GachaUI.OpenRobuxShop()
+		end
+	end)
+	ui.autoButton.Activated:Connect(function()
+		if not state.passes.auto then
+			GachaUI.BuyRobux("PassAuto")
+			return
+		end
+		auto.on = not auto.on
+		refreshSpinButtons()
+	end)
+	ui.autoCoinButton.Activated:Connect(function()
+		auto.useCoins = not auto.useCoins
+		refreshSpinButtons()
+	end)
+	task.spawn(runAuto)
+	ui.robuxShopButton.Activated:Connect(function()
+		GachaUI.OpenRobuxShop()
+	end)
+	ui.potionRobux.Activated:Connect(function()
+		GachaUI.BuyRobux("Potion1")
+	end)
+	ui.bagExpandButton.Activated:Connect(function()
+		GachaUI.BuyRobux("BagExpand")
+	end)
+	RobuxPrices.Changed:Connect(function()
+		if state then
+			refreshBagButton()
+			refreshUpgrades()
+			refreshShop()
+		end
+	end)
 	for i, chip in ui.autoSellChips do
 		chip.button.Activated:Connect(function()
 			if not state or i > Config.AUTO_SELL_MAX_OPTION then
@@ -3969,6 +4165,11 @@ function GachaUI.Start()
 		ui.shopRows[fx.id].switch.Activated:Connect(function()
 			shopPress(fx)
 		end)
+		if ui.shopRows[fx.id].robux then
+			ui.shopRows[fx.id].robux.Activated:Connect(function()
+				GachaUI.BuyRobux("Effect" .. fx.id)
+			end)
+		end
 	end
 	ui.leaderboardButton.Activated:Connect(function()
 		setLeaderboardOpen(not ui.leaderboardWindow.Visible)

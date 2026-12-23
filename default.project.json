@@ -32,7 +32,9 @@
         "ThrowSnowball": { "$className": "RemoteEvent" },
         "SnowballEvent": { "$className": "RemoteEvent" },
         "Prank": { "$className": "RemoteFunction" },
-        "PrankEvent": { "$className": "RemoteEvent" }
+        "PrankEvent": { "$className": "RemoteEvent" },
+        "BuyRobux": { "$className": "RemoteFunction" },
+        "RobuxEvent": { "$className": "RemoteEvent" }
       }
     },
     "ServerScriptService": {

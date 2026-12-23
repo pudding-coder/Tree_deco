@@ -57,7 +57,7 @@ local function onBuy(player: Player, id: any)
 		return fail("지금은 팔지 않습니다")
 	end
 	if not fx.cost then
-		return fail("로벅스 구매는 준비 중입니다")
+		return fail("코인으로는 살 수 없습니다")
 	end
 	if profile.coins < fx.cost then
 		return fail("코인이 부족합니다")
@@ -99,6 +99,13 @@ local function onSet(player: Player, id: any, on: any)
 		end
 	end
 	return ok(player)
+end
+
+-- 로벅스로 산 효과를 준다 (RobuxService). 코인으로 살 때처럼 바로 켠다
+function TreeEffectService.Grant(player: Player, profile, fx)
+	profile.ownedEffects[fx.id] = true
+	turnOn(profile, fx)
+	TreeService.RefreshEffects(player)
 end
 
 function TreeEffectService.Init()
