@@ -130,9 +130,7 @@ end
 -- 왜 못 쓰는지 (쓸 수 있으면 nil)
 local function blocked(model: Instance): string?
 	local wait = cooldownEnds - workspace:GetServerTimeNow()
-	if not model:GetAttribute("PrankAllowed") then
-		return "장난을 받지 않는 트리입니다"
-	elseif model:GetAttribute("PrankKind") then
+	if model:GetAttribute("PrankKind") then
 		return "이미 장난 중인 트리입니다"
 	elseif wait > 0 then
 		return string.format("다음 장난은 %d초 뒤에 할 수 있습니다", math.ceil(wait))
