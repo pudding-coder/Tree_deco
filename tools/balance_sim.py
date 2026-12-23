@@ -131,7 +131,7 @@ def run(P, seed):
         pop = min(P['POP_BASE'] + votes * P['POP_PER_VOTE'], P['POP_MAX'])
         disp = min(1 + (t - session_start) / 60 * P['DISP_PER_MIN'], P['DISP_MAX'])
         ips = tv * pop * disp * P['INCOME_RATE']
-        coin_cost = max(P['COIN_MIN'] * L, ips * P['COIN_INCOME_SEC'])
+        coin_cost = max(P['COIN_MIN'] * P['LUCK_MULT'][lk], ips * P['COIN_INCOME_SEC'])
         # upgrades
         nxt = []
         if spd < len(P['SPEED_COST']): nxt.append((P['SPEED_COST'][spd], 's'))

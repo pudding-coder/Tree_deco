@@ -6,9 +6,9 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 FONT = str(ROOT / 'assets/fonts/BlackHanSans-Regular.ttf')
 LOOKS = {  # key: (윗글자, 큰글자, 위 색, 아래 색)
-    'PassLuck': ('행운', '×1.5', (90, 214, 110), (20, 120, 60)),
+    'PassLuck': ('행운', '×2', (90, 214, 110), (20, 120, 60)),
     'PassAuto': ('자동', '돌리기', (255, 130, 180), (176, 34, 98)),
-    'PassSpeed': ('속도', '+15%', (90, 190, 255), (24, 84, 190)),
+    'PassSpeed': ('대기 시간', '-30%', (90, 190, 255), (24, 84, 190)),
     'Spin50': ('룰렛', '50회', (255, 196, 70), (212, 100, 20)),
     'Spin300': ('룰렛', '300회', (255, 110, 96), (176, 24, 40)),
     'Potion1': ('물약', '1개', (196, 140, 255), (98, 46, 180)),
