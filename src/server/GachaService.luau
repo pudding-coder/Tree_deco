@@ -64,14 +64,14 @@ local function getDemoLuck(player: Player): number
 	return 1
 end
 
--- 코인 룰렛 가격에 쓰는 행운 (시연 배수 제외)
-local function getCostLuck(player: Player, profile): number
-	return Gacha.GetLuckMultiplier(profile.luckLevel, getLuckBoost(player))
+-- 코인 룰렛 가격에 쓰는 행운: 업그레이드만. 물약·게임패스를 샀다고 비용이 오르지 않게 부스트는 뺀다
+local function getCostLuck(profile): number
+	return Gacha.GetLuckMultiplier(profile.luckLevel, 1)
 end
 
 -- 뽑기와 확률 표시에 쓰는 행운 (시연 계정이면 상한 없이 DEMO_LUCK_MULT배)
 local function getLuck(player: Player, profile): number
-	return getCostLuck(player, profile) * getDemoLuck(player)
+	return Gacha.GetLuckMultiplier(profile.luckLevel, getLuckBoost(player)) * getDemoLuck(player)
 end
 
 -- 클라이언트 화면에 필요한 값
@@ -97,8 +97,8 @@ function GachaService.BuildState(player: Player)
 		reelTime = Gacha.GetReelTime(profile.speedLevel, speedBoost),
 		freeCooldown = Gacha.GetFreeCooldown(profile.speedLevel, speedBoost),
 		nextFreeSpinAt = profile.nextFreeSpinAt,
-		coinSpinCost = Gacha.GetCoinSpinCost(getCostLuck(player, profile), getIncomePerSec(player)),
-		costLuck = getCostLuck(player, profile), -- 코인 룰렛 가격용 행운 (시연 배수 제외)
+		coinSpinCost = Gacha.GetCoinSpinCost(getCostLuck(profile), getIncomePerSec(player)),
+		costLuck = getCostLuck(profile), -- 코인 룰렛 가격용 행운 (업그레이드만)
 		stacks = stacks,
 		bagUsed = #stacks,
 		bagCapacity = profile.bagCapacity,
@@ -242,7 +242,7 @@ local function onSpin(player: Player, kind: any)
 		end
 		profile.robuxSpins -= 1
 	else
-		local cost = Gacha.GetCoinSpinCost(getCostLuck(player, profile), getIncomePerSec(player))
+		local cost = Gacha.GetCoinSpinCost(getCostLuck(profile), getIncomePerSec(player))
 		if profile.coins < cost then
 			return fail("코인이 부족합니다")
 		end

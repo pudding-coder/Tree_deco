@@ -38,7 +38,7 @@ Config.REEL_REVERSE_MIN_N = 5 -- 역류(미스틱이 나올 뻔하다 거꾸로 
 Config.REEL_REVERSE_MAX_N = 20 -- 1/이 값 이상이면 후보 (약 1/10짜리 결과)
 Config.REEL_REVERSE_RATE = 0.1 -- 역류가 나오는 판의 비율 (0.1 = 10번에 1번). 후보 판 중 일부만 역류시켜 맞춘다(행운에 따라 자동 계산). 역류하면 회전 시간이 약 3초 길어진다
 Config.STUDIO_FORCE_REEL_ENDING = "" -- Studio 테스트: 룰렛 마지막 칸 연출 고정. "reverse"(역류) "fakeStop"(멈춘 척) "slow"(보통). 비우면 원래대로. 실제 서버에서는 동작하지 않는다
-Config.COIN_SPIN_MIN_COST = 60 -- 코인 룰렛 최소 비용 (행운 배수를 곱함)
+Config.COIN_SPIN_MIN_COST = 60 -- 코인 룰렛 최소 비용 (업그레이드 행운 배수를 곱함. 물약·게임패스는 비용을 올리지 않는다)
 Config.COIN_SPIN_INCOME_SEC = 90 -- 코인 룰렛 비용 = 몇 초 치 수입인지
 
 -- 등급별 확률 = 1 / N. 커먼은 나머지 확률이라 N이 없다.
@@ -60,8 +60,8 @@ Config.BASE_VALUE_SECRET = 1_500_000
 
 -- 행운
 Config.LUCK_MIN_RARITY = 3 -- 행운 배수가 적용되는 최소 등급 (레어)
-Config.BOOST_LUCK_CAP = 2 -- 물약·게임패스 등 부스트 행운 합계 상한 (게임패스 ×1.5 × 물약 ×1.5 = ×2.25를 ×2로 묶음)
-Config.LUCK_TOTAL_CAP = 8 -- 최종 행운 배수 상한 (×8일 때 언커먼 이상 합계 약 60%)
+Config.BOOST_LUCK_CAP = 3 -- 물약·게임패스 등 부스트 행운 합계 상한 (게임패스 ×2 × 물약 ×2 = ×4를 ×3으로 묶음)
+Config.LUCK_TOTAL_CAP = 12 -- 최종 행운 배수 상한 (×12일 때 언커먼 이상 합계 약 81%. ×15.7을 넘으면 확률 합이 100%를 넘는다)
 
 -- 크기 (룰렛 두 번째 칸). 특성처럼 장식과 따로 굴린다 (행운 미적용). 띠는 항상 보통
 -- id   저장용 이름 (한 번 정하면 바꾸지 않기)
@@ -223,8 +223,8 @@ Config.SPEED_COOLDOWN_MULT = { [0] = 1.0, 0.9, 0.8, 0.7, 0.6, 0.5 } -- 속도 �
 Config.POTION_MIN_COST = 2_000 -- 코인 물약 최소 가격 (미검증)
 Config.POTION_COST_INCOME_SEC = 300 -- 코인 물약 가격 = 몇 초 치 수입인지 (미검증)
 Config.POTION_DURATION = 600 -- 물약 지속 시간(초). 이미 켜져 있을 때 사면 남은 시간에 더한다
-Config.POTION_LUCK_MULT = 1.5 -- 물약 행운 배수 (BOOST_LUCK_CAP 적용)
-Config.POTION_SPEED_MULT = 0.85 -- 물약 속도 배수 (시간에 곱함)
+Config.POTION_LUCK_MULT = 2 -- 물약 행운 배수 (BOOST_LUCK_CAP 적용)
+Config.POTION_SPEED_MULT = 0.75 -- 물약 속도 배수 (시간에 곱함)
 
 ----------------------------------------------------------------
 -- 빙어 낚시 (GAME_RULES.md '빙어 낚시'). 낚시 아이템 이름·모양은 Catalog/Decorations.luau의 source = "Fishing" 줄
@@ -262,8 +262,8 @@ Config.FISHING_REQUEST_GAP = 0.25 -- 낚시 요청 사이 최소 간격(초). �
 -- buff: "luck"(룰렛 행운에 곱함, BOOST_LUCK_CAP 적용) · "speed"(회전·쿨타임 시간에 곱함) · "income"(트리 수입에 곱함)
 -- 같은 종류 버프는 하나만 켜진다. 더 약한 요리는 만들 수 없고, 같거나 더 강하면 새로 바꾼다(시간은 더하지 않음)
 ----------------------------------------------------------------
--- 세기는 로벅스 상품보다 훨씬 약하게: 물약(ROBUX_POTION_1_PRICE, 10분)·게임패스는 행운 +50%(POTION_LUCK_MULT·GAMEPASS_LUCK_MULT),
--- 속도 물약은 약 +18%(POTION_SPEED_MULT). 낚시는 공짜이고 황금 빙어도 자주 잡히므로 요리는 그 1/6~1/10 정도만 준다
+-- 세기는 로벅스 상품보다 훨씬 약하게: 물약(ROBUX_PRICES.Potion1, 10분)·게임패스는 행운 +100%(POTION_LUCK_MULT·GAMEPASS_LUCK_MULT),
+-- 속도 물약은 약 +33%(POTION_SPEED_MULT). 낚시는 공짜이고 황금 빙어도 자주 잡히므로 요리는 그 1/12 안팎만 준다
 Config.FOOD_RECIPES = { -- [요리 id] = { needs = { [재료 장식 id] = 개수 }, buff, mult, duration(초) }
 	FriedSmelt = { needs = { FishSmelt = 5 }, buff = "luck", mult = 1.03, duration = 300 }, -- 빙어튀김: 행운 +3% 5분
 	SmeltSkewer = { needs = { FishSmelt = 3 }, buff = "speed", mult = 1 / 1.03, duration = 300 }, -- 빙어꼬치: 속도 +3% 5분
@@ -317,14 +317,14 @@ Config.PRANK_CHAR_SECONDS = 14 -- 완전히 그을릴 때까지 걸리는 시간
 -- 화면에는 Roblox에서 그 사람에게 적용되는 가격을 불러와 보여 준다. 대시보드에서 Managed pricing(자동 가격 최적화·지역별 가격)을 켜면 사람마다 다를 수 있다.
 -- 원화는 400 R$ ≈ $4.99, $1 ≈ ₩1,350 기준 (1 R$ ≈ ₩17)
 ----------------------------------------------------------------
-Config.ROBUX_SPIN_DAILY_LIMIT = 300 -- 로벅스 룰렛 하루 구매 상한(회). 상한까지 사면 첫 시크릿까지 약 11일
-Config.GAMEPASS_LUCK_MULT = 1.5 -- 행운 게임패스 행운 배수 (BOOST_LUCK_CAP 적용)
-Config.GAMEPASS_SPEED_MULT = 0.85 -- 속도 게임패스 속도 배수 (물약과 같이 쓰면 ×0.72)
+Config.ROBUX_SPIN_DAILY_LIMIT = 300 -- 로벅스 룰렛 하루 구매 상한(회). 상한까지 사면 첫 시크릿까지 약 7일
+Config.GAMEPASS_LUCK_MULT = 2 -- 행운 게임패스 행운 배수 (BOOST_LUCK_CAP 적용)
+Config.GAMEPASS_SPEED_MULT = 0.7 -- 속도 게임패스 속도 배수 (물약과 같이 쓰면 ×0.525)
 
 Config.ROBUX_PRICES = { -- [상품 key] = 기준 가격(R$)
-	PassLuck = 199, -- 행운 게임패스 (약 ₩3,350)
-	PassSpeed = 99, -- 속도 게임패스 (약 ₩1,670)
-	PassAuto = 149, -- 자동 돌리기 게임패스 (약 ₩2,510)
+	PassLuck = 149, -- 행운 게임패스 (약 ₩2,510)
+	PassSpeed = 49, -- 속도 게임패스 (약 ₩830)
+	PassAuto = 99, -- 자동 돌리기 게임패스 (약 ₩1,670)
 	Spin50 = 49, -- 룰렛 50회 (약 ₩830)
 	Spin300 = 249, -- 룰렛 300회, 50회 6번보다 약 15% 저렴 (약 ₩4,190)
 	Potion1 = 39, -- 물약 1개 (약 ₩660)
