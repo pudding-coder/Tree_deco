@@ -122,7 +122,14 @@ end
 ----------------------------------------------------------------
 
 -- 트리 층마다 겉면을 따라 피어오르는 불꽃 { 높이 비율, 반지름 비율, 늦게 붙는 정도 }
-local FLAME_RINGS = { { 0.16, 0.86, 0 }, { 0.36, 0.68, 0.22 }, { 0.56, 0.48, 0.45 }, { 0.76, 0.28, 0.65 } }
+local FLAME_RINGS = {
+	{ 0.02, 1.15, 0 }, -- 밑동 둘레 바닥 불
+	{ 0.16, 0.9, 0 },
+	{ 0.34, 0.74, 0.15 },
+	{ 0.52, 0.56, 0.3 },
+	{ 0.7, 0.38, 0.45 },
+	{ 0.88, 0.16, 0.6 }, -- 꼭대기 불기둥
+}
 
 local function treeSize(model: Instance): (number, number)
 	local tree = model:FindFirstChild("Tree")
@@ -149,10 +156,10 @@ local function startFire(model: Instance)
 			Color = gradient(Color3.fromRGB(255, 226, 130), Color3.fromRGB(255, 142, 44), Color3.fromRGB(206, 52, 24)),
 			LightEmission = 0.55,
 			LightInfluence = 0,
-			Transparency = sequence(0.7, 0.15, 0.35, 1),
-			Lifetime = NumberRange.new(0.6, 1.1),
-			Speed = NumberRange.new(0.8, 1.8),
-			Acceleration = Vector3.new(0, 9, 0),
+			Transparency = sequence(0.55, 0.05, 0.25, 1),
+			Lifetime = NumberRange.new(0.7, 1.35),
+			Speed = NumberRange.new(1.2, 2.8),
+			Acceleration = Vector3.new(0, 11, 0),
 			Drag = 1.5,
 			RotSpeed = NumberRange.new(-60, 60),
 			Rotation = NumberRange.new(-25, 25),
@@ -164,11 +171,11 @@ local function startFire(model: Instance)
 	local top = holder(base * CFrame.new(0, height * 0.75, 0), Vector3.new(radius * 0.8, 1, radius * 0.8))
 	local smoke = emitter(top, {
 		Texture = SMOKE_TEXTURE,
-		Color = gradient(Color3.fromRGB(70, 64, 62), Color3.fromRGB(120, 116, 116)),
-		Transparency = sequence(1, 0.45, 0.6, 1),
-		Size = sequence(1.6, 3.6, 5.5),
-		Lifetime = NumberRange.new(2.4, 3.6),
-		Speed = NumberRange.new(3, 5),
+		Color = gradient(Color3.fromRGB(56, 50, 48), Color3.fromRGB(110, 106, 106)),
+		Transparency = sequence(1, 0.35, 0.55, 1),
+		Size = sequence(2.4, 5.5, 8.5),
+		Lifetime = NumberRange.new(3, 4.5),
+		Speed = NumberRange.new(4, 6.5),
 		Acceleration = Vector3.new(0.6, 1.5, 0),
 		RotSpeed = NumberRange.new(-20, 20),
 		Rotation = NumberRange.new(0, 360),
@@ -179,19 +186,19 @@ local function startFire(model: Instance)
 		Texture = SPARK_TEXTURE,
 		Color = ColorSequence.new(Color3.fromRGB(255, 180, 80)),
 		LightEmission = 0.6,
-		Size = sequence(0.22, 0.12, 0),
-		Lifetime = NumberRange.new(1, 2),
-		Speed = NumberRange.new(4, 8),
-		SpreadAngle = Vector2.new(40, 40),
+		Size = sequence(0.34, 0.2, 0),
+		Lifetime = NumberRange.new(1.2, 2.4),
+		Speed = NumberRange.new(5, 11),
+		SpreadAngle = Vector2.new(55, 55),
 		Acceleration = Vector3.new(0, 1, 0),
 		Rate = 0,
 	})
 	local glow = Instance.new("PointLight")
 	glow.Color = Color3.fromRGB(255, 150, 70)
-	glow.Range = radius * 3
+	glow.Range = radius * 5
 	glow.Shadows = false
 	glow.Brightness = 0
-	glow.Parent = rings[2].part
+	glow.Parent = rings[3].part
 
 	-- 원래 색·불빛: 끝나면 이 값 그대로 되돌린다
 	local colors = {} -- [인스턴스] = { 속성 이름, 원래 값 }
@@ -251,12 +258,14 @@ local function startFire(model: Instance)
 		local grow = math.clamp(t / Config.PRANK_FIRE_GROW_SECONDS, 0, 1)
 		for i, ring in rings do
 			local k = smooth(math.clamp((grow - ring.late * 0.8) / 0.4 + (if i == 1 then 0.25 else 0), 0, 1))
-			ring.flame.Rate = (16 - i * 2) * k
-			ring.flame.Size = sequence(0.5 + 0.9 * k, 1 + (3.4 - i * 0.45) * k, 0.3)
+			local width = ring.part.Size.X
+			ring.flame.Rate = math.clamp(width * 3.4, 12, 34) * k -- 넓은 고리일수록 불꽃을 많이
+			local big = if i == #rings then 4.6 else 4.4 - i * 0.3
+			ring.flame.Size = sequence(0.8 + 1.2 * k, 1.2 + big * k, 0.4)
 		end
-		smoke.Rate = 2 + 7 * grow
-		sparks.Rate = 9 * grow
-		glow.Brightness = (0.5 + 1.1 * grow) * (0.85 + 0.15 * math.sin(t * 11) * math.sin(t * 17.3))
+		smoke.Rate = 3 + 12 * grow
+		sparks.Rate = 30 * grow
+		glow.Brightness = (0.9 + 2.2 * grow) * (0.85 + 0.15 * math.sin(t * 11) * math.sin(t * 17.3))
 		-- 그을림과 전구
 		local wanted = math.floor(smooth((t - Config.PRANK_CHAR_START) / Config.PRANK_CHAR_SECONDS) * CHAR_STEPS + 0.5)
 		local burnt = wanted >= CHAR_STEPS
