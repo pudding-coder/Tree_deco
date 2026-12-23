@@ -24,9 +24,9 @@ local REQUEST_COOLDOWN = 0.25
 local TICK = 0.5
 
 local ITEMS = {
-	Match = { name = "마법 성냥", model = "PrankMatch", prank = "Fire", seconds = Config.PRANK_FIRE_SECONDS, notice = "%s 님이 내 트리에 불을 붙였습니다. 물이 담긴 양동이로 끌 수 있습니다" },
-	Wand = { name = "중력봉", model = "PrankWand", prank = "Gravity", seconds = Config.PRANK_GRAVITY_SECONDS, notice = "%s 님이 내 트리를 뒤집었습니다. 잠시 후 돌아옵니다" },
-	Tissue = { name = "휴지 폭탄", model = "PrankTissue", prank = "Tissue", seconds = Config.PRANK_TISSUE_SECONDS, notice = "%s 님이 내 트리를 휴지로 감았습니다. 트리 앞에서 떼어 낼 수 있습니다" },
+	Match = { name = "마법 성냥", model = "PrankMatch", prank = "Fire", seconds = Config.PRANK_FIRE_SECONDS, mine = "내 트리에 불을 붙였습니다. 물이 담긴 양동이로 끌 수 있습니다", notice = "%s 님이 내 트리에 불을 붙였습니다. 물이 담긴 양동이로 끌 수 있습니다" },
+	Wand = { name = "중력봉", model = "PrankWand", prank = "Gravity", seconds = Config.PRANK_GRAVITY_SECONDS, mine = "내 트리를 뒤집었습니다. 잠시 후 돌아옵니다", notice = "%s 님이 내 트리를 뒤집었습니다. 잠시 후 돌아옵니다" },
+	Tissue = { name = "휴지 폭탄", model = "PrankTissue", prank = "Tissue", seconds = Config.PRANK_TISSUE_SECONDS, mine = "내 트리를 휴지로 감았습니다. 트리 앞에서 떼어 낼 수 있습니다", notice = "%s 님이 내 트리를 휴지로 감았습니다. 트리 앞에서 떼어 낼 수 있습니다" },
 	Bucket = { name = "양동이", model = "PrankBucket" },
 }
 
@@ -256,7 +256,7 @@ local function start(model: Model, owner: Player, by: Player, item, from: Vector
 	model:SetAttribute("PrankStart", startAt)
 	model:SetAttribute("PrankEnd", info.ends)
 	model:SetAttribute("PrankKind", item.prank) -- 마지막에 적는다: 화면은 이 값이 바뀌면 나머지를 읽는다
-	Remotes.PrankEvent:FireClient(owner, "notice", string.format(item.notice, by.DisplayName))
+	Remotes.PrankEvent:FireClient(owner, "notice", if by == owner then item.mine else string.format(item.notice, by.DisplayName))
 	task.delay(item.seconds, function()
 		if active[model] == info then
 			clear(model)
@@ -278,9 +278,6 @@ local function use(player: Player, root: BasePart, targetId: any)
 	local at = model and basePosition(model)
 	if not model or not owner or not at then
 		return fail("주인이 있는 트리에만 쓸 수 있습니다")
-	end
-	if owner == player then
-		return fail("다른 사람의 트리에 써 주세요")
 	end
 	if not near(root, at, Config.PRANK_USE_DISTANCE) then
 		return fail("트리에 더 가까이 가 주세요")

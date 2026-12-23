@@ -63,7 +63,7 @@ local function request(action: string, arg: any)
 		GachaUI.ShowToast(
 			if result.item == "Bucket"
 				then "양동이를 들었습니다. 빙어 연못의 얼음 구멍에서 물을 담을 수 있습니다"
-				else TAKEN[result.item] .. " 들었습니다. 다른 사람의 트리에 가까이 가 주세요"
+				else TAKEN[result.item] .. " 들었습니다. 트리에 가까이 가 주세요"
 		)
 	end
 end
@@ -119,7 +119,7 @@ end
 
 local function ownerName(model: Instance): string
 	local owner = Players:GetPlayerByUserId(model:GetAttribute("OwnerUserId") or 0)
-	return if owner then owner.DisplayName .. "의 트리" else "트리"
+	return if owner == player then "내 트리" elseif owner then owner.DisplayName .. "의 트리" else "트리"
 end
 
 local function plotButton(model: Instance, id: string, action: string, run: () -> ())
@@ -175,10 +175,10 @@ local function update()
 		return
 	end
 
-	-- 다른 사람 트리에 쓰기
+	-- 트리에 쓰기 (내 트리도 된다)
 	if item and USE[item] then
-		local model = nearestPlot(root, function(m)
-			return m:GetAttribute("OwnerUserId") ~= player.UserId
+		local model = nearestPlot(root, function()
+			return true
 		end)
 		if model then
 			local reason = blocked(model)
