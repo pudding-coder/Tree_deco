@@ -1,10 +1,11 @@
--- 빙어 낚시 화면 · 포장마차 요리 메뉴 · 요리 버프 표시 · 낚시 연출 (GAME_RULES.md '빙어 낚시', '포장마차')
+-- 빙어 낚시 조작 화면 · 포장마차 요리 메뉴 · 요리 버프 표시 (GAME_RULES.md '빙어 낚시', '포장마차')
 -- 결과(잡혔는지, 무엇이 잡혔는지, 재료 빼기, 버프)는 모두 서버가 정한다. 여기서는 보여 주고 요청만 보낸다.
 --
 -- - 얼음 구멍(IceFishingZone.FishingSpot<번호>.Hole) 앞에 서면 "낚시하기" 버튼이 뜬다. 누가 쓰는 구멍이면 뜨지 않는다
 -- - 포장마차(MapDecor.FoodTruck)의 VendorSpot 앞에 서거나 의자에 앉으면 화면 아래에 초록 "주문하기" 버튼이 뜬다 (요리 메뉴가 열려 있으면 숨긴다)
 -- - 화면 왼쪽 위에 켜진 요리 버프와 남은 시간이 보인다
--- - 다른 사람이 낚시하는 모습(찌 던지기, 입질 느낌표, 물보라, 등급 연출)도 FishingEvent로 받아 내 화면에 그린다
+-- - 낚시 중에는 화면 가운데를 비운다: 오른쪽 아래(점프 자리) 낚시 버튼, 그 옆 "낚시 종료", 힘겨루기 때만 왼쪽 장력 게이지
+-- - 낚시하는 3D 모습(자세·낚싯대·찌·느낌표·빙어)은 모두 src/client/FishingFx.luau가 그린다
 local ContextActionService = game:GetService("ContextActionService")
 local Debris = game:GetService("Debris")
 local Players = game:GetService("Players")
@@ -21,6 +22,7 @@ local Catalog = require(Shared:WaitForChild("Catalog"))
 local Fishing = require(Shared:WaitForChild("Fishing"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 local GachaUI = require(script.Parent.GachaUI)
+local FishingFx = require(script.Parent.FishingFx)
 
 local player = Players.LocalPlayer
 local S = GachaUI.Style
@@ -32,25 +34,21 @@ local FishingUI = {}
 local PROMPT_DISTANCE = 10 -- 구멍·포장마차 버튼이 뜨는 거리 (서버 FISHING_START_DISTANCE보다 짧게)
 local MENU_CLOSE_DISTANCE = 24 -- 포장마차에서 이만큼 멀어지면 요리 메뉴를 닫는다
 local COOK_TIME = Config.FOOD_COOK_TIME -- 요리하는 연출 시간(초). 버프는 서버가 이미 켰다
-local HIT_KEYS = { Enum.KeyCode.F, Enum.KeyCode.ButtonX } -- 당기기·다시 던지기 키 (화면 버튼과 같은 동작)
+-- 낚시 버튼과 같은 키. Space·ButtonA는 점프 대신 낚시에 쓴다 (앉은 자리에서 일어나지 않게)
+local HIT_KEYS = { Enum.KeyCode.Space, Enum.KeyCode.F, Enum.KeyCode.ButtonX, Enum.KeyCode.ButtonA }
 
 -- 효과음 (Roblox에 들어 있는 기본 소리. 바꾸려면 rbxassetid://숫자 로 적는다)
 local SOUNDS = {
-	cast = "rbxasset://sounds/impact_water.mp3", -- 찌가 물에 떨어질 때
-	bite = "rbxasset://sounds/electronicpingshort.wav", -- 입질 (느낌표와 같이)
-	splash = "rbxasset://sounds/impact_water.mp3", -- 물고기를 끌어 올릴 때
 	cook = "rbxasset://sounds/action_swim.mp3", -- 요리할 때 (지글지글 대신. 알맞은 소리를 찾으면 바꾼다)
+	reel = "rbxasset://sounds/clickfast.wav", -- 낚싯줄을 감는 동안
 }
 
-local WATER_COLOR = Color3.fromRGB(170, 220, 255)
-local GALAXY_COLORS = { Color3.fromRGB(150, 90, 255), Color3.fromRGB(80, 140, 255), Color3.fromRGB(255, 255, 255) }
-
 local ui = {}
-local fishing = nil -- 내 낚시 상태 { hole, state = "starting"|"waiting"|"bite"|"pulling"|"show"|"idle", biteAt, zoneCenter }
+local fishing = nil -- 내 낚시 상태 { state = "Idle"|"Waiting"|"Bite"|"Reeling"|"Success"|"Fail", reel, reelStart, seed }
+local holding = false -- 낚시 버튼을 누르고 있는지
 local busy = false -- 서버 응답을 기다리는 중
 local menuOpen = false
 local vendorSpot: BasePart? = nil
-local bending = {} -- [UserId] = true (입질로 낚싯대가 휘는 중)
 
 ----------------------------------------------------------------
 -- 작은 도구
@@ -85,486 +83,312 @@ local function serverNow(): number
 	return workspace:GetServerTimeNow()
 end
 
-local function characterOf(userId: number): Model?
-	local p = Players:GetPlayerByUserId(userId)
-	return p and p.Character
-end
-
 ----------------------------------------------------------------
--- 연출 (모두의 화면에 그린다. 파티클은 적게)
+-- 낚시 조작 화면
 ----------------------------------------------------------------
 
--- 잠깐 보이는 보이지 않는 파트 (파티클·빛·소리를 붙인다)
-local function fxAnchor(position: Vector3, life: number): Part
-	local p = Instance.new("Part")
-	p.Name = "FishingFx"
-	p.Anchored = true
-	p.CanCollide = false
-	p.CanQuery = false
-	p.CanTouch = false
-	p.Transparency = 1
-	p.Size = Vector3.new(0.2, 0.2, 0.2)
-	p.CFrame = CFrame.new(position)
-	p.Parent = workspace
-	Debris:AddItem(p, life)
-	return p
-end
+local IVORY = Color3.fromRGB(255, 248, 230)
+local NAVY = Color3.fromRGB(24, 32, 68)
+local GOLD = Color3.fromRGB(255, 214, 74)
 
-local function burst(position: Vector3, color: Color3 | ColorSequence, count: number, speed: number, size: number, life: number)
-	local anchor = fxAnchor(position, life + 1)
-	local e = Instance.new("ParticleEmitter")
-	e.Color = if typeof(color) == "Color3" then ColorSequence.new(color) else color
-	e.LightEmission = 0.6
-	e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, size), NumberSequenceKeypoint.new(1, 0) })
-	e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.6) })
-	e.Lifetime = NumberRange.new(life * 0.6, life)
-	e.Speed = NumberRange.new(speed * 0.6, speed)
-	e.SpreadAngle = Vector2.new(35, 35)
-	e.EmissionDirection = Enum.NormalId.Top
-	e.Acceleration = Vector3.new(0, -workspace.Gravity * 0.25, 0)
-	e.Rate = 0
-	e.Parent = anchor
-	e:Emit(count)
-	return anchor
-end
-
--- 물결: 납작한 고리가 퍼지며 사라진다
-local function ripple(position: Vector3, color: Color3?)
-	local ring = Instance.new("Part")
-	ring.Name = "FishingRipple"
-	ring.Shape = Enum.PartType.Cylinder
-	ring.Anchored = true
-	ring.CanCollide = false
-	ring.CanQuery = false
-	ring.CanTouch = false
-	ring.Material = Enum.Material.Neon
-	ring.Color = color or WATER_COLOR
-	ring.Transparency = 0.4
-	ring.Size = Vector3.new(0.05, 0.6, 0.6)
-	ring.CFrame = CFrame.new(position + Vector3.new(0, 0.03, 0)) * CFrame.Angles(0, 0, math.rad(90))
-	ring.Parent = workspace
-	TweenService:Create(ring, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Size = Vector3.new(0.05, 4.4, 4.4),
-		Transparency = 1,
-	}):Play()
-	Debris:AddItem(ring, 1)
-end
-
--- 머리 위 느낌표
-local function exclaim(character: Model)
-	local head = character:FindFirstChild("Head")
-	if not head then
-		return
+local function frame(parent: Instance, name: string, props): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BorderSizePixel = 0
+	for key, value in props do
+		(f :: any)[key] = value
 	end
-	local gui = Instance.new("BillboardGui")
-	gui.Name = "FishingBite"
-	gui.Size = UDim2.fromOffset(60, 60)
-	gui.StudsOffset = Vector3.new(0, 2.6, 0)
-	gui.AlwaysOnTop = true
-	gui.MaxDistance = 120
-	local text = Instance.new("TextLabel")
-	text.BackgroundTransparency = 1
-	text.Size = UDim2.fromScale(1, 1)
-	text.Text = "!"
-	text.FontFace = THEME.font
-	text.TextScaled = true
-	text.TextColor3 = Color3.fromRGB(255, 220, 60)
-	text.TextStrokeColor3 = THEME.outline
-	text.TextStrokeTransparency = 0
-	text.Parent = gui
-	local scale = Instance.new("UIScale")
-	scale.Scale = 0.2
-	scale.Parent = text
-	gui.Parent = head
-	TweenService:Create(scale, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
-	Debris:AddItem(gui, 1.6)
+	f.Parent = parent
+	return f
 end
 
--- 입질 동안 낚싯대 마디를 아래로 휘게 한다 (마디 관절 Bend의 Transform)
-local function bendRod(userId: number)
-	bending[userId] = true
-	task.spawn(function()
-		local start = os.clock()
-		while bending[userId] do
-			local character = characterOf(userId)
-			local rod = character and character:FindFirstChild("FishingRod")
-			if rod then
-				local t = os.clock() - start
-				local amount = 0.22 + 0.08 * math.sin(t * 18)
-				for _, joint in rod:GetDescendants() do
-					if joint:IsA("Motor6D") and joint.Name == "Bend" then
-						joint.Transform = CFrame.Angles(-amount, 0, 0)
-					end
-				end
-			end
-			RunService.Stepped:Wait()
-		end
-		local character = characterOf(userId)
-		local rod = character and character:FindFirstChild("FishingRod")
-		if rod then
-			for _, joint in rod:GetDescendants() do
-				if joint:IsA("Motor6D") and joint.Name == "Bend" then
-					joint.Transform = CFrame.new()
-				end
-			end
-		end
-	end)
+local function round(parent: Instance, radius: UDim?)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = radius or UDim.new(1, 0)
+	c.Parent = parent
 end
 
--- 머리 위 물고기: 커먼~에픽은 파닥이고, 레전더리 이상은 천천히 돈다 (시크릿은 더 천천히)
-local function animateCatch(userId: number, rarity: number, decoId: string)
-	task.spawn(function()
-		local catch, weld
-		for _ = 1, 40 do
-			local character = characterOf(userId)
-			catch = character and character:FindFirstChild("FishingCatch")
-			if catch then
-				weld = catch:FindFirstChild("CatchWeld", true)
-				break
-			end
-			task.wait(0.05)
-		end
-		if not catch or not weld then
-			return
-		end
-		-- 아이템마다 붙는 반짝이 (황금 빙어: 금빛, 은하수 빙어: 별)
-		local emitterColor = if decoId == "FishGoldenSmelt"
-			then ColorSequence.new(Color3.fromRGB(255, 215, 80))
-			elseif decoId == "FishGalaxySmelt" then ColorSequence.new(GALAXY_COLORS[1], GALAXY_COLORS[2])
-			else nil
-		if emitterColor and weld.Part1 then
-			local e = Instance.new("ParticleEmitter")
-			e.Color = emitterColor
-			e.LightEmission = 1
-			e.Size = NumberSequence.new(0.35, 0)
-			e.Lifetime = NumberRange.new(0.6, 1.1)
-			e.Speed = NumberRange.new(0.5, 1.5)
-			e.SpreadAngle = Vector2.new(180, 180)
-			e.Rate = 10
-			e.Parent = weld.Part1
-		end
-		local base = weld.C0
-		local start = os.clock()
-		while weld.Parent and catch.Parent do
-			local t = os.clock() - start
-			local rot
-			if rarity >= 5 then
-				local speed = if rarity >= Rarity.Count then 0.9 else 1.6
-				rot = CFrame.Angles(0, t * speed, 0)
-			else
-				rot = CFrame.Angles(0, 0, math.sin(t * 14) * 0.35 * math.max(0, 1 - t / 3))
-			end
-			weld.C0 = CFrame.new(base.Position) * rot * base.Rotation
-			RunService.RenderStepped:Wait()
-		end
-	end)
+local function outline(parent: Instance, color: Color3, thickness: number): UIStroke
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Thickness = thickness
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = parent
+	return s
 end
 
--- 등급 연출 (구멍 위치에서)
-local function rarityReveal(position: Vector3, rarity: number)
-	local r = Rarity.List[rarity]
-	playSound(SOUNDS.splash, fxAnchor(position, 3), 0.7)
-	-- 커먼: 물방울만
-	burst(position, WATER_COLOR, 12, 14, 0.35, 0.9)
-	ripple(position)
-	if rarity < 3 then
-		return
-	end
-	-- 레어 이상: 등급 색 파티클 + 등급 소리
-	burst(position + Vector3.new(0, 1, 0), r.color, 10 + rarity * 3, 10, 0.5, 1.4)
-	local anchor = fxAnchor(position, 6)
-	playSound(Config.GACHA_RARITY_SOUND_IDS[rarity] or "", anchor, 0.8)
-	if rarity >= 6 then
-		-- 미스틱: 물기둥 + 강한 빛 / 시크릿: 은하수 빛이 솟는다
-		local secret = rarity >= Rarity.Count
-		local column = Instance.new("Part")
-		column.Name = "FishingColumn"
-		column.Shape = Enum.PartType.Cylinder
-		column.Anchored = true
-		column.CanCollide = false
-		column.CanQuery = false
-		column.CanTouch = false
-		column.Material = if secret then Enum.Material.Neon else Enum.Material.Glass
-		column.Color = if secret then GALAXY_COLORS[1] else Color3.fromRGB(120, 190, 255)
-		column.Transparency = if secret then 0.35 else 0.25
-		column.Size = Vector3.new(0.2, 2.4, 2.4)
-		column.CFrame = CFrame.new(position) * CFrame.Angles(0, 0, math.rad(90))
-		column.Parent = workspace
-		local height = if secret then 30 else 14
-		local rise = TweenInfo.new(if secret then 1.6 else 0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-		TweenService:Create(column, rise, {
-			Size = Vector3.new(height, 2.4, 2.4),
-			CFrame = CFrame.new(position + Vector3.new(0, height / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-		}):Play()
-		task.delay(if secret then 3 else 1.4, function()
-			TweenService:Create(column, TweenInfo.new(0.8), { Transparency = 1 }):Play()
-		end)
-		Debris:AddItem(column, if secret then 4 else 2.4)
-		local light = Instance.new("PointLight")
-		light.Color = if secret then GALAXY_COLORS[2] else Color3.fromRGB(200, 235, 255)
-		light.Range = 40
-		light.Brightness = 8
-		light.Parent = anchor
-		TweenService:Create(light, TweenInfo.new(if secret then 4 else 1.6), { Brightness = 0 }):Play()
-		if secret then
-			-- 별이 위로 흩날린다
-			local stars = Instance.new("ParticleEmitter")
-			stars.Color = ColorSequence.new(GALAXY_COLORS[1], GALAXY_COLORS[3])
-			stars.LightEmission = 1
-			stars.Size = NumberSequence.new(0.5, 0)
-			stars.Lifetime = NumberRange.new(1.5, 2.5)
-			stars.Speed = NumberRange.new(6, 12)
-			stars.SpreadAngle = Vector2.new(20, 20)
-			stars.EmissionDirection = Enum.NormalId.Top
-			stars.Rate = 18
-			stars.Parent = anchor
-			task.delay(3, function()
-				stars.Enabled = false
-			end)
-		else
-			burst(position, Color3.new(1, 1, 1), 16, 22, 0.6, 1.2)
-		end
-	end
+-- 두 점(버튼 안 0~1 좌표)을 잇는 막대 (낚싯대 그림)
+local function bar(parent: Instance, size: number, x1: number, y1: number, x2: number, y2: number, thick: number, color: Color3)
+	local dx, dy = (x2 - x1) * size, (y2 - y1) * size
+	local f = frame(parent, "Bar", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale((x1 + x2) / 2, (y1 + y2) / 2),
+		Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), thick),
+		Rotation = math.deg(math.atan2(dy, dx)),
+		BackgroundColor3 = color,
+	})
+	round(f)
 end
 
-local function onFx(data)
-	if type(data) ~= "table" or type(data.userId) ~= "number" then
-		return
-	end
-	local position = if typeof(data.position) == "Vector3" then data.position else nil
-	local character = characterOf(data.userId)
-	local phase = data.phase
-	if phase ~= "bite" then
-		bending[data.userId] = nil
-	end
-	-- 멀리 있는 낚시는 그리지 않는다 (가벼운 기기 배려)
+-- 점프 버튼 자리 (Roblox 터치 조작과 같은 계산): 작은 화면은 작게
+local function placeButtons()
 	local camera = workspace.CurrentCamera
-	if position and camera and (camera.CFrame.Position - position).Magnitude > 250 then
-		return
-	end
-	if phase == "cast" and position then
-		ripple(position)
-		burst(position, WATER_COLOR, 6, 8, 0.25, 0.7)
-		playSound(SOUNDS.cast, fxAnchor(position, 3), 0.35)
-	elseif phase == "bite" then
-		if character then
-			exclaim(character)
-		end
-		bendRod(data.userId)
-		if position then
-			ripple(position)
-			burst(position, WATER_COLOR, 8, 10, 0.3, 0.7)
-			playSound(SOUNDS.bite, fxAnchor(position, 3), 0.8)
-		end
-	elseif phase == "escape" and position then
-		ripple(position)
-		burst(position, WATER_COLOR, 5, 6, 0.25, 0.6)
-	elseif phase == "catch" and position and type(data.rarity) == "number" then
-		local rarity = math.clamp(math.floor(data.rarity), 1, Rarity.Count)
-		rarityReveal(position, rarity)
-		animateCatch(data.userId, rarity, tostring(data.decoId))
-	end
+	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	local small = math.min(view.X, view.Y) <= 500
+	local size = if small then 84 else 124
+	local x, y = if small then -60 else -110, if small then -55 else -150
+	ui.fishButton.Size = UDim2.fromOffset(size, size)
+	ui.fishButton.Position = UDim2.new(1, x, 1, y)
+	ui.cancelButton.Position = UDim2.new(1, x - size / 2 - 12, 1, y + size / 2)
+	ui.rodIcon:ClearAllChildren()
+	local s = size * 0.9
+	ui.rodIcon.Size = UDim2.fromOffset(s, s)
+	bar(ui.rodIcon, s, 0.2, 0.84, 0.36, 0.64, s * 0.1, IVORY) -- 손잡이
+	bar(ui.rodIcon, s, 0.34, 0.66, 0.56, 0.36, s * 0.055, IVORY)
+	bar(ui.rodIcon, s, 0.55, 0.37, 0.76, 0.18, s * 0.035, IVORY)
+	bar(ui.rodIcon, s, 0.76, 0.18, 0.78, 0.64, math.max(1, s * 0.015), IVORY) -- 줄
+	local float = frame(ui.rodIcon, "Float", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.78, 0.67),
+		Size = UDim2.fromOffset(s * 0.09, s * 0.09),
+		BackgroundColor3 = Color3.fromRGB(235, 70, 60),
+	})
+	round(float)
+	local reel = frame(ui.rodIcon, "Reel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.45, 0.66),
+		Size = UDim2.fromOffset(s * 0.11, s * 0.11),
+		BackgroundColor3 = IVORY,
+	})
+	round(reel)
 end
 
-----------------------------------------------------------------
--- 낚시 창
-----------------------------------------------------------------
+local function buildFishingHud(gui: ScreenGui)
+	local button = Instance.new("TextButton")
+	button.Name = "FishButton"
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.AnchorPoint = Vector2.new(0.5, 0.5)
+	button.BackgroundColor3 = NAVY
+	button.BackgroundTransparency = 0.3
+	button.Visible = false
+	button.Parent = gui
+	round(button)
+	ui.fishStroke = outline(button, IVORY, 4)
+	ui.fishScale = Instance.new("UIScale")
+	ui.fishScale.Parent = button
+	ui.rodIcon = frame(button, "Rod", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1 })
+	ui.fishButton = button
 
-local function buildFishingPanel(gui: ScreenGui)
-	local panel = S.panel({
-		Name = "FishingPanel",
-		Size = UDim2.new(0.92, 0, 0, 196),
-		Position = UDim2.new(0.5, 0, 1, -24),
-		AnchorPoint = Vector2.new(0.5, 1),
-		Visible = false,
+	local cancel = S.button({
+		Name = "FishCancel",
+		Text = "낚시 종료",
+		TextSize = 15,
+		Size = UDim2.fromOffset(104, 40),
+		AnchorPoint = Vector2.new(1, 1),
+		Color = COLORS.panelLight,
 		Parent = gui,
 	})
-	S.create("UISizeConstraint", { MaxSize = Vector2.new(460, 196), Parent = panel })
-	ui.panel = panel
-	S.label({
-		Text = "빙어 낚시",
-		FontFace = THEME.font,
-		TextSize = 20,
-		Size = UDim2.new(1, 0, 0, 24),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = panel,
-	})
-	ui.status = S.scaledLabel({
-		Text = "",
-		Size = UDim2.new(1, 0, 0, 22),
-		Position = UDim2.fromOffset(0, 28),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = panel,
-	}, 16, 10)
-	ui.result = S.scaledLabel({
-		Text = "",
-		TextColor3 = COLORS.subText,
-		Size = UDim2.new(1, 0, 0, 18),
-		Position = UDim2.fromOffset(0, 52),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Parent = panel,
-	}, 14, 9)
+	cancel.Visible = false
+	ui.cancelButton = cancel
 
-	-- 게이지: 바늘이 왕복하고, 초록 칸에서 누르면 성공
-	local gauge = S.create("Frame", {
-		Name = "Gauge",
-		Size = UDim2.new(1, 0, 0, 30),
-		Position = UDim2.fromOffset(0, 76),
-		BackgroundColor3 = Color3.fromRGB(18, 26, 50),
-		BorderSizePixel = 0,
-		Parent = panel,
-	})
-	S.corner(gauge, 8)
-	S.create("UIStroke", { Color = THEME.outline, Thickness = 2, Parent = gauge })
-	ui.zone = S.create("Frame", {
-		Name = "Zone",
-		Size = UDim2.fromScale(Config.FISHING_ZONE_WIDTH, 1),
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
-		BackgroundColor3 = COLORS.green,
-		BorderSizePixel = 0,
+	-- 장력 게이지: 왼쪽 가운데. 위 빨강(너무 팽팽), 가운데 초록(안정), 아래 노랑(느슨)
+	local gauge = frame(gui, "Tension", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 14, 0.55, 0),
+		Size = UDim2.new(0, 38, 0.36, 0),
+		BackgroundColor3 = NAVY,
+		BackgroundTransparency = 0.3,
 		Visible = false,
-		Parent = gauge,
 	})
-	S.corner(ui.zone, 6)
-	ui.needle = S.create("Frame", {
-		Name = "Needle",
-		Size = UDim2.new(0, 6, 1, 10),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		BorderSizePixel = 0,
-		Visible = false,
-		Parent = gauge,
-	})
-	S.corner(ui.needle, 3)
-	S.create("UIStroke", { Color = THEME.outline, Thickness = 1.5, Parent = ui.needle })
+	round(gauge)
+	outline(gauge, IVORY, 2.5)
 	ui.gauge = gauge
+	local icon = FishingFx.FishIcon(gauge, 26)
+	icon.AnchorPoint = Vector2.new(0.5, 0)
+	icon.Position = UDim2.new(0.5, 0, 0, 10)
+	local track = frame(gauge, "Track", {
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.new(0.5, 0, 0, 32),
+		Size = UDim2.new(0, 16, 1, -58),
+		BackgroundTransparency = 1,
+	})
+	local function zone(name: string, low: number, high: number, color: Color3)
+		frame(track, name, {
+			Position = UDim2.fromScale(0, 1 - high),
+			Size = UDim2.fromScale(1, high - low),
+			BackgroundColor3 = color,
+		})
+	end
+	zone("Red", Config.FISHING_GREEN_HIGH, 1, Color3.fromRGB(232, 66, 58))
+	zone("Green", Config.FISHING_GREEN_LOW, Config.FISHING_GREEN_HIGH, Color3.fromRGB(96, 206, 74))
+	zone("Yellow", 0, Config.FISHING_GREEN_LOW, Color3.fromRGB(244, 196, 54))
+	ui.needle = frame(track, "Needle", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, 14, 0, 6),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		ZIndex = 2,
+	})
+	round(ui.needle)
+	outline(ui.needle, NAVY, 1.5)
+	local progress = frame(gauge, "Progress", {
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 1, -12),
+		Size = UDim2.new(1, -12, 0, 7),
+		BackgroundColor3 = Color3.fromRGB(12, 16, 38),
+	})
+	round(progress)
+	ui.progress = frame(progress, "Fill", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = GOLD })
+	round(ui.progress)
 
-	ui.mainButton = S.button({
-		Name = "Main",
-		Text = "",
-		TextSize = 20,
-		Size = UDim2.new(0.64, -4, 0, 56),
-		Position = UDim2.new(0, 0, 1, -56),
-		Color = COLORS.green,
-		Parent = panel,
-	})
-	ui.cancelButton = S.button({
-		Name = "Cancel",
-		Text = "그만하기",
-		TextSize = 18,
-		Size = UDim2.new(0.36, -4, 0, 56),
-		Position = UDim2.new(1, 0, 1, -56),
-		AnchorPoint = Vector2.new(1, 0),
-		Color = COLORS.panelLight,
-		Parent = panel,
-	})
+	ui.reelSound = Instance.new("Sound")
+	ui.reelSound.Name = "FishingReel"
+	ui.reelSound.SoundId = SOUNDS.reel
+	ui.reelSound.Looped = true
+	ui.reelSound.Volume = 0.25
+	ui.reelSound.Parent = gui
+
+	placeButtons()
+	local camera = workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(placeButtons)
+	end
 end
 
--- 상태에 맞게 버튼·게이지를 고친다
-local function refreshFishing()
-	if not fishing then
-		ui.panel.Visible = false
+-- 낚시 중에는 점프를 막고 점프 버튼을 숨긴다 (그 자리에 낚시 버튼이 있다)
+local jumpWas = nil
+local function lockJump(lock: boolean)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid then
+		if lock and not jumpWas then
+			jumpWas = { humanoid = humanoid }
+			humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		elseif not lock and jumpWas then
+			jumpWas.humanoid:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+			jumpWas = nil
+		end
+	else
+		jumpWas = nil
+	end
+	local touch = player.PlayerGui:FindFirstChild("TouchGui")
+	local jump = touch and touch:FindFirstChild("JumpButton", true)
+	if jump and jump:IsA("GuiObject") then
+		jump.Visible = not lock
+	end
+end
+
+local function setHolding(held: boolean)
+	if holding == held then
 		return
 	end
-	ui.panel.Visible = true
-	local s = fishing.state
-	ui.zone.Visible = s == "bite" or s == "pulling"
-	ui.needle.Visible = s == "bite" or s == "pulling"
-	if fishing.zoneCenter then
-		ui.zone.Position = UDim2.fromScale(fishing.zoneCenter, 0)
-	end
-	if s == "bite" then
-		S.setButton(ui.mainButton, "당기기", true, COLORS.green)
-	elseif s == "idle" then
-		S.setButton(ui.mainButton, "다시 던지기", true, Color3.fromRGB(46, 140, 240))
-	elseif s == "show" then
-		S.setButton(ui.mainButton, "들어 올리는 중", false, COLORS.green)
-	elseif s == "pulling" then
-		S.setButton(ui.mainButton, "당기는 중", false, COLORS.green)
-	else
-		S.setButton(ui.mainButton, "입질 기다리기", false, COLORS.green)
+	holding = held
+	if fishing and fishing.state == "Reeling" and fishing.reel then
+		local t = serverNow() - fishing.reelStart
+		Fishing.Advance(fishing.reel, t)
+		fishing.reel.held = held
+		Remotes.FishingEvent:FireServer("hold", t, held)
 	end
 end
 
-local function setStatus(text: string, color: Color3?)
-	ui.status.Text = text
-	ui.status.TextColor3 = color or COLORS.text
+-- 버튼·게이지 모양 (매 프레임)
+local function refreshHud()
+	local state = fishing and fishing.state
+	ui.fishButton.Visible = fishing ~= nil
+	ui.cancelButton.Visible = fishing ~= nil
+	ui.gauge.Visible = state == "Reeling"
+	if not fishing then
+		return
+	end
+	local biting = state == "Bite"
+	local pulse = if biting then 1 + 0.08 * math.abs(math.sin(os.clock() * 7)) else 1
+	ui.fishScale.Scale = pulse * (if holding then 0.9 else 1)
+	ui.fishStroke.Color = if biting or state == "Reeling" then GOLD else IVORY
+	ui.fishStroke.Thickness = if biting then 7 else 4
+	ui.fishButton.BackgroundColor3 = if holding then Color3.fromRGB(196, 138, 30) else NAVY
+	ui.fishButton.BackgroundTransparency = if holding then 0.05 else 0.3
+	local reel = fishing.reel
+	if state == "Reeling" and reel then
+		ui.needle.Position = UDim2.fromScale(0.5, 1 - reel.tension)
+		ui.progress.Size = UDim2.fromScale(math.clamp(reel.good / Config.FISHING_GOOD_TIME, 0, 1), 1)
+	end
+end
+
+local function enter(state: string)
+	if not fishing then
+		return
+	end
+	fishing.state = state
+	FishingFx.Mine.state = state
+	FishingFx.Mine.tension = nil
+	if state ~= "Reeling" then
+		fishing.reel = nil
+		ui.reelSound:Stop()
+	end
+end
+
+local function onPressed()
+	setHolding(true)
+	if not fishing or fishing.state ~= "Bite" or busy then
+		return
+	end
+	-- 입질에 반응했다: 서버를 기다리지 않고 바로 힘겨루기를 시작한다
+	local pressedAt = serverNow()
+	fishing.reel = Fishing.NewReel(fishing.seed)
+	fishing.reelStart = pressedAt
+	enter("Reeling")
+	local reel = fishing.reel
+	busy = true
+	task.spawn(function()
+		local result = request(Remotes.Fishing, "hit", pressedAt)
+		busy = false
+		if not result.ok and fishing and fishing.reel == reel then
+			enter("Fail")
+			toast(result.reason or "물고기가 도망갔습니다", COLORS.errorText)
+		end
+	end)
+	-- 요청보다 먼저 손을 뗀 경우
+	if not holding then
+		reel.held = false
+		task.defer(function()
+			Remotes.FishingEvent:FireServer("hold", 0, false)
+		end)
+	end
+end
+
+local function onReleased()
+	setHolding(false)
+end
+
+local hinted = false
+local function openFishing()
+	fishing = { state = "Waiting" }
+	holding = false
+	FishingFx.Mine.state = "Waiting"
+	if not hinted then
+		hinted = true
+		toast("느낌표가 뜨면 낚시 버튼을 눌러 주세요. 그다음 누르고 놓으며 초록 칸을 지켜 주세요")
+	end
+	ContextActionService:BindActionAtPriority("FishingHit", function(_, inputState)
+		if inputState == Enum.UserInputState.Begin then
+			onPressed()
+		elseif inputState == Enum.UserInputState.End or inputState == Enum.UserInputState.Cancel then
+			onReleased()
+		end
+		return Enum.ContextActionResult.Sink
+	end, false, 3000, table.unpack(HIT_KEYS))
+	lockJump(true)
 end
 
 local function closeFishing()
 	fishing = nil
+	holding = false
+	FishingFx.Mine.state = nil
+	FishingFx.Mine.tension = nil
 	ContextActionService:UnbindAction("FishingHit")
-	refreshFishing()
-end
-
-local function onMainPressed()
-	if not fishing or busy then
-		return
-	end
-	if fishing.state == "bite" then
-		-- 입질 한 번에 한 번만 누른다
-		local pressedAt = serverNow()
-		fishing.state = "pulling"
-		refreshFishing()
-		busy = true
-		local result = request(Remotes.Fishing, "hit", pressedAt)
-		busy = false
-		if not fishing then
-			return
-		end
-		if not result.ok then
-			fishing.state = "idle"
-			setStatus(result.reason or "다시 해 주세요", COLORS.errorText)
-		elseif result.success then
-			local deco = Catalog.DecorationById[result.decoId]
-			local r = deco and Rarity.List[deco.rarity]
-			fishing.state = "show"
-			if deco and r then
-				setStatus(string.format("낚았습니다: %s [%s]", deco.name, r.name), r.color)
-				ui.result.Text = string.format(
-					"확률 %s · 판매 %s코인 · 가방에 넣었습니다",
-					Gacha.FormatOdds(Catalog.FishChance(deco)),
-					Gacha.FormatNumber(Gacha.GetSellPrice(deco, 1))
-				)
-			end
-			GachaUI.ApplyState(result.state)
-		else
-			fishing.state = "idle"
-			setStatus(result.reason or "물고기가 도망갔습니다", COLORS.errorText)
-			ui.result.Text = ""
-		end
-		refreshFishing()
-	elseif fishing.state == "idle" then
-		busy = true
-		local result = request(Remotes.Fishing, "cast")
-		busy = false
-		if not fishing then
-			return
-		end
-		if result.ok then
-			fishing.state = "waiting"
-			fishing.zoneCenter = nil
-			setStatus("찌를 내렸습니다. 입질을 기다려 주세요")
-			ui.result.Text = ""
-		else
-			setStatus(result.reason or "다시 해 주세요", COLORS.errorText)
-		end
-		refreshFishing()
-	end
-end
-
--- 낚시가 시작된 뒤 화면을 연다 (버튼으로 시작했을 때, 의자에 앉아 서버가 시작했을 때)
-local function openFishing()
-	setStatus("찌를 내렸습니다. 입질을 기다려 주세요")
-	refreshFishing()
-	ContextActionService:BindAction("FishingHit", function(_, inputState)
-		if inputState == Enum.UserInputState.Begin then
-			task.spawn(onMainPressed)
-		end
-		return Enum.ContextActionResult.Sink
-	end, false, table.unpack(HIT_KEYS))
+	ui.reelSound:Stop()
+	lockJump(false)
 end
 
 local function startFishing(holeIndex: number)
@@ -572,22 +396,13 @@ local function startFishing(holeIndex: number)
 		return
 	end
 	busy = true
-	fishing = { hole = holeIndex, state = "starting" }
-	setStatus("찌를 던지는 중입니다")
-	ui.result.Text = ""
-	refreshFishing()
 	local result = request(Remotes.Fishing, "start", holeIndex)
 	busy = false
 	if not result.ok then
-		fishing = nil
-		refreshFishing()
 		toast(result.reason or "낚시를 시작하지 못했습니다", COLORS.error)
-		return
+	elseif not fishing then
+		openFishing()
 	end
-	if fishing and fishing.state == "starting" then
-		fishing.state = "waiting"
-	end
-	openFishing()
 end
 
 local function cancelFishing()
@@ -595,6 +410,13 @@ local function cancelFishing()
 		return
 	end
 	closeFishing()
+	-- 앉아 있으면 일어선다 (점프를 막아 두어서 내 쪽에서 일으켜야 한다)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if humanoid and humanoid.SeatPart and humanoid.SeatPart.Name == "FishingSeat" then
+		humanoid.Sit = false
+		humanoid.Jump = true
+	end
 	task.spawn(request, Remotes.Fishing, "cancel")
 end
 
@@ -603,40 +425,66 @@ local function onPersonal(data)
 	if type(data) ~= "table" or data.phase then
 		return
 	end
-	if data.type == "started" and type(data.hole) == "number" then
+	if data.type == "started" then
 		-- 의자에 앉아서 시작했다
 		if not fishing then
-			fishing = { hole = data.hole, state = "waiting" }
-			ui.result.Text = ""
 			openFishing()
 		end
-		return
 	elseif data.type == "refused" then
 		toast(tostring(data.reason or "낚시를 시작하지 못했습니다"), COLORS.error)
-		return
-	end
-	if data.type == "ended" then
+	elseif data.type == "ended" then
 		if fishing then
 			closeFishing()
 			toast(tostring(data.reason or "낚시가 끝났습니다"), COLORS.subText)
 		end
-		return
+	elseif data.type == "bite" and type(data.seed) == "number" then
+		if fishing then
+			fishing.seed = data.seed
+			enter("Bite")
+		end
+	elseif data.type == "success" then
+		enter("Success")
+		if data.state then
+			GachaUI.ApplyState(data.state)
+		end
+		local deco = Catalog.DecorationById[data.decoId]
+		if deco then
+			local r = Rarity.List[deco.rarity]
+			toast(string.format("낚았습니다: %s [%s] · 판매 %s코인", deco.name, r.name, Gacha.FormatNumber(Gacha.GetSellPrice(deco, 1))), r.color)
+		end
+	elseif data.type == "fail" then
+		if fishing then
+			enter("Fail")
+			toast(tostring(data.reason or "물고기가 도망갔습니다"), COLORS.errorText)
+		end
 	end
-	if not fishing then
-		return
+end
+
+-- 매 프레임: 힘겨루기 예측, 버튼·게이지, 서버가 알려 주는 다음 상태
+local function stepFishing()
+	if fishing then
+		local reel = fishing.reel
+		if fishing.state == "Reeling" and reel then
+			Fishing.Advance(reel, serverNow() - fishing.reelStart)
+			FishingFx.Mine.tension = reel.tension
+			-- 결과는 서버가 정한다 (success·fail 알림)
+			if holding and not reel.result then
+				if not ui.reelSound.IsPlaying then
+					ui.reelSound:Play()
+				end
+			else
+				ui.reelSound:Stop()
+			end
+		elseif fishing.state == "Success" or fishing.state == "Fail" then
+			-- 서버가 다시 던지면 대기 상태로
+			local character = player.Character
+			if character and character:GetAttribute("FishingState") == "Waiting" then
+				enter("Waiting")
+			end
+		end
+		lockJump(true)
 	end
-	if data.type == "bite" and type(data.biteAt) == "number" and type(data.zoneCenter) == "number" then
-		fishing.state = "bite"
-		fishing.biteAt = data.biteAt
-		fishing.zoneCenter = data.zoneCenter
-		setStatus("입질이 왔습니다! 바늘이 초록 칸에 있을 때 당겨 주세요", Color3.fromRGB(255, 220, 60))
-	elseif data.type == "escape" then
-		fishing.state = "idle"
-		setStatus(tostring(data.reason or "물고기가 도망갔습니다"), COLORS.errorText)
-	elseif data.type == "ready" then
-		fishing.state = "idle"
-	end
-	refreshFishing()
+	refreshHud()
 end
 
 ----------------------------------------------------------------
@@ -936,6 +784,29 @@ local function buildBuffHud(gui: ScreenGui)
 	})
 	S.create("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = hud })
 	ui.buffHud = hud
+	-- 낚시 중에는 가진 빙어 수도 여기에 보인다
+	local count = frame(hud, "SmeltCount", {
+		LayoutOrder = 0,
+		Size = UDim2.fromOffset(112, 36),
+		BackgroundColor3 = NAVY,
+		BackgroundTransparency = 0.2,
+		Visible = false,
+	})
+	round(count)
+	outline(count, IVORY, 2)
+	local icon = FishingFx.FishIcon(count, 38)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 10, 0.5, 0)
+	ui.smeltLabel = S.label({
+		Name = "Count",
+		Text = "0",
+		TextSize = 18,
+		Size = UDim2.new(1, -58, 1, 0),
+		Position = UDim2.fromOffset(56, 0),
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Parent = count,
+	})
+	ui.smeltCount = count
 	ui.buffLabels = {}
 	for i, kind in { "luck", "speed", "income" } do
 		local lbl = S.label({
@@ -963,6 +834,16 @@ local function refreshBuffHud()
 	local state = GachaUI.GetState()
 	local now = serverNow()
 	local expired = false
+	ui.smeltCount.Visible = fishing ~= nil
+	if fishing and state then
+		local total = 0
+		for _, stack in state.stacks do
+			if string.find(stack.d, "Smelt") then
+				total += stack.c
+			end
+		end
+		ui.smeltLabel.Text = "×" .. total
+	end
 	for kind, lbl in ui.buffLabels do
 		local buff = state and state.buffs and state.buffs[kind]
 		local food = buff and Catalog.FoodById[buff.id]
@@ -1059,7 +940,7 @@ function FishingUI.Start()
 	gui.IgnoreGuiInset = false
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	gui.Parent = player:WaitForChild("PlayerGui")
-	buildFishingPanel(gui)
+	buildFishingHud(gui)
 	buildCookWindow(gui)
 	buildBuffHud(gui)
 
@@ -1125,21 +1006,23 @@ function FishingUI.Start()
 		task.spawn(watchSeat, player.Character)
 	end
 
-	ui.mainButton.Activated:Connect(function()
-		task.spawn(onMainPressed)
+	-- 낚시 버튼: 누르고 있는 동안 장력이 오른다. 손가락이 버튼 밖으로 나가서 떼어도 놓은 것으로 본다
+	local pressInput: InputObject? = nil
+	ui.fishButton.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			pressInput = input
+			onPressed()
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if pressInput and (input == pressInput or (input.UserInputType == Enum.UserInputType.MouseButton1 and pressInput.UserInputType == Enum.UserInputType.MouseButton1)) then
+			pressInput = nil
+			onReleased()
+		end
 	end)
 	ui.cancelButton.Activated:Connect(cancelFishing)
 
-	Remotes.FishingEvent.OnClientEvent:Connect(function(data)
-		if type(data) ~= "table" then
-			return
-		end
-		if data.phase then
-			onFx(data)
-		else
-			onPersonal(data)
-		end
-	end)
+	Remotes.FishingEvent.OnClientEvent:Connect(onPersonal) -- 모두에게 보내는 연출 알림(phase)은 FishingFx가 받는다
 
 	GachaUI.StateChanged:Connect(function()
 		if menuOpen then
@@ -1165,15 +1048,7 @@ function FishingUI.Start()
 		end
 	end
 
-	-- 게이지 바늘
-	RunService.RenderStepped:Connect(function()
-		if fishing and (fishing.state == "bite" or fishing.state == "pulling") and fishing.biteAt then
-			local needle = Fishing.NeedleAt(serverNow() - fishing.biteAt)
-			ui.needle.Position = UDim2.fromScale(needle, 0.5)
-			local inZone = fishing.zoneCenter and Fishing.InZone(needle, fishing.zoneCenter)
-			ui.needle.BackgroundColor3 = if inZone then Color3.fromRGB(255, 240, 120) else Color3.fromRGB(255, 255, 255)
-		end
-	end)
+	RunService.RenderStepped:Connect(stepFishing)
 
 	-- 버프 시간, 포장마차에서 멀어지면 메뉴 닫기
 	task.spawn(function()

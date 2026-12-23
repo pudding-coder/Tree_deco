@@ -11,6 +11,7 @@ local Weather = require(script.Parent.Weather)
 local Music = require(script.Parent.Music)
 local BoothPrompts = require(script.Parent.BoothPrompts)
 local FishingUI = require(script.Parent.FishingUI)
+local FishingFx = require(script.Parent.FishingFx)
 local EatAnim = require(script.Parent.EatAnim)
 local HeldPose = require(script.Parent.HeldPose)
 local SlotReels = require(script.Parent.SlotReels)
@@ -29,7 +30,8 @@ IceSlide.Start()
 Weather.Start()
 task.spawn(VotePrompts.Start) -- 서버가 Plots 폴더를 만들 때까지 기다린다
 task.spawn(BoothPrompts.Start) -- 광장 부스 앞 버튼 (룰렛·물약·업그레이드 창 열기)
-FishingUI.Start() -- 빙어 낚시 창 · 포장마차 요리 메뉴 · 요리 버프 표시
+FishingUI.Start() -- 빙어 낚시 버튼·장력 게이지 · 포장마차 요리 메뉴 · 요리 버프 표시
+FishingFx.Start() -- 낚시하는 자세·낚싯대·찌·느낌표·잡힌 빙어 (모두의 화면)
 EatAnim.Start() -- 포장마차에서 음식을 먹는 동작 (팔을 뻗어 집고 입에 넣어 씹기)
 HeldPose.Start() -- 장식을 손에 든 캐릭터의 팔 자세
 SlotReels.Start() -- 룰렛을 돌리면 룰렛 부스 슬롯머신 릴도 같이 돈다

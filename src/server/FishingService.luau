@@ -1,8 +1,9 @@
 -- 빙어 낚시 서버 처리 (GAME_RULES.md '빙어 낚시'). 잡히는지와 무엇이 잡히는지는 항상 서버가 정한다.
 --
--- 흐름: 구멍 앞에서 "start" → 낚싯대를 들고 바로 던진다(waiting) → FISHING_BITE_MIN~MAX초 뒤 입질(bite)
---   → 게이지 바늘이 성공 구간에 있을 때 "hit" → 성공이면 머리 위로 들어 보인다(show) → 다시 "cast"로 던진다(idle에서)
---   언제든 "cancel"로 그만둔다. 움직이거나 죽거나 나가면 서버가 정리한다.
+-- 흐름: 구멍 앞에서 "start" → Waiting → FISHING_BITE_MIN~MAX초 뒤 Bite → 시간 안에 "hit"하면 Reeling(장력 힘겨루기)
+--   → Success 또는 Fail → 잠시 뒤 저절로 다시 Waiting. 언제든 "cancel"로 그만둔다(Idle). 움직이거나 죽거나 나가면 서버가 정리한다.
+-- 상태는 캐릭터 속성 FishingState·FishingHole·FishingTension·FishingCatch에 적는다. 모두의 화면(src/client/FishingFx.luau)이
+-- 그것을 보고 자세·낚싯대 휨·찌·빙어를 그린다. 힘겨루기 중 누르고 놓는 것은 FishingEvent:FireServer("hold", 흐른 초, 누름)로 받는다.
 -- 얼음 구멍: Workspace.IceFishingZone.FishingSpot<번호>.Hole (맵은 플레이스 파일에 있다, docs/MAP.md 2-2)
 -- 구멍 하나에 한 명만. 쓰는 사람의 UserId를 Hole의 속성 FishingUser에 적는다(0이면 빈 구멍)
 local Players = game:GetService("Players")
@@ -22,10 +23,9 @@ local FishingService = {}
 
 local rng = Random.new()
 
-local ROD_COLOR = Color3.fromRGB(92, 60, 36)
-local ROD_TIP_COLOR = Color3.fromRGB(230, 70, 60)
 local LINE_COLOR = Color3.fromRGB(240, 244, 250)
-local CATCH_SIZE = 2.6 -- 머리 위로 든 물고기의 가장 긴 변(스터드)
+-- 낚싯대 마디 이음새가 손에서 앞으로 떨어진 거리 (tools/blender/make_fishing_kit.py의 JOINTS와 같아야 한다)
+local ROD_JOINTS = { 0.7, 2.4, 3.9, 5.3 }
 
 local holes = {} -- [번호] = Hole 파트
 local seats = {} -- [번호] = 구멍 옆 의자(Seat). 앉으면 낚시를 시작하고, 일어나면 그만둔다
@@ -188,57 +188,6 @@ local function characterParts(player: Player)
 	return character, humanoid, root
 end
 
--- 어깨 관절: R15는 UpperArm 안의 Shoulder, R6은 Torso 안의 "Right Shoulder"
-local function shoulders(character: Model)
-	local out = {}
-	for _, side in { "Right", "Left" } do
-		local arm = character:FindFirstChild(side .. "UpperArm")
-		local joint = arm and arm:FindFirstChild(side .. "Shoulder")
-		if not joint then
-			local torso = character:FindFirstChild("Torso")
-			joint = torso and torso:FindFirstChild(side .. " Shoulder")
-		end
-		if joint and joint:IsA("Motor6D") then
-			out[side] = joint
-		end
-	end
-	return out
-end
-
--- 팔 자세. "rod": 오른팔을 앞으로 든다, "lift": 두 팔을 머리 위로, nil: 원래대로
--- 관절 C0를 바꾸므로 걷기·대기 애니메이션 위에 덧붙어 보인다
-local function setPose(session, pose: string?)
-	local joints = shoulders(session.character)
-	for side, joint in joints do
-		local base = session.baseC0[joint]
-		if not base then
-			base = joint.C0
-			session.baseC0[joint] = base
-		end
-		-- R6 어깨는 축이 옆으로 누워 있어 Z축으로 돌린다
-		local isR6 = joint.Name:find(" ") ~= nil
-		local angle = 0
-		if pose == "rod" and side == "Right" then
-			angle = 65
-		elseif pose == "lift" then
-			angle = 165
-		end
-		local sign = if isR6 and side == "Right" then 1 elseif isR6 then -1 else 1
-		joint.C0 = if isR6
-			then base * CFrame.Angles(0, 0, math.rad(angle) * sign)
-			else base * CFrame.Angles(math.rad(angle), 0, 0)
-	end
-end
-
-local function restorePose(session)
-	for joint, base in session.baseC0 do
-		if joint.Parent then
-			joint.C0 = base
-		end
-	end
-	table.clear(session.baseC0)
-end
-
 local function weld(a: BasePart, b: BasePart, c0: CFrame)
 	local w = Instance.new("Weld")
 	w.Part0 = a
@@ -248,21 +197,53 @@ local function weld(a: BasePart, b: BasePart, c0: CFrame)
 	return w
 end
 
-local function rodPart(name: string, size: Vector3, color: Color3, parent: Instance): Part
-	local p = Instance.new("Part")
-	p.Name = name
-	p.Size = size
-	p.Color = color
-	p.Material = Enum.Material.SmoothPlastic
+local function loosePart(p: BasePart)
+	p.Anchored = false
 	p.CanCollide = false
 	p.CanQuery = false
 	p.CanTouch = false
 	p.Massless = true
-	p.Parent = parent
-	return p
 end
 
--- 낚싯대: 손잡이 + 3마디(입질 때 클라이언트가 마디 관절을 굽힌다) + 끝에서 구멍의 찌로 이어지는 줄(Beam)
+-- 플레이스의 ReplicatedStorage.FishingModels에서 가져온다 (tools/deploy/place_fishing_kit.luau).
+-- 없으면(Studio에서 코드만 돌릴 때) 같은 묶음 이름의 단순한 파트로 만든다
+local function kitParts(name: string): { BasePart }
+	local models = ReplicatedStorage:FindFirstChild("FishingModels")
+	local source = models and models:FindFirstChild(name)
+	local out = {}
+	if source then
+		for _, d in source:GetChildren() do
+			if d:IsA("BasePart") then
+				table.insert(out, d:Clone())
+			end
+		end
+	end
+	if #out > 0 then
+		return out
+	end
+	local function box(group: string, size: Vector3, at: CFrame, color: Color3)
+		local p = Instance.new("Part")
+		p.Name = name .. "_" .. group .. "_Simple"
+		p.Size = size
+		p.CFrame = at
+		p.Color = color
+		p.Material = Enum.Material.SmoothPlastic
+		table.insert(out, p)
+	end
+	if name == "FishRod" then
+		box("Handle", Vector3.new(0.28, 0.28, 1.2), CFrame.new(0, 0, -0.1), Color3.fromRGB(96, 58, 32))
+		for i = 1, 3 do
+			local a, b = ROD_JOINTS[i], ROD_JOINTS[i + 1]
+			local thick = 0.2 - i * 0.04
+			box("Seg" .. i, Vector3.new(thick, thick, b - a), CFrame.new(0, 0, -(a + b) / 2), Color3.fromRGB(150, 94, 52))
+		end
+	else
+		box("Body", Vector3.new(0.5, 0.6, 0.5), CFrame.new(), Color3.fromRGB(214, 40, 42))
+	end
+	return out
+end
+
+-- 낚싯대: 손잡이 + 3마디(각 화면이 마디 관절 Bend를 굽힌다) + 끝에서 구멍의 찌로 이어지는 줄(Beam)
 local function attachRod(session)
 	local character = session.character
 	local hand = character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm")
@@ -271,48 +252,74 @@ local function attachRod(session)
 	end
 	local model = Instance.new("Model")
 	model.Name = "FishingRod"
-	local grip = rodPart("Grip", Vector3.new(0.3, 0.3, 1.2), Color3.fromRGB(40, 40, 44), model)
-	-- 손 기준 앞(-Z)에서 35도 아래로 꽂는다. 팔을 65도 들면(setPose "rod") 앞쪽 위 30도를 가리킨다
+	local groups = {} -- [묶음] = 대표 파트 (나머지 색은 여기에 붙인다)
+	local at = {} -- [파트] = 낚싯대 원점 기준 CFrame
+	for _, part in kitParts("FishRod") do
+		local group = string.match(part.Name, "^FishRod_(%w+)_") or "Handle"
+		at[part] = part.CFrame
+		loosePart(part)
+		local main = groups[group]
+		if main then
+			weld(main, part, at[main]:ToObjectSpace(at[part]))
+		else
+			groups[group] = part
+		end
+		part.Parent = model
+	end
+	local handle = groups.Handle
+	if not handle then
+		model:Destroy()
+		return
+	end
+	-- 손 기준 앞(-Z)에서 35도 아래로 꽂는다. 팔을 앞으로 들면(FishingFx) 앞쪽 위를 가리킨다
 	local handOffset = if hand.Name == "RightHand" then CFrame.new(0, -0.15, 0) else CFrame.new(0, -1, 0)
-	weld(hand, grip, handOffset * CFrame.Angles(math.rad(-35), 0, 0))
-	local prev = grip
-	local prevLength = 1.2
-	for i, length in { 2.2, 2.0, 1.8 } do
-		local thick = 0.22 - i * 0.04
-		local seg = rodPart("Seg" .. i, Vector3.new(thick, thick, length), if i == 3 then ROD_TIP_COLOR else ROD_COLOR, model)
-		-- 마디 사이는 Motor6D (Transform을 클라이언트가 바꿔 휘게 한다)
+	weld(hand, handle, handOffset * CFrame.Angles(math.rad(-35), 0, 0) * at[handle])
+	local prev = handle
+	for i = 1, 3 do
+		local seg = groups["Seg" .. i]
+		if not seg then
+			break
+		end
+		local joint = CFrame.new(0, 0, -ROD_JOINTS[i])
 		local m = Instance.new("Motor6D")
 		m.Name = "Bend"
 		m.Part0 = prev
 		m.Part1 = seg
-		m.C0 = CFrame.new(0, 0, -prevLength / 2)
-		m.C1 = CFrame.new(0, 0, length / 2)
+		m.C0 = at[prev]:ToObjectSpace(joint)
+		m.C1 = at[seg]:ToObjectSpace(joint)
 		m.Parent = seg
 		prev = seg
-		prevLength = length
 	end
 	local tip = Instance.new("Attachment")
 	tip.Name = "Tip"
-	tip.Position = Vector3.new(0, 0, -prevLength / 2)
+	tip.CFrame = at[prev]:ToObjectSpace(CFrame.new(0, 0, -ROD_JOINTS[4]))
 	tip.Parent = prev
 	model.Parent = character
 	session.rod = model
 
-	-- 찌: 구멍 물 위에 떠 있다 (고정된 파트라 캐릭터 안에 두지 않는다)
-	local bobber = Instance.new("Part")
+	-- 찌: 구멍 물 위에 떠 있다 (고정한 첫 파트에 나머지를 붙인다. 캐릭터 안에는 두지 않는다)
+	local hole = holes[session.hole]
+	local home = CFrame.new(waterPoint(hole) + Vector3.new(0, 0.05, 0))
+	local bobber = Instance.new("Model")
 	bobber.Name = "FishingBobber"
-	bobber.Shape = Enum.PartType.Ball
-	bobber.Size = Vector3.new(0.45, 0.45, 0.45)
-	bobber.Color = Color3.fromRGB(235, 60, 50)
-	bobber.Material = Enum.Material.SmoothPlastic
-	bobber.Anchored = true
-	bobber.CanCollide = false
-	bobber.CanQuery = false
-	bobber.CanTouch = false
-	bobber.CFrame = CFrame.new(waterPoint(holes[session.hole]) + Vector3.new(0, 0.1, 0))
+	local main
+	for _, part in kitParts("FishBobber") do
+		local offset = part.CFrame
+		loosePart(part)
+		part.CFrame = home * offset
+		if main then
+			weld(main, part, main.CFrame:ToObjectSpace(part.CFrame))
+		else
+			main = part
+			main.Anchored = true
+		end
+		part.Parent = bobber
+	end
+	bobber.PrimaryPart = main
 	local ring = Instance.new("Attachment")
 	ring.Name = "LineEnd"
-	ring.Parent = bobber
+	ring.CFrame = main.CFrame:ToObjectSpace(home * CFrame.new(0, 0.55, 0))
+	ring.Parent = main
 	local line = Instance.new("Beam")
 	line.Name = "Line"
 	line.Attachment0 = tip
@@ -321,77 +328,12 @@ local function attachRod(session)
 	line.Width1 = 0.05
 	line.Color = ColorSequence.new(LINE_COLOR)
 	line.FaceCamera = true
-	line.CurveSize0 = 0
-	line.CurveSize1 = 0
 	line.Segments = 4
-	line.Parent = bobber
+	line.Parent = main
 	bobber:SetAttribute("FishingUser", session.player.UserId)
-	bobber.Parent = holes[session.hole]
+	bobber:SetAttribute("Home", main.CFrame)
+	bobber.Parent = hole
 	session.bobber = bobber
-end
-
-local function removeCatch(session)
-	if session.catch then
-		session.catch:Destroy()
-		session.catch = nil
-	end
-end
-
--- 잡은 물고기를 머리 위에 붙인다 (DecorationModels의 장식 모델, 없으면 등급 색 덩어리)
-local function showCatch(session, deco)
-	removeCatch(session)
-	local head = session.character:FindFirstChild("Head")
-	if not head then
-		return
-	end
-	local folder = ReplicatedStorage:FindFirstChild("DecorationModels")
-	local source = folder and folder:FindFirstChild(deco.model or deco.id)
-	local model: Model
-	if source and source:IsA("Model") then
-		model = source:Clone()
-	else
-		model = Instance.new("Model")
-		local p = Instance.new("Part")
-		p.Shape = Enum.PartType.Ball
-		p.Size = Vector3.new(1.6, 0.8, 0.8)
-		p.Color = Color3.fromRGB(200, 214, 228)
-		p.Parent = model
-	end
-	model.Name = "FishingCatch"
-	local parts = {}
-	for _, d in model:GetDescendants() do
-		if d:IsA("BasePart") then
-			d.Anchored = false
-			d.CanCollide = false
-			d.CanQuery = false
-			d.CanTouch = false
-			d.Massless = true
-			table.insert(parts, d)
-		elseif d:IsA("Script") or d:IsA("LocalScript") then
-			d:Destroy()
-		end
-	end
-	if #parts == 0 then
-		model:Destroy()
-		return
-	end
-	local _, size = model:GetBoundingBox()
-	local longest = math.max(size.X, size.Y, size.Z)
-	if longest > 0 then
-		model:ScaleTo(model:GetScale() * CATCH_SIZE / longest)
-	end
-	local center = model:GetBoundingBox()
-	local anchor = parts[1]
-	-- 모든 파트를 첫 파트에 붙이고, 첫 파트를 머리 위에 붙인다
-	for i = 2, #parts do
-		weld(anchor, parts[i], anchor.CFrame:ToObjectSpace(parts[i].CFrame))
-	end
-	local above = CFrame.new(0, head.Size.Y / 2 + 0.6 + CATCH_SIZE / 2, 0)
-	local w = weld(head, anchor, above * center:ToObjectSpace(anchor.CFrame))
-	w.Name = "CatchWeld"
-	model:SetAttribute("DecoId", deco.id)
-	model.Parent = session.character
-	session.catch = model
 end
 
 ----------------------------------------------------------------
@@ -412,6 +354,11 @@ function tell(player: Player, data)
 	Remotes.FishingEvent:FireClient(player, data)
 end
 
+local function setState(session, state: string)
+	session.state = state
+	session.character:SetAttribute("FishingState", state)
+end
+
 function endSession(player: Player, reason: string?)
 	local session = sessions[player]
 	if not session then
@@ -419,6 +366,7 @@ function endSession(player: Player, reason: string?)
 	end
 	sessions[player] = nil
 	session.token += 1
+	session.reel = nil
 	if holeUser[session.hole] == player then
 		holeUser[session.hole] = nil
 		local hole = holes[session.hole]
@@ -426,8 +374,9 @@ function endSession(player: Player, reason: string?)
 			hole:SetAttribute("FishingUser", 0)
 		end
 	end
-	restorePose(session)
-	removeCatch(session)
+	for _, name in { "FishingState", "FishingHole", "FishingTension", "FishingCatch" } do
+		session.character:SetAttribute(name, nil)
+	end
 	if session.rod then
 		session.rod:Destroy()
 	end
@@ -447,36 +396,6 @@ function endSession(player: Player, reason: string?)
 	end
 end
 
--- 찌를 던진다: 입질 시각을 서버가 정하고, 그 시각에 입질을 알린다
-local function cast(session)
-	session.token += 1
-	local token = session.token
-	session.state = "waiting"
-	session.zoneCenter = nil
-	setPose(session, "rod")
-	fireFx(session, "cast")
-	local delay = rng:NextNumber(Config.FISHING_BITE_MIN, Config.FISHING_BITE_MAX)
-	task.delay(delay, function()
-		if sessions[session.player] ~= session or session.token ~= token or session.state ~= "waiting" then
-			return
-		end
-		session.state = "bite"
-		session.biteAt = now()
-		local lo, hi = Fishing.ZoneRange()
-		session.zoneCenter = rng:NextNumber(lo, hi)
-		tell(session.player, { type = "bite", biteAt = session.biteAt, zoneCenter = session.zoneCenter })
-		fireFx(session, "bite")
-		-- 시간 안에 누르지 않으면 도망간다
-		task.delay(Config.FISHING_BITE_WINDOW + Config.FISHING_LAG_ALLOWANCE, function()
-			if sessions[session.player] == session and session.token == token and session.state == "bite" then
-				session.state = "idle"
-				tell(session.player, { type = "escape", reason = "물고기가 도망갔습니다" })
-				fireFx(session, "escape")
-			end
-		end)
-	end)
-end
-
 -- 이 플레이어가 지금 아무 낚시 아이템이나 받을 수 있는지 (빈 칸이 있거나, 모든 낚시 아이템 칸이 이미 있으면)
 local function canReceiveAnyFish(profile): boolean
 	if PlayerData.GetBagSlotsUsed(profile) < profile.bagCapacity then
@@ -494,6 +413,125 @@ end
 local function canReceive(profile, deco): boolean
 	local stack = PlayerData.FindStack(profile, PlayerData.StackKey(deco.id, Catalog.BaseTrait.id, nil))
 	return (stack ~= nil and stack.c > 0) or PlayerData.GetBagSlotsUsed(profile) < profile.bagCapacity
+end
+
+----------------------------------------------------------------
+-- 낚시 흐름
+----------------------------------------------------------------
+
+local cast
+
+-- seconds 뒤에도 같은 판이면 fn을 부른다
+local function later(session, seconds: number, fn: () -> ())
+	local token = session.token
+	task.delay(seconds, function()
+		if sessions[session.player] == session and session.token == token then
+			fn()
+		end
+	end)
+end
+
+-- 낚았거나 놓친 뒤: 잠시 보여 주고 다시 던진다
+local function again(session, seconds: number)
+	later(session, seconds, function()
+		local profile = PlayerData.Get(session.player)
+		if not profile or not canReceiveAnyFish(profile) then
+			endSession(session.player, "가방이 가득 찼습니다. 판매하거나 확장해 주세요")
+			return
+		end
+		cast(session)
+	end)
+end
+
+local function miss(session, reason: string)
+	session.token += 1
+	session.reel = nil
+	setState(session, "Fail")
+	session.character:SetAttribute("FishingTension", nil)
+	tell(session.player, { type = "fail", reason = reason })
+	fireFx(session, "escape")
+	again(session, Config.FISHING_FAIL_TIME)
+end
+
+-- 찌를 던진다: 입질 시각을 서버가 정하고, 그 시각에 입질을 알린다
+function cast(session)
+	session.token += 1
+	session.character:SetAttribute("FishingCatch", nil)
+	session.character:SetAttribute("FishingTension", nil)
+	setState(session, "Waiting")
+	fireFx(session, "cast")
+	later(session, rng:NextNumber(Config.FISHING_BITE_MIN, Config.FISHING_BITE_MAX), function()
+		session.biteAt = now()
+		session.seed = rng:NextInteger(1, 1000000)
+		setState(session, "Bite")
+		tell(session.player, { type = "bite", biteAt = session.biteAt, seed = session.seed })
+		fireFx(session, "bite")
+		-- 시간 안에 누르지 않으면 도망간다
+		later(session, Config.FISHING_BITE_WINDOW + Config.FISHING_LAG_ALLOWANCE, function()
+			if session.state == "Bite" then
+				miss(session, "물고기가 도망갔습니다")
+			end
+		end)
+	end)
+end
+
+local function reward(session)
+	local player = session.player
+	local profile = PlayerData.Get(player)
+	if not profile then
+		return miss(session, "물고기가 도망갔습니다")
+	end
+	local deco = Catalog.RollFish(rng)
+	if not canReceive(profile, deco) then
+		return miss(session, "가방이 가득 차서 놓쳤습니다. 판매하거나 확장해 주세요")
+	end
+	session.token += 1
+	session.reel = nil
+	PlayerData.AddItem(profile, deco, Catalog.BaseTrait, 1, nil)
+	GachaService.AnnounceItem(player, deco, Catalog.BaseTrait.id, nil, true)
+	session.character:SetAttribute("FishingCatch", deco.id)
+	session.character:SetAttribute("FishingTension", nil)
+	setState(session, "Success")
+	tell(player, { type = "success", decoId = deco.id, state = GachaService.BuildState(player) })
+	fireFx(session, "catch", { decoId = deco.id, rarity = deco.rarity })
+	again(session, Config.FISHING_SUCCESS_TIME)
+end
+
+local function advanceReel(session, untilT: number)
+	local reel = session.reel
+	Fishing.Advance(reel, untilT)
+	if reel.result == "success" then
+		reward(session)
+	elseif reel.result then
+		miss(session, if reel.result == "snapped" then "줄이 너무 팽팽해서 놓쳤습니다" else "줄이 느슨해서 놓쳤습니다")
+	end
+end
+
+-- 매 프레임: 힘겨루기를 서버 시각에 맞춰 계산한다 (누름 기록이 늦게 닿는 만큼 뒤에서 따라간다)
+local function stepReels()
+	for _, session in sessions do
+		if session.state == "Reeling" and session.reel then
+			advanceReel(session, now() - session.reelStart - Config.FISHING_LAG_ALLOWANCE)
+			if session.reel then
+				session.character:SetAttribute("FishingTension", math.floor(session.reel.tension * 50 + 0.5) / 50)
+			end
+		end
+	end
+end
+
+-- 낚시 버튼을 누르고 놓은 때. t: 힘겨루기를 시작한 뒤 흐른 초 (지난 계산보다 앞이거나 앞날이면 맞춰 쓴다)
+local function onHold(player: Player, kind: any, t: any, held: any)
+	local session = sessions[player]
+	if kind ~= "hold" or not session or session.state ~= "Reeling" or not session.reel then
+		return
+	end
+	if type(t) ~= "number" or t ~= t or type(held) ~= "boolean" then
+		return
+	end
+	advanceReel(session, math.min(t, now() - session.reelStart + 0.05))
+	if session.reel then
+		session.reel.held = held
+	end
 end
 
 ----------------------------------------------------------------
@@ -537,9 +575,8 @@ function beginSession(player: Player, holeIndex: number)
 		hole = holeIndex,
 		startPos = if seat then seat.Position else root.Position,
 		seated = seat ~= nil,
-		state = "idle",
+		state = "Idle",
 		token = 0,
-		baseC0 = {},
 	}
 	sessions[player] = session
 	holeUser[holeIndex] = player
@@ -555,6 +592,7 @@ function beginSession(player: Player, holeIndex: number)
 			root.CFrame = CFrame.lookAt(root.Position, root.Position + look)
 		end
 	end
+	character:SetAttribute("FishingHole", holeIndex)
 	attachRod(session)
 	cast(session)
 	return { ok = true, hole = holeIndex }
@@ -567,97 +605,30 @@ local function onStart(player: Player, holeIndex: any)
 	return beginSession(player, holeIndex)
 end
 
-local function onCast(player: Player)
-	local session = sessions[player]
-	if not session then
-		return fail("낚시 중이 아닙니다")
-	end
-	if session.state ~= "idle" then
-		return fail(if session.state == "show" then "잠시 후 다시 던질 수 있습니다" else "이미 찌를 던졌습니다")
-	end
-	local profile = PlayerData.Get(player)
-	if not profile or not canReceiveAnyFish(profile) then
-		return fail("가방이 가득 찼습니다. 판매하거나 확장해 주세요")
-	end
-	cast(session)
-	return { ok = true }
-end
-
--- pressedAt: 클라이언트가 누른 서버 시각(workspace:GetServerTimeNow()). 지연을 봐주되 FISHING_LAG_ALLOWANCE보다 옛날 시각은 받지 않는다
+-- 입질에 반응해 낚시 버튼을 눌렀다. pressedAt: 누른 서버 시각. FISHING_LAG_ALLOWANCE보다 옛날 시각은 받지 않는다
 local function onHit(player: Player, pressedAt: any)
 	local session = sessions[player]
 	if not session then
 		return fail("낚시 중이 아닙니다")
 	end
-	if session.state ~= "bite" then
-		return fail(if session.state == "waiting" then "아직 입질이 없습니다" else "지금은 당길 수 없습니다")
+	if session.state ~= "Bite" then
+		return fail("지금은 당길 수 없습니다")
 	end
-	-- 입질 한 번에 한 번만 누를 수 있다
-	session.state = "idle"
-	session.token += 1
-	local token = session.token
-
 	local t = now()
 	local pressTime = t
 	if type(pressedAt) == "number" and pressedAt == pressedAt and pressedAt <= t + 0.05 and pressedAt >= t - Config.FISHING_LAG_ALLOWANCE then
 		pressTime = math.min(pressedAt, t)
 	end
-	local elapsed = pressTime - session.biteAt
-	local success = elapsed >= 0
-		and elapsed <= Config.FISHING_BITE_WINDOW
-		and Fishing.InZone(Fishing.NeedleAt(elapsed), session.zoneCenter)
-	if not success then
-		fireFx(session, "escape")
-		return { ok = true, success = false, reason = "타이밍을 놓쳐 물고기가 도망갔습니다" }
+	if pressTime - session.biteAt > Config.FISHING_BITE_WINDOW then
+		miss(session, "물고기가 도망갔습니다")
+		return fail("물고기가 도망갔습니다")
 	end
-
-	local profile = PlayerData.Get(player)
-	if not profile then
-		return fail("데이터를 불러오는 중입니다")
-	end
-	local deco = Catalog.RollFish(rng)
-	if not canReceive(profile, deco) then
-		fireFx(session, "escape")
-		return { ok = true, success = false, reason = "가방이 가득 차서 놓쳤습니다. 판매하거나 확장해 주세요" }
-	end
-	PlayerData.AddItem(profile, deco, Catalog.BaseTrait, 1, nil)
-	GachaService.AnnounceItem(player, deco, Catalog.BaseTrait.id, nil, true)
-
-	-- 머리 위로 들어 보인다. 이 동안은 다시 던질 수 없다
-	session.state = "show"
-	setPose(session, "lift")
-	if session.rod then
-		session.rod.Parent = nil
-	end
-	if session.bobber then
-		session.bobber.Parent = nil
-	end
-	showCatch(session, deco)
-	fireFx(session, "catch", { decoId = deco.id, rarity = deco.rarity })
-	task.delay(Config.FISHING_SHOW_TIME, function()
-		if sessions[player] ~= session or session.token ~= token then
-			return
-		end
-		removeCatch(session)
-		session.state = "idle"
-		if session.rod and session.character.Parent then
-			session.rod.Parent = session.character
-		end
-		if session.bobber and holes[session.hole] then
-			session.bobber.Parent = holes[session.hole]
-		end
-		setPose(session, "rod")
-		tell(player, { type = "ready" })
-	end)
-
-	return {
-		ok = true,
-		success = true,
-		decoId = deco.id,
-		rarity = deco.rarity,
-		chance = Catalog.FishChance(deco),
-		state = GachaService.BuildState(player),
-	}
+	session.token += 1
+	session.reel = Fishing.NewReel(session.seed)
+	session.reelStart = pressTime
+	setState(session, "Reeling")
+	fireFx(session, "reel")
+	return { ok = true }
 end
 
 local function onRequest(player: Player, action: any, arg: any)
@@ -673,8 +644,6 @@ local function onRequest(player: Player, action: any, arg: any)
 	lastRequest[player] = t
 	if action == "start" then
 		return onStart(player, arg)
-	elseif action == "cast" then
-		return onCast(player)
 	elseif action == "hit" then
 		return onHit(player, arg)
 	end
@@ -697,12 +666,14 @@ function FishingService.Init()
 	findHoles()
 	makeCabinSeats()
 	Remotes.Fishing.OnServerInvoke = onRequest
+	Remotes.FishingEvent.OnServerEvent:Connect(onHold)
 	Players.PlayerRemoving:Connect(function(player)
 		endSession(player, nil)
 		lastRequest[player] = nil
 	end)
 	local acc = 0
 	RunService.Heartbeat:Connect(function(dt)
+		stepReels()
 		acc += dt
 		if acc >= 0.25 then
 			acc = 0
