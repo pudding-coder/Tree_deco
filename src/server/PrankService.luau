@@ -2,7 +2,7 @@
 -- 거치대(Workspace.MapDecor.PrankStands)에서 성냥·중력봉·휴지·양동이를 하나 집어 다른 사람 트리에 쓴다.
 -- 누가 무엇을 들었는지, 어느 트리에 어떤 장난이 언제 끝나는지는 모두 여기서 정하고 저장하지 않는다.
 -- 트리·장식은 서버에서 전혀 바꾸지 않는다. 플롯 모델에 속성만 적어 두면 각 화면(src/client/PrankFx.luau)이 그 모습을 그린다:
---   PrankKind(Fire/Gravity/Tissue), PrankStart·PrankEnd(서버 시각), PrankFrom(쓴 사람 자리), PrankAllowed(주인 허용)
+--   PrankKind(Fire/Gravity/Tissue), PrankStart·PrankEnd(서버 시각), PrankFrom(쓴 사람 자리)
 -- 버튼은 각 화면(src/client/PrankUI.luau)이 띄우고, 누르면 Remotes.Prank로 부탁한다. 검사는 모두 여기서 한다.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
@@ -13,7 +13,6 @@ local Config = require(Shared:WaitForChild("Config"))
 local Remotes = ReplicatedStorage:WaitForChild("Remotes")
 
 local PlayerData = require(script.Parent.PlayerData)
-local GachaService = require(script.Parent.GachaService)
 local HoldService = require(script.Parent.HoldService)
 
 local PrankService = {}
@@ -290,10 +289,6 @@ local function use(player: Player, root: BasePart, targetId: any)
 	if (cooldownUntil[player.UserId] or 0) > t then
 		return fail("다음 장난은 " .. waitText(cooldownUntil[player.UserId] - t))
 	end
-	local profile = PlayerData.Get(owner)
-	if not profile or not profile.allowPranks then
-		return fail("장난을 받지 않는 트리입니다")
-	end
 	if active[model] then
 		return fail("이미 장난 중인 트리입니다")
 	end
@@ -416,22 +411,6 @@ local function useStand(player: Player, root: BasePart, kind: any)
 	return take(player, kind)
 end
 
-local function setAllowed(player: Player, on: any)
-	local profile = PlayerData.Get(player)
-	if type(on) ~= "boolean" or not profile then
-		return fail("잠시 후에 다시 눌러 주세요")
-	end
-	profile.allowPranks = on
-	local model = findPlot(player.UserId)
-	if model then
-		model:SetAttribute("PrankAllowed", on)
-		if not on then
-			clear(model) -- 끄면 하던 장난도 바로 끝난다
-		end
-	end
-	return { ok = true, state = GachaService.BuildState(player) }
-end
-
 local function onRequest(player: Player, action: any, arg: any)
 	if action == "busy" then
 		clientBusy[player] = if arg == true then true else nil
@@ -442,9 +421,6 @@ local function onRequest(player: Player, action: any, arg: any)
 		return fail("잠시 후에 다시 눌러 주세요")
 	end
 	lastRequest[player] = t
-	if action == "allow" then
-		return setAllowed(player, arg)
-	end
 	local root = rootOf(player)
 	if not root then
 		return fail("지금은 할 수 없습니다")
@@ -513,16 +489,6 @@ local function tick()
 		-- 트리가 치워졌거나 주인이 바뀌었으면 바로 끝낸다
 		if not model.Parent or model:GetAttribute("OwnerUserId") ~= info.owner then
 			clear(model)
-		end
-	end
-	local folder = workspace:FindFirstChild("Plots")
-	for _, model in if folder then folder:GetChildren() else {} do
-		local id = model:GetAttribute("OwnerUserId")
-		local owner = id and Players:GetPlayerByUserId(id)
-		local profile = owner and PlayerData.Get(owner)
-		local allowed = profile ~= nil and profile.allowPranks == true
-		if model:GetAttribute("PrankAllowed") ~= allowed then
-			model:SetAttribute("PrankAllowed", allowed)
 		end
 	end
 end
