@@ -1,0 +1,123 @@
+{
+ "colors": {
+  "RodCork": [
+   206,
+   160,
+   108
+  ],
+  "RodSteel": [
+   168,
+   176,
+   190
+  ],
+  "RodWood": [
+   150,
+   94,
+   52
+  ],
+  "RodWoodDark": [
+   96,
+   58,
+   32
+  ],
+  "BobRed": [
+   214,
+   40,
+   42
+  ],
+  "BobWhite": [
+   248,
+   246,
+   240
+  ],
+  "PailDark": [
+   92,
+   98,
+   112
+  ],
+  "PailGray": [
+   138,
+   146,
+   160
+  ],
+  "PailInside": [
+   64,
+   70,
+   84
+  ],
+  "SmeltBack": [
+   112,
+   132,
+   118
+  ],
+  "SmeltEye": [
+   30,
+   34,
+   44
+  ],
+  "SmeltSilver": [
+   206,
+   218,
+   232
+  ],
+  "StoolDark": [
+   112,
+   70,
+   40
+  ],
+  "StoolWood": [
+   172,
+   112,
+   62
+  ]
+ },
+ "materials": {
+  "RodCork": "Wood",
+  "RodSteel": "Metal",
+  "RodWood": "Wood",
+  "RodWoodDark": "Wood",
+  "PailDark": "Metal",
+  "PailGray": "Metal",
+  "StoolDark": "Wood",
+  "StoolWood": "WoodPlanks"
+ },
+ "models": {
+  "FishRod": {
+   "meshes": {
+    "FishRod_Handle_RodCork": 0.78,
+    "FishRod_Handle_RodSteel": 0.60413,
+    "FishRod_Handle_RodWood": 0.4,
+    "FishRod_Handle_RodWoodDark": 1.20755,
+    "FishRod_Seg1_RodSteel": 0.18,
+    "FishRod_Seg1_RodWood": 1.73,
+    "FishRod_Seg2_RodSteel": 0.144,
+    "FishRod_Seg2_RodWood": 1.53,
+    "FishRod_Seg3_BobRed": 1.43,
+    "FishRod_Seg3_RodSteel": 0.112
+   }
+  },
+  "FishBobber": {
+   "meshes": {
+    "FishBobber_Body_BobRed": 0.58,
+    "FishBobber_Body_BobWhite": 0.6
+   }
+  },
+  "FishPail": {
+   "meshes": {
+    "FishPail_Body_PailDark": 1.97707,
+    "FishPail_Body_PailGray": 1.76,
+    "FishPail_Body_PailInside": 1.42,
+    "FishPail_Body_SmeltBack": 0.98052,
+    "FishPail_Body_SmeltEye": 0.89944,
+    "FishPail_Body_SmeltSilver": 1.1318
+   }
+  },
+  "FishStool": {
+   "meshes": {
+    "FishStool_Body_RodSteel": 2.17217,
+    "FishStool_Body_StoolDark": 1.98,
+    "FishStool_Body_StoolWood": 2.2
+   }
+  }
+ }
+}

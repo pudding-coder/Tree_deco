@@ -1171,6 +1171,10 @@ print(string.format("길을 깔았습니다: 둘레길 반지름 %.0f (폭 %d), 
 
 얼음(재질 `Ice`) 위에서는 플레이어가 살짝 미끄러진다(`src/client/IceSlide.luau`, 세기는 `Config.luau`의 `ICE_SLIDE_GRIP`). 얼음 위에서는 걷는 속도가 `ICE_SPEED_MULT`배로 조금 빠르다. 미끄러지게 하고 싶은 바닥은 재질을 `Ice`로 하거나 파트(또는 모델)에 속성 `Slippery` = true를 붙인다. 얼음 위로 눈 바닥이 조금 솟은 곳도 얼음으로 본다(발밑 3.5스터드 아래까지 얼음을 찾는다. 맵 눈 바닥 `SnowBase`가 호수 절반 위로 최대 3스터드쯤 솟아 있다).
 
+### 낚싯대·찌·의자·양동이 (Blender)
+
+`tools/blender/make_fishing_kit.py` → `assets/models/map/Fish{Rod,Bobber,Pail,Stool}.fbx` → `tools/deploy/upload_models.py` → `FISHING_KIT=build/models tools/deploy/deploy.sh --publish`. 낚싯대·찌는 `ReplicatedStorage.FishingModels`(서버가 복제), 접이식 의자 `FishStool`·빙어 양동이 `FishPail`은 낚시 자리마다 놓는다. 원래 파트 의자·양동이·꽂힌 낚싯대는 감춘다(`StoolSeat`는 앉는 자리 계산에 쓴다). 낚시 존을 다시 만들면 다시 돌린다.
+
 ### 통나무 산장 (Blender)
 
 예전 빨간 지붕 오두막(`Hut`)을 통나무 산장 `IceFishingZone.LogCabin`으로 바꿨다(2026-12-17). 통나무를 엇갈려 쌓은 벽, 앞뒤로 긴 통나무 지붕, 박공의 팔각 창, 팔각 윗부분 문(안쪽으로 열려 있음), 굴뚝, 문 앞 빨간 줄무늬 매트.
